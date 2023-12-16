@@ -1,0 +1,38 @@
+name: legacy_workshop
+description: A new Flutter project.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.1.2 <4.0.0'
+
+dependencies:
+  dio: ^5.3.4
+  disks_desktop: ^1.0.1
+  dropdown_search: ^5.0.6
+  equatable: ^2.0.5
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^8.1.3
+  flutter_svg: ^2.0.9
+  flutter_usb_printer: ^0.1.0+1
+  get_it: ^7.6.4
+  http: ^1.1.0
+  path_provider: ^2.1.1
+  printing: ^5.11.1
+  responsive_framework: ^1.1.1  
+  shared_preferences: ^2.2.2
+  side_navigation: ^1.0.4
+  usb_thermal_printer_web: ^0.0.3
+  uuid: ^4.2.1
+  window_manager: ^0.3.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icons/

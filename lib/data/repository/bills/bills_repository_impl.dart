@@ -1,0 +1,27 @@
+import 'package:legacy_workshop/domain/api/bills_api/bills_api.dart';
+import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/repositories/bills_repository/bills_repository.dart';
+
+class BillsRepositoryImpl extends BillsRepository{
+  final BillsApi billsApi;
+
+  BillsRepositoryImpl({required this.billsApi});
+  @override
+  Future<bool> saveBill(Bill bill,String path) {
+     try {
+      return billsApi.saveBill(bill, path);
+    } catch (e) {
+      rethrow;
+    }
+  }
+  
+  @override
+  Future<List<Bill>> fetchBills(String path) {
+     try {
+      return billsApi.fetchBills(path);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+}

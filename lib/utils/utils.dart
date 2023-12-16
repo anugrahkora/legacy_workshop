@@ -1,0 +1,44 @@
+import 'package:uuid/uuid.dart';
+
+class Utils {
+  static String generateBillNumber() {
+    var uuid = const Uuid();
+    return uuid.v1().substring(0, 12).replaceAll('-', '').toUpperCase();
+  }
+
+  static String getItemTotal(int? quantity, String? itemPrice) {
+    final qty = quantity??0;
+    final price = double.tryParse(itemPrice ?? '0') ?? 0.0;
+
+    return (price * qty).toStringAsFixed(2);
+  }
+
+  static String getItemTotalWithDiscountPercentage(
+      String? quantity, String? itemPrice, String? discount) {
+    final qty = double.tryParse(quantity ?? '0') ?? 0.0;
+    final salePrice = double.tryParse(itemPrice ?? '0') ?? 0.0;
+    final disc = double.tryParse(discount ?? '0') ?? 0.0;
+    final discountedPrice = salePrice - (salePrice * (disc / 100));
+    return (discountedPrice * qty).toStringAsFixed(2);
+  }
+
+  static String getSubTotal(List<double> items) {
+    double total = 0;
+    for (var item in items) {
+      total += item;
+    }
+    return total.toStringAsFixed(2);
+  }
+
+  static String parseString(String? val) {
+    return val ?? '';
+  }
+
+  static int parseIntFromString(String? data) {
+    return int.tryParse(data ?? '0') ?? 0;
+  }
+
+  static String parseStringFromInt(int? data) {
+    return data != null ? data.toString() : '0';
+  }
+}

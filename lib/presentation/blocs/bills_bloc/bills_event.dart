@@ -1,0 +1,55 @@
+import 'package:equatable/equatable.dart';
+import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
+
+abstract class BillsEvent extends Equatable{
+    @override
+ 
+  List<Object?> get props => [];
+
+}
+
+
+class AddNewBillsEvent extends BillsEvent {
+
+}
+
+class InitialiseBillsEvent extends BillsEvent{
+  
+}
+
+class AddNewItemToBillEvent extends BillsEvent{
+  final Bill bill;
+  final List<Item> items;
+
+  AddNewItemToBillEvent({required this.bill, required this.items});
+}
+
+class SaveBillDataEvent extends BillsEvent{
+  final Bill bill;
+
+  SaveBillDataEvent({required this.bill});
+}
+
+class FetchItemListEvent extends BillsEvent{}
+
+class SaveBillEvent extends BillsEvent{
+
+}
+
+class ChangeSelectedBillIndex extends BillsEvent{
+  final int index;
+
+  ChangeSelectedBillIndex({required this.index});
+}
+
+class ClearBillEvent extends BillsEvent{
+  
+}
+
+class FetchAllBillEvent extends BillsEvent{
+  
+}
+class FetchAllEmployeeEvent extends BillsEvent{
+  
+}

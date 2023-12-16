@@ -1,0 +1,55 @@
+import 'dart:async';
+import 'package:disks_desktop/disks_desktop.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repository.dart';
+import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
+import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_event.dart';
+import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
+
+class PartsBloc extends Bloc<PartsEvent, PartsState> {
+  final PartsRepository partsRepository;
+  final PrefsRepo prefsRepo;
+  PartsBloc(super.initialState,
+      {required this.partsRepository, required this.prefsRepo}) {
+    on<FetchPartsListEvent>(_fetchPartsList);
+
+    on<AddNewPartEvent>(_addNewPart);
+  }
+  final repository = DisksRepository();
+  List<Disk> disks = [];
+  FutureOr<void> _fetchPartsList(
+      FetchPartsListEvent event, Emitter<PartsState> emit) async {
+    emit(PartsLoadingState(true));
+    try {
+      await partsRepository
+          .getItems('path')
+          .then((parts) => emit(PartsListFetchedState(parts: parts)));
+    } catch (e) {
+      emit(PartsErrorState(e.toString()));
+    }
+    emit(PartsLoadingState(false));
+  }
+
+  FutureOr<void> _addNewPart(
+    AddNewPartEvent event,
+    Emitter<PartsState> emit,
+  ) async {
+   
+    emit(PartsLoadingState(true));
+
+    try {
+
+      await partsRepository.addItem('path', event.newItem).then((success) {
+        if (success) {
+          emit(NewPartAddedState(newItem: event.newItem));
+          add(FetchPartsListEvent());
+        } else {
+          emit(PartsErrorState('Failed to add Item'));
+        }
+      });
+    } catch (e) {
+      emit(PartsErrorState(e.toString()));
+    }
+    emit(PartsLoadingState(false));
+  }
+}

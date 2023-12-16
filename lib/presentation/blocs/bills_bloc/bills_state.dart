@@ -1,0 +1,88 @@
+import 'package:legacy_workshop/constants.dart';
+import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/employee_entity.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
+
+abstract class BillsState {
+ 
+}
+
+class BillsInitialState extends BillsState {}
+
+class BillsInitialisedState extends BillsState {
+  final List<Bill> bills;
+
+  BillsInitialisedState({required this.bills});
+}
+
+class NewBillAddedState extends BillsState {
+  final List<Bill> bills;
+
+  NewBillAddedState({required this.bills});
+}
+
+class NewItemAddedToBillState extends BillsState {
+  final Bill bill;
+  final List<Item> items;
+
+  NewItemAddedToBillState({required this.bill, required this.items});
+}
+
+class BillsErrorState extends BillsState{
+  final String? message;
+final ErrorType error;
+  BillsErrorState(this.message, this.error);
+}
+
+class BillDataSavedState extends BillsState{
+  
+}
+
+class BillsLoadingState extends BillsState {
+  final bool isLoading;
+
+  BillsLoadingState(this.isLoading);
+}
+
+class ItemListFetchedState extends BillsState{
+  final List<Item> items;
+
+  ItemListFetchedState({required this.items});
+}
+
+class ItemListLoadingState extends BillsState{
+  final bool isLoading;
+
+  ItemListLoadingState(this.isLoading);
+}
+
+class BillIndexChangedState extends BillsState{
+  final int index;
+
+  BillIndexChangedState({required this.index});
+}
+class BillsSavingLoadingState extends BillsState{
+  final bool isLoading;
+
+  BillsSavingLoadingState(this.isLoading);
+}
+
+class BillsSavedState extends BillsState{
+  
+}
+class BillClearedState extends BillsState{
+   final Bill bill;
+  final List<Bill> bills;
+  BillClearedState( {required this.bill,required this.bills,});
+}
+
+class BillsFetchedState extends BillsState{
+  final List<Bill> bills;
+
+  BillsFetchedState({required this.bills});
+}
+class EmployeeFetchedState extends BillsState{
+  final List<Employee> employees;
+
+  EmployeeFetchedState({required this.employees});
+}

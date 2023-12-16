@@ -1,0 +1,35 @@
+import 'package:legacy_workshop/domain/api/parts_api/parts_api.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
+import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repository.dart';
+
+class PartsRepositoryImpl implements PartsRepository {
+  final PartsApi partsApiImpl;
+
+  PartsRepositoryImpl({required this.partsApiImpl});
+  @override
+  Future<bool> addItem(String path, Item newItem) {
+    try {
+      return partsApiImpl.addItem(path, newItem);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<Item>> getItems(String path) async {
+    try {
+      return partsApiImpl.getItems(path);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> decrementItemQuantityFromStock(String path, String itemId) {
+    try {
+      return partsApiImpl.decrementItemQuantityFromStock(path, itemId);
+    } catch (e) {
+      rethrow;
+    }
+  }
+}

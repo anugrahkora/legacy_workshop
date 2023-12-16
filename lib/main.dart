@@ -1,0 +1,90 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
+import 'package:legacy_workshop/dependency_injection/dependency_injection.dart';
+import 'package:legacy_workshop/domain/repositories/bills_repository/bills_repository.dart';
+import 'package:legacy_workshop/domain/repositories/employee_repository/employee_repository.dart';
+import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repository.dart';
+import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
+import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_bloc.dart';
+import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
+import 'package:legacy_workshop/presentation/blocs/cash_counter_bloc/cash_counter_bloc.dart';
+import 'package:legacy_workshop/presentation/blocs/cash_counter_bloc/cash_counter_state.dart';
+import 'package:legacy_workshop/presentation/blocs/employee_bloc/employee_bloc.dart';
+import 'package:legacy_workshop/presentation/blocs/employee_bloc/employee_states.dart';
+import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_bloc.dart';
+import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
+
+import 'package:legacy_workshop/routes/app_routes.dart';
+import 'package:window_manager/window_manager.dart';
+
+
+final getIt = GetIt.instance;
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+ 
+  DependencyInjector.setupDependencies();
+
+  if (Platform.isWindows) {
+    await windowManager.ensureInitialized();
+
+    WindowOptions windowOptions = const WindowOptions(
+      minimumSize: Size(1200, 600),
+      center: true,
+    );
+
+    windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
+  }
+
+  runApp(const MainApp());
+}
+
+class MainApp extends StatelessWidget {
+  const MainApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+         BlocProvider<EmployeeBloc>(
+          create: (_) => EmployeeBloc(
+            EmployeeInitialState(),
+            employeeRepository: getIt<EmployeeRepository>(),
+             prefsRepo: getIt<PrefsRepo>(),
+          ),
+        ),
+         BlocProvider<BillsBloc>(
+          create: (_) => BillsBloc(
+            BillsInitialState(),
+              partsRepository: getIt<PartsRepository>(),
+              billsRepository: getIt<BillsRepository>(),
+              employeeRepository: getIt<EmployeeRepository>(),
+              prefsRepo: getIt<PrefsRepo>(),
+            
+          ),
+        ),
+         BlocProvider<PartsBloc>(
+          create: (_) => PartsBloc(
+            PartsInitialState(),
+            partsRepository: getIt<PartsRepository>(),
+            prefsRepo: getIt<PrefsRepo>(),
+          ),
+        ),
+         BlocProvider<CashCounterBloc>(
+          create: (_) => CashCounterBloc(
+            CashCounterInitialState(),
+            
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        routes: AppRoutes.routes,
+        initialRoute: AppRoutes.home,
+      ),
+    );
+  }
+}
