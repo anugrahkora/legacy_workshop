@@ -62,6 +62,7 @@ class _BillsTabPageState extends State<BillsTabPage> {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
     _billsBloc.add(FetchItemListEvent());
     _bill = widget.bill;
+    // log(_bill!.toJson().toString());
     _selectedDate = _bill?.invoiceDate;
     _dateTextEditingController = TextEditingController(
         text: DateHelper.convertDateToString(_selectedDate));
@@ -102,7 +103,7 @@ class _BillsTabPageState extends State<BillsTabPage> {
   }
 
   _saveBill() {
-    if (_bill != null && _bill!.items != null) {
+    if (_bill != null) {
       final billToSave = _bill!.copyWith(
         userId: _userId,
         invoiceDate: _selectedDate,
@@ -111,11 +112,11 @@ class _BillsTabPageState extends State<BillsTabPage> {
         customerName: _customerNameController.text.trim(),
         odometerReading: _odometerReadingController.text.trim(),
         billGeneratedBy: _userId,
-        items: _getItems(_bill!.items!),
+        items: _getItems(_bill!.items),
         subTotal: Utils.getSubTotal(_itemTotals),
         transactionType: 'Cash',
       );
-
+      log(billToSave.toJson().toString());
       _billsBloc.add(SaveBillDataEvent(
         bill: billToSave,
       ));
@@ -136,10 +137,10 @@ class _BillsTabPageState extends State<BillsTabPage> {
     }
   }
 
-  List<Item> _getItems(List<Item> items) {
+  List<Item> _getItems(List<Item>? items) {
     List<Item> data = [];
-    print(items.length);
-    if (items.isNotEmpty) {
+
+    if (items != null && items.isNotEmpty) {
       for (var index = 0; index < items.length; ++index) {
         data.add(
           Item(
@@ -258,6 +259,8 @@ class _BillsTabPageState extends State<BillsTabPage> {
       _selectedItemToAdd = null;
     }
     if (state is BillDataSavedState) {
+      _bill = state.bill;
+      _selectedItemToAdd = null;
       _calculateItemTotal();
     }
     if (state is ItemListFetchedState) {

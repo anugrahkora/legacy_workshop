@@ -4,6 +4,7 @@ enum ErrorType { error, warning, info }
 
 const appName = 'LEGACY GARAGE';
 const primaryColor = Color.fromARGB(255, 6, 128, 249);
+const primaryColorLight = Color.fromARGB(255, 99, 173, 246);
 const bgColor = Color.fromARGB(255, 241, 247, 254);
 const shadowColor = Color.fromARGB(255, 213, 227, 243);
 const secondaryColor = Color.fromARGB(255, 255, 255, 255);
@@ -16,6 +17,8 @@ const greyDark = Color.fromARGB(255, 126, 126, 126);
 const currency = '₹';
 const printerName = 'EPSON TM-T82X Receipt';
 const billsKey = 'bills';
+const primaryDirectoryKey = 'primaryDirectory';
+const billGeneratorKey= 'billGenerator';
 
 class AppStrings {
   static const employees = 'Employees';
@@ -34,6 +37,10 @@ class AppStrings {
   static const cashTransaction = 'Cash Transactions';
   static const cardTransaction = 'Card Transactions';
   static const onlineTransaction = 'Online Transactions';
+  static const adminPassword='Admin Password';
+  static const save='Save';
+  static const update='Update';
+  static const configure='Configure';
 }
 
 // Dont change indexes

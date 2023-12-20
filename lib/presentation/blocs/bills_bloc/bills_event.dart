@@ -53,3 +53,6 @@ class FetchAllBillEvent extends BillsEvent{
 class FetchAllEmployeeEvent extends BillsEvent{
   
 }
+class FetchDefaultBillGeneratorEvent extends BillsEvent{
+  
+}

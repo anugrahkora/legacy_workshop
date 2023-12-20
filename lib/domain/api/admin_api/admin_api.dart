@@ -1,0 +1,18 @@
+import 'package:legacy_workshop/domain/entities/config_entity.dart';
+
+abstract class AdminApi {
+  Future<bool> createAdminPassword(
+      String password, String path,);
+  Future<bool> updateAdminPassword(
+      String password, String path,);
+        Future<String?> getAdminPassword(String path);
+  Future<bool> checkIfConfigExists(String path);
+  Future<bool> setDefaultPrimaryDir(String dir, String path,);
+  Future<bool> setDefaultBackupDir(String dir, String path,);
+  Future<bool> setDefaultPrinterDir(
+      String printer, String path,);
+  Future<String?> getDefaultPrimaryDir(String path);
+  Future<String?> getDefaultBackupDir(String path);
+  Future<String?> getDefaultPrinterDir(String path);
+  Future<bool> setConfig(Config config, String path);
+}

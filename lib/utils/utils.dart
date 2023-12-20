@@ -41,4 +41,6 @@ class Utils {
   static String parseStringFromInt(int? data) {
     return data != null ? data.toString() : '0';
   }
+
+  
 }

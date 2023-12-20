@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:legacy_workshop/constants.dart';
 
 Row headingTextField(
     {required String label,
     required String hintText,
     required TextEditingController controller,
     Function(String)? onChanged,
-    bool isReadOnly=false,
+    bool isReadOnly = false,
     Function()? onEditingComplete}) {
   return Row(
     children: [
@@ -30,7 +31,10 @@ Row headingTextField(
             decoration: InputDecoration(
                 contentPadding:
                     const EdgeInsets.symmetric(vertical: 0, horizontal: 8),
+                enabled: true,
                 border: const OutlineInputBorder(),
+                enabledBorder: const OutlineInputBorder(
+                    borderSide: BorderSide(color: greyLight)),
                 hintText: hintText),
           ),
         ),

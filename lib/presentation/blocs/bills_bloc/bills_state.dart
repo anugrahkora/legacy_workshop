@@ -35,7 +35,10 @@ final ErrorType error;
 }
 
 class BillDataSavedState extends BillsState{
-  
+  final List<Bill> bills;
+  final Bill bill;
+
+  BillDataSavedState({required this.bills,required this.bill});
 }
 
 class BillsLoadingState extends BillsState {
@@ -85,4 +88,10 @@ class EmployeeFetchedState extends BillsState{
   final List<Employee> employees;
 
   EmployeeFetchedState({required this.employees});
+}
+
+class DefaultEmployeeFetchedState extends BillsState{
+  final Employee employee;
+
+  DefaultEmployeeFetchedState({required this.employee});
 }

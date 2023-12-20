@@ -2,11 +2,15 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:http/http.dart';
 import 'package:legacy_workshop/dependency_injection/dependency_injection.dart';
+import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
 import 'package:legacy_workshop/domain/repositories/bills_repository/bills_repository.dart';
 import 'package:legacy_workshop/domain/repositories/employee_repository/employee_repository.dart';
 import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repository.dart';
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
+import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_bloc.dart';
+import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_states.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/presentation/blocs/cash_counter_bloc/cash_counter_bloc.dart';
@@ -15,6 +19,8 @@ import 'package:legacy_workshop/presentation/blocs/employee_bloc/employee_bloc.d
 import 'package:legacy_workshop/presentation/blocs/employee_bloc/employee_states.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
+import 'package:legacy_workshop/presentation/blocs/settings_bloc/settings_bloc.dart';
+import 'package:legacy_workshop/presentation/blocs/settings_bloc/settings_state.dart';
 
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:window_manager/window_manager.dart';
@@ -64,6 +70,27 @@ class MainApp extends StatelessWidget {
               billsRepository: getIt<BillsRepository>(),
               employeeRepository: getIt<EmployeeRepository>(),
               prefsRepo: getIt<PrefsRepo>(),
+            
+          ),
+        ),
+         BlocProvider<SettingsBloc>(
+          create: (_) => SettingsBloc(
+            SettingsInitialState(),
+              partsRepository: getIt<PartsRepository>(),
+              billsRepository: getIt<BillsRepository>(),
+              employeeRepository: getIt<EmployeeRepository>(),
+              prefsRepo: getIt<PrefsRepo>(),
+            
+          ),
+        ),
+         BlocProvider<AdminBloc>(
+          create: (_) => AdminBloc(
+            AdminInitialState(),
+              partsRepository: getIt<PartsRepository>(),
+              billsRepository: getIt<BillsRepository>(),
+              employeeRepository: getIt<EmployeeRepository>(),
+              prefsRepo: getIt<PrefsRepo>(),
+              adminRepository: getIt<AdminRepository>(),
             
           ),
         ),

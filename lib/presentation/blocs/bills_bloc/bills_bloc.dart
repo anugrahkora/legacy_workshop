@@ -38,6 +38,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<ClearBillEvent>(_clearBill);
     on<FetchAllBillEvent>(_fetchAllBills);
     on<FetchAllEmployeeEvent>(_fetchAllEmployee);
+    on<FetchDefaultBillGeneratorEvent>(_fetchDefaultBillGenerator);
   }
   final repository = DisksRepository();
   List<Disk> disks = [];
@@ -53,9 +54,9 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     final savedBills = prefsRepo.getSavedBills();
     if (savedBills != null && savedBills.isNotEmpty) {
       _bills = savedBills;
-      _bills.forEach((element) {
-        log(element.toJson().toString());
-      });
+      // _bills.forEach((element) {
+      //   log(element.toJson().toString());
+      // });
     } else {
       _bills = [
         Bill(
@@ -119,7 +120,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       _bills[index] = _bills[index].copyWith(items: items);
 
       emit(NewItemAddedToBillState(bill: _bills[index], items: items));
-    } 
+    }
   }
 
   FutureOr<void> _saveBillData(
@@ -146,14 +147,15 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         vehicleNumber: event.bill.vehicleNumber,
         odometerReading: event.bill.odometerReading,
       );
+      final billToSave = Bills(
+        bills: _bills,
+      );
 
       final saved = await prefsRepo.saveBill(
-        Bills(
-          bills: _bills,
-        ),
+        billToSave,
       );
       if (saved) {
-        emit(BillDataSavedState());
+        emit(BillDataSavedState(bills: _bills,bill: _bills[index]));
       }
     }
   }
@@ -227,7 +229,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
 
   FutureOr<void> _clearBill(
       ClearBillEvent event, Emitter<BillsState> emit) async {
-    emit(BillsLoadingState(true));
+   
+   emit(BillsLoadingState(true));
     try {
       final cleared = await prefsRepo.clearBill(_bills[_selectedBillIndex]);
       if (cleared) {
@@ -236,6 +239,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             invoiceId: Utils.generateBillNumber(),
             invoiceDate: DateTime.now(),
             billGeneratedBy: 'Admin');
+
         emit(
           BillClearedState(
             bill: _bills[_selectedBillIndex],
@@ -249,7 +253,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       emit(BillsErrorState('Error Occured', ErrorType.error));
     }
     emit(BillsLoadingState(false));
-  }
+      }
 
   FutureOr<void> _fetchAllBills(
     FetchAllBillEvent event,
@@ -287,6 +291,26 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       });
     } catch (e) {
       emit(BillsErrorState("Failed To Fetch Employees", ErrorType.error));
+    }
+    emit(BillsLoadingState(false));
+  }
+
+  FutureOr<void> _fetchDefaultBillGenerator(FetchDefaultBillGeneratorEvent event, Emitter<BillsState> emit,)async {
+ emit(BillsLoadingState(true));
+    try {
+      final employee =  prefsRepo.getBillGenerator();
+      if (employee!=null) {
+       
+        emit(
+          DefaultEmployeeFetchedState(
+          employee: employee
+          ),
+        );
+      } else {
+        emit(BillsErrorState('Failed To Fetch Default Employee', ErrorType.error));
+      }
+    } catch (e) {
+      emit(BillsErrorState('Error Occured', ErrorType.error));
     }
     emit(BillsLoadingState(false));
   }

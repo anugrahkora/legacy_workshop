@@ -104,6 +104,7 @@ class _PrintingPageState extends State<PrintingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(automaticallyImplyLeading: true),
       body: SafeArea(
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
