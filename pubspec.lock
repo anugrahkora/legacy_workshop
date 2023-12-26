@@ -361,7 +361,7 @@ packages:
     source: hosted
     version: "2.2.1"
   pdf:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: pdf
       sha256: "93cbb2c06de9bab91844550f19896b2373e7a5ce25173995e7e5ec5e1741429d"
@@ -440,6 +440,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.1.9"
+  searchfield:
+    dependency: "direct main"
+    description:
+      name: searchfield
+      sha256: aee95457277cf6dce2a0da0ee21578fbe98135c6daadc67061e5a21d08f3b02a
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.9.0"
   shared_preferences:
     dependency: "direct main"
     description:

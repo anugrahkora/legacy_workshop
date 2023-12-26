@@ -12,6 +12,7 @@ import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
+import 'package:legacy_workshop/utils/svg_helper.dart';
 import 'package:printing/printing.dart';
 import 'package:collection/collection.dart';
 
@@ -89,41 +90,48 @@ class _SettingsPageState extends State<SettingsPage> {
                   ? const Center(
                       child: CircularProgressIndicator(),
                     )
-                  : Column(
-                      children: [
-                        _buildPrimaryDirectorySection(context),
-                        const SizedBox(
-                          height: 16,
-                        ),
-                        _buildBackupDirectorySection(context),
-                        const SizedBox(
-                          height: 16,
-                        ),
-                        SizedBox(
-                          width: double.infinity,
-                          child: GestureDetector(
-                            onTap: () {
-                              context.pushNamed(AppRoutes.adminUpdatePassword);
-                            },
-                            child: const CardWidget(
-                              child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      'Update Admin Password',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.bold),
-                                    ),
-                                    Icon(
-                                      Icons.arrow_forward_ios,
-                                      color: primaryColor,
-                                    )
-                                  ]),
+                  : SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          _buildPrimaryDirectorySection(context),
+                          const SizedBox(
+                            height: 16,
+                          ),
+                          _buildBackupDirectorySection(context),
+                          const SizedBox(
+                            height: 16,
+                          ),
+                          _buildPrintersSection(context),
+                          const SizedBox(
+                            height: 16,
+                          ),
+                          SizedBox(
+                            width: double.infinity,
+                            child: GestureDetector(
+                              onTap: () {
+                                context
+                                    .pushNamed(AppRoutes.adminUpdatePassword);
+                              },
+                              child: const CardWidget(
+                                child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Update Admin Password',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                      Icon(
+                                        Icons.arrow_forward_ios,
+                                        color: primaryColor,
+                                      )
+                                    ]),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
             ),
           );
@@ -253,6 +261,135 @@ class _SettingsPageState extends State<SettingsPage> {
                                 size: 16,
                                 color: _selectedDefaultBackupDir?.path ==
                                         _dirList[index].path
+                                    ? secondaryColor1
+                                    : primaryColorLight,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  SizedBox _buildPrintersSection(BuildContext context) {
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.38,
+      width: double.infinity,
+      child: CardWidget(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Printers",
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(
+              height: 16.0,
+            ),
+            const Wrap(children: [
+              Text(
+                "Selected Printer will be used for all printing purposes.",
+              ),
+              SizedBox(
+                width: 4,
+              ),
+              Icon(
+                Icons.info_outline,
+                color: primaryColor,
+              )
+            ]),
+            _isDriversLoading
+                ? const Center(
+                    child: CircularProgressIndicator(),
+                  )
+                : Expanded(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.all(8),
+                      itemCount: _printersList.length,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemBuilder: (BuildContext context, int index) {
+                        return GestureDetector(
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                scrollable: true,
+                                title: const Text('Change Printer'),
+                                content: Form(
+                                    key: _formKey,
+                                    child: Column(
+                                      children: [
+                                        const Text(
+                                            'Enter Admin Password To Proceed'),
+                                        const SizedBox(
+                                          height: 8,
+                                        ),
+                                        textFormField(
+                                            controller:
+                                                _adminPasswordController,
+                                            hintText: AppStrings.adminPassword,
+                                            onChanged: (password) {},
+                                            validator: (val) {
+                                              if (!_ifAdminPassword) {
+                                                return 'Wrong Password';
+                                              }
+                                              return null;
+                                            }),
+                                      ],
+                                    )),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () {},
+                                      child: const Text('Save'))
+                                ],
+                              ),
+                            );
+                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(24.0),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                height:
+                                    MediaQuery.of(context).size.height * 0.12,
+                                width:
+                                    MediaQuery.of(context).size.height * 0.12,
+                                child: Center(
+                                    child: SvgHelper.asset(
+                                        'assets/icons/printer_icon.svg',
+                                        color: primaryColor)),
+                              ),
+                              SizedBox(
+                                width:
+                                    MediaQuery.of(context).size.height * 0.12,
+                                child: Text(
+                                  _printersList[index].name,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 13.0,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(
+                                height: 8,
+                              ),
+                              Icon(
+                                _selectedPrinter?.name ==
+                                        _printersList[index].name
+                                    ? Icons.done
+                                    : Icons.circle_outlined,
+                                size: 16,
+                                color: _selectedPrinter?.name ==
+                                        _printersList[index].name
                                     ? secondaryColor1
                                     : primaryColorLight,
                               ),

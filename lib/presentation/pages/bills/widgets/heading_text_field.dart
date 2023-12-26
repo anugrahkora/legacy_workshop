@@ -24,6 +24,7 @@ Row headingTextField(
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: TextFormField(
+            textInputAction: TextInputAction.next,
             readOnly: isReadOnly,
             controller: controller,
             onChanged: onChanged,

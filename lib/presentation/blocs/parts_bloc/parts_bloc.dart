@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repository.dart';
@@ -14,6 +15,8 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     on<FetchPartsListEvent>(_fetchPartsList);
 
     on<AddNewPartEvent>(_addNewPart);
+    on<CheckIfItemExists>(_checkIfItemExists);
+    on<UpdateItemEvent>(_updateItem);
   }
   final repository = DisksRepository();
   List<Disk> disks = [];
@@ -34,11 +37,9 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     AddNewPartEvent event,
     Emitter<PartsState> emit,
   ) async {
-   
     emit(PartsLoadingState(true));
 
     try {
-
       await partsRepository.addItem('path', event.newItem).then((success) {
         if (success) {
           emit(NewPartAddedState(newItem: event.newItem));
@@ -51,5 +52,41 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
       emit(PartsErrorState(e.toString()));
     }
     emit(PartsLoadingState(false));
+  }
+
+  FutureOr<void> _checkIfItemExists(
+      CheckIfItemExists event, Emitter<PartsState> emit) async {
+    emit(ItemCheckLoadingState(true));
+
+    try {
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+      await partsRepository
+          .checkItemExists(path, event.itemId, event.itemName)
+          .then((status) {
+        emit(ItemExistsStatusState(itemExists: status));
+      });
+    } catch (e) {
+      emit(PartsErrorState(e.toString()));
+    }
+    emit(ItemCheckLoadingState(false));
+  }
+
+  FutureOr<void> _updateItem(
+      UpdateItemEvent event, Emitter<PartsState> emit) async {
+    emit(ItemUpdatingState(true));
+    try {
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+      await partsRepository.updateItem(path, event.item).then((updated) {
+        if (updated) {
+          add(FetchPartsListEvent());
+          emit(ItemUpdatedState());
+        }
+      });
+    } catch (e) {
+      emit(PartsErrorState(e.toString()));
+    }
+    emit(ItemUpdatingState(false));
   }
 }

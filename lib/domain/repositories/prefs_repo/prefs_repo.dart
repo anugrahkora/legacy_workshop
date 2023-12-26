@@ -1,5 +1,6 @@
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/employee_entity.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
 
 abstract class PrefsRepo {
   Future<bool> clearPrefs();
@@ -14,4 +15,5 @@ abstract class PrefsRepo {
   String? getDefaultPrinter();
   Future<bool> setBillGenerator(Employee employee);
   Employee? getBillGenerator();
+  Future<bool> deleteItemFromBill(Bill bill, Item item);
 }

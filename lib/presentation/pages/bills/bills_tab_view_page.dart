@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
@@ -15,10 +16,16 @@ import 'package:legacy_workshop/presentation/pages/bills/widgets/heading_text_fi
 import 'package:legacy_workshop/presentation/pages/bills/widgets/table_text_field.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/utils.dart';
+import 'package:searchfield/searchfield.dart';
+import 'package:collection/collection.dart';
 
 class BillsTabPage extends StatefulWidget {
   final Bill bill;
-  const BillsTabPage({super.key, required this.bill});
+
+  const BillsTabPage({
+    super.key,
+    required this.bill,
+  });
 
   @override
   State<BillsTabPage> createState() => _BillsTabPageState();
@@ -26,6 +33,7 @@ class BillsTabPage extends StatefulWidget {
 
 class _BillsTabPageState extends State<BillsTabPage> {
   late BillsBloc _billsBloc;
+  FocusNode _addItemFocusNode = FocusNode();
   Bill? _bill;
   List<TableRow> _dataRows = [];
   List<Item> _itemsList = [];
@@ -53,7 +61,7 @@ class _BillsTabPageState extends State<BillsTabPage> {
     'Quantity',
     'MRP',
     'Discount %',
-    'Item Total'
+    'Item Total',
   ];
   List<List<TextEditingController>> _textEditingControllers = [[]];
 
@@ -62,7 +70,7 @@ class _BillsTabPageState extends State<BillsTabPage> {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
     _billsBloc.add(FetchItemListEvent());
     _bill = widget.bill;
-    // log(_bill!.toJson().toString());
+    log(_bill!.toJson().toString());
     _selectedDate = _bill?.invoiceDate;
     _dateTextEditingController = TextEditingController(
         text: DateHelper.convertDateToString(_selectedDate));
@@ -91,11 +99,11 @@ class _BillsTabPageState extends State<BillsTabPage> {
           TextEditingController(text: bill.items![index].itemName),
           TextEditingController(
               text: Utils.parseStringFromInt(bill.items![index].qty)),
-          TextEditingController(text: bill.items![index].rate),
+          TextEditingController(text: bill.items![index].mrp),
           TextEditingController(text: bill.items![index].discountPercentage),
           TextEditingController(
               text: Utils.getItemTotal(
-                  bill.items![index].qty, bill.items![index].rate)),
+                  bill.items![index].qty, bill.items![index].mrp)),
         ];
       });
     }
@@ -103,7 +111,9 @@ class _BillsTabPageState extends State<BillsTabPage> {
   }
 
   _saveBill() {
+    _calculateItemTotal();
     if (_bill != null) {
+      // log(Utils.getSubTotal(_itemTotals));
       final billToSave = _bill!.copyWith(
         userId: _userId,
         invoiceDate: _selectedDate,
@@ -115,8 +125,9 @@ class _BillsTabPageState extends State<BillsTabPage> {
         items: _getItems(_bill!.items),
         subTotal: Utils.getSubTotal(_itemTotals),
         transactionType: 'Cash',
+        grandTotal: Utils.getSubTotal(_itemTotals),
       );
-      log(billToSave.toJson().toString());
+
       _billsBloc.add(SaveBillDataEvent(
         bill: billToSave,
       ));
@@ -124,7 +135,7 @@ class _BillsTabPageState extends State<BillsTabPage> {
   }
 
   _calculateItemTotal() {
-    if (_textEditingControllers.isNotEmpty) {
+    if (_textEditingControllers.isNotEmpty && _itemTotals.isNotEmpty) {
       _textEditingControllers.forEachIndexed((index, textEditingControllers) {
         textEditingControllers[5].text =
             Utils.getItemTotalWithDiscountPercentage(
@@ -148,7 +159,7 @@ class _BillsTabPageState extends State<BillsTabPage> {
               itemName: _textEditingControllers[index][1].text,
               qty: Utils.parseIntFromString(
                   _textEditingControllers[index][2].text),
-              rate: double.tryParse(_textEditingControllers[index][3].text) !=
+              mrp: double.tryParse(_textEditingControllers[index][3].text) !=
                       null
                   ? double.tryParse(_textEditingControllers[index][3].text)!
                       .toStringAsFixed(2)
@@ -164,7 +175,7 @@ class _BillsTabPageState extends State<BillsTabPage> {
   _buildDataRows() {
     _generateTextControllers();
 
-    _itemTotals.add(0.0);
+    _itemTotals.add(0);
 
     final bill = _fetchBillFromBloc(widget.bill);
 
@@ -191,23 +202,161 @@ class _BillsTabPageState extends State<BillsTabPage> {
                       ),
                     ),
                   )),
-              tableTextField(
-                controller: _textEditingControllers[index][0],
-                onChanged: (code) {
-                  _saveBill();
-                },
-                onEditingComplete: () {
-                  _saveBill();
-                },
+              TableCell(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
+                  child: SearchField<Item>(
+                    searchStyle: const TextStyle(fontWeight: FontWeight.w500),
+                    controller: _textEditingControllers[index][0],
+                    autovalidateMode: AutovalidateMode.always,
+                    searchInputDecoration: const InputDecoration(
+                        contentPadding:
+                            EdgeInsets.symmetric(vertical: 0, horizontal: 8),
+                        border: InputBorder.none,
+                        fillColor: bgColor,
+                        filled: true),
+                    onSuggestionTap: (searchItem) {
+                      if (searchItem.item != null) {
+                        _billsBloc.add(UpdateAddedBillItem(
+                            newItem: searchItem.item!,
+                            oldItem: bill.items![index]));
+                      }
+                    },
+                    maxSuggestionsInViewPort: 7,
+                    onSearchTextChanged: (searchEntry) {
+                      return _itemsList
+                          .where((element) =>
+                              element.itemName
+                                  .toLowerCase()
+                                  .contains(searchEntry) ||
+                              element.itemId
+                                  .toLowerCase()
+                                  .contains(searchEntry))
+                          .map((e) => SearchFieldListItem<Item>(
+                                e.itemName,
+                                item: e,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        e.itemId,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ))
+                          .toList();
+                    },
+                    itemHeight: 72,
+                    suggestions: _itemsList
+                        .map(
+                          (e) => SearchFieldListItem<Item>(
+                            e.itemName,
+                            item: e,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    e.itemId,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
               ),
-              tableTextField(
-                controller: _textEditingControllers[index][1],
-                onChanged: (name) {
-                  _saveBill();
-                },
-                onEditingComplete: () {
-                  _saveBill();
-                },
+              TableCell(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
+                  child: SearchField<Item>(
+                    searchStyle: const TextStyle(fontWeight: FontWeight.w500),
+                    controller: _textEditingControllers[index][1],
+                    autovalidateMode: AutovalidateMode.always,
+                    searchInputDecoration: const InputDecoration(
+                        contentPadding:
+                            EdgeInsets.symmetric(vertical: 0, horizontal: 8),
+                        border: InputBorder.none,
+                        fillColor: bgColor,
+                        filled: true),
+                    onSuggestionTap: (searchItem) {
+                      if (searchItem.item != null) {
+                        _billsBloc.add(UpdateAddedBillItem(
+                            newItem: searchItem.item!,
+                            oldItem: bill.items![index]));
+                      }
+                    },
+                    maxSuggestionsInViewPort: 7,
+                    onSearchTextChanged: (searchEntry) {
+                      return _itemsList
+                          .where((element) =>
+                              element.itemName
+                                  .toLowerCase()
+                                  .contains(searchEntry) ||
+                              element.itemId
+                                  .toLowerCase()
+                                  .contains(searchEntry))
+                          .map((e) => SearchFieldListItem<Item>(
+                                e.itemName,
+                                item: e,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        e.itemName,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ))
+                          .toList();
+                    },
+                    itemHeight: 72,
+                    suggestions: _itemsList
+                        .map(
+                          (e) => SearchFieldListItem<Item>(
+                            e.itemName,
+                            item: e,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    e.itemName,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
               ),
               tableTextField(
                 controller: _textEditingControllers[index][2],
@@ -246,6 +395,21 @@ class _BillsTabPageState extends State<BillsTabPage> {
                   _saveBill();
                 },
               ),
+              // TableCell(
+              //     child: Padding(
+              //   padding: const EdgeInsets.symmetric(vertical: 8),
+              //   child: IconButton(
+              //     icon: const Icon(
+              //       Icons.close,
+              //       color: greyLight,
+              //     ),
+              //     onPressed: () {
+              //       _billsBloc.add(OnDeleteItemEvent(
+              //         item: bill.items![index],
+              //       ));
+              //     },
+              //   ),
+              // ))
             ]);
       });
     }
@@ -257,6 +421,10 @@ class _BillsTabPageState extends State<BillsTabPage> {
       _bill = state.bill;
       _buildDataRows();
       _selectedItemToAdd = null;
+      _itemDetailsController.clear();
+      if (_addItemFocusNode.hasFocus) {
+        _addItemFocusNode.unfocus();
+      }
     }
     if (state is BillDataSavedState) {
       _bill = state.bill;
@@ -332,6 +500,17 @@ class _BillsTabPageState extends State<BillsTabPage> {
         },
       );
     }
+    if (state is AddedItemUpdatedState) {
+      _bill = state.updatedBill;
+      _buildDataRows();
+      _itemDetailsController.clear();
+      if (_addItemFocusNode.hasFocus) {
+        _addItemFocusNode.unfocus();
+      }
+    }
+    if (state is BillItemRemovedState) {
+      _bill = state.bill;
+    }
     setState(() {});
   }
 
@@ -341,7 +520,91 @@ class _BillsTabPageState extends State<BillsTabPage> {
       listener: _billsListener,
       bloc: _billsBloc,
       builder: (context, state) {
-        return Scaffold(
+        return _buildBody(context);
+      },
+    );
+  }
+
+  void _onEnterPressed() {
+    if (_selectedItemToAdd != null) {
+      _billsBloc.add(AddNewItemToBillEvent(bill: _bill!, items: [
+        Item(
+          itemId: _selectedItemToAdd!.itemId,
+          itemName: _selectedItemToAdd!.itemName,
+          mrp: _selectedItemToAdd!.mrp,
+          qty: 1,
+          gst: _selectedItemToAdd!.gst,
+          discountPercentage: _selectedItemToAdd!.discountPercentage,
+        )
+      ]));
+    } else {
+      if (_itemDetailsController.text.isNotEmpty) {
+        _selectedItemToAdd = _itemsList.firstWhereOrNull((element) =>
+            element.itemName
+                .toLowerCase()
+                .contains(_itemDetailsController.text) ||
+            element.itemId.toLowerCase().contains(_itemDetailsController.text));
+        _itemDetailsController.text = _selectedItemToAdd?.itemName ?? '';
+      }
+    }
+  }
+
+  Widget _buildBody(BuildContext context) {
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.enter, includeRepeats: false):
+            () {
+          _onEnterPressed();
+        },
+        const SingleActivator(LogicalKeyboardKey.keyP, control: true):
+            () async {
+          await showDialog<bool>(
+            context: context,
+            barrierDismissible: false,
+            builder: (BuildContext context) {
+              return StatefulBuilder(builder: (context, snapshot) {
+                return AlertDialog(
+                  title: const Text('Print Receipt?'),
+                  content: const SingleChildScrollView(
+                    child: ListBody(
+                      children: <Widget>[
+                        Text("This Action Will Save and Print The bill"),
+                      ],
+                    ),
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(context, false);
+                      },
+                    ),
+                    TextButton(
+                      child: const Text(
+                        AppStrings.print,
+                        style: TextStyle(color: greyDark),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(context, true);
+                      },
+                    ),
+                  ],
+                );
+              });
+            },
+          ).then((print) {
+            if (print != null && print) {
+              _billsBloc.add(PrintBillEvent());
+            }
+          });
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
           backgroundColor: secondaryColor,
           bottomSheet: Row(
             children: [
@@ -388,9 +651,10 @@ class _BillsTabPageState extends State<BillsTabPage> {
                     children: [
                       Table(
                         columnWidths: const {
-                          0: FlexColumnWidth(0.5),
+                          0: FlexColumnWidth(0.2),
                           1: FlexColumnWidth(2),
                           2: FlexColumnWidth(2),
+                          3: FlexColumnWidth(0.7),
                         },
                         children: [
                           TableRow(
@@ -431,8 +695,8 @@ class _BillsTabPageState extends State<BillsTabPage> {
               )
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -453,75 +717,92 @@ class _BillsTabPageState extends State<BillsTabPage> {
             width: MediaQuery.of(context).size.width * 0.5,
             child: Padding(
               padding: const EdgeInsets.all(8.0),
-              child: DropdownSearch<Item>(
-                key: _itemDropdownKey,
-                autoValidateMode: AutovalidateMode.onUserInteraction,
-                selectedItem: _selectedItemToAdd,
-                popupProps: PopupProps.menu(
-                  fit: FlexFit.loose,
-                  showSearchBox: true,
-                  showSelectedItems: true,
-                  searchFieldProps: TextFieldProps(
-                    decoration: InputDecoration(
-                      hintText: AppStrings.search,
-                      isDense: true,
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          8,
-                        ),
-                      ),
+              child: SearchField<Item>(
+                autofocus: true,
+                focusNode: _addItemFocusNode,
+                controller: _itemDetailsController,
+                autovalidateMode: AutovalidateMode.always,
+                searchInputDecoration: InputDecoration(
+                  hintText: AppStrings.itemCodeName,
+                  isDense: true,
+                  fillColor: Colors.white,
+                  filled: true,
+                  focusColor: Colors.white,
+                  prefixIcon: const Icon(Icons.search),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(
+                      8,
                     ),
                   ),
-                  searchDelay: const Duration(microseconds: 0),
-                  itemBuilder: (context, value, isSelected) {
-                    return Container(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            Utils.parseString(
-                              value.itemId,
+                ),
+                onSuggestionTap: (searchItem) {
+                  _selectedItemToAdd = searchItem.item;
+                },
+                maxSuggestionsInViewPort: 7,
+                onSearchTextChanged: (searchEntry) {
+                  return _itemsList
+                      .where((element) =>
+                          element.itemName
+                              .toLowerCase()
+                              .contains(searchEntry) ||
+                          element.itemId.toLowerCase().contains(searchEntry))
+                      .map((e) => SearchFieldListItem<Item>(
+                            e.itemName,
+                            item: e,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    e.itemName,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  Text(
+                                    e.itemId,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
                             ),
+                          ))
+                      .toList();
+                },
+                suggestionItemDecoration:
+                    const BoxDecoration(color: greyLightest),
+                itemHeight: 72,
+                suggestions: _itemsList
+                    .map(
+                      (e) => SearchFieldListItem<Item>(
+                        e.itemName,
+                        item: e,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                e.itemName,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                ),
+                              ),
+                              Text(
+                                e.itemId,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold),
+                              ),
+                            ],
                           ),
-                          Text(
-                            Utils.parseString(
-                              value.itemName,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    );
-                  },
-                ),
-                items: _itemsList,
-                itemAsString: (val) {
-                  return val.itemId;
-                },
-                onChanged: (val) {
-                  _selectedItemToAdd = val;
-                  setState(() {});
-                },
-                compareFn: (item1, item2) {
-                  return item1.itemName.startsWith(item2.itemName) ||
-                      item1.itemId.startsWith(item2.itemId);
-                },
-                dropdownDecoratorProps: const DropDownDecoratorProps(
-                  dropdownSearchDecoration: InputDecoration(
-                    isDense: true,
-                    filled: true,
-                    fillColor: secondaryColor,
-                    contentPadding: EdgeInsets.all(16),
-                    border: OutlineInputBorder(
-                        borderSide: BorderSide(color: primaryColor)),
-                    hintText: 'Item Name/Code',
-                    enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: primaryColor)),
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                  ),
-                ),
+                    )
+                    .toList(),
               ),
             ),
           ),
@@ -534,9 +815,9 @@ class _BillsTabPageState extends State<BillsTabPage> {
                   Item(
                     itemId: _selectedItemToAdd!.itemId,
                     itemName: _selectedItemToAdd!.itemName,
-                    rate: _selectedItemToAdd!.rate,
+                    mrp: _selectedItemToAdd!.mrp,
                     qty: 1,
-                    taxable: _selectedItemToAdd!.taxable,
+                    gst: _selectedItemToAdd!.gst,
                     discountPercentage: _selectedItemToAdd!.discountPercentage,
                   )
                 ]));

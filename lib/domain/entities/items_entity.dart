@@ -1,3 +1,7 @@
+// To parse this JSON data, do
+//
+//     final items = itemsFromJson(jsonString);
+
 import 'dart:convert';
 
 Items itemsFromJson(String str) => Items.fromJson(json.decode(str));
@@ -5,144 +9,125 @@ Items itemsFromJson(String str) => Items.fromJson(json.decode(str));
 String itemsToJson(Items data) => json.encode(data.toJson());
 
 class Items {
-  List<Item>? items;
+    List<Item>? items;
 
-  Items({
-    this.items,
-  });
+    Items({
+        this.items,
+    });
 
-  Items copyWith({
-    List<Item>? items,
-  }) =>
-      Items(
-        items: items ?? this.items,
-      );
+    Items copyWith({
+        List<Item>? items,
+    }) => 
+        Items(
+            items: items ?? this.items,
+        );
 
-  factory Items.fromJson(Map<String, dynamic> json) => Items(
-        items: json["items"] == null
-            ? []
-            : List<Item>.from(json["items"]!.map((x) => Item.fromJson(x))),
-      );
+    factory Items.fromJson(Map<String, dynamic> json) => Items(
+        items: json["items"] == null ? [] : List<Item>.from(json["items"]!.map((x) => Item.fromJson(x))),
+    );
 
-  Map<String, dynamic> toJson() => {
-        "items": items == null
-            ? []
-            : List<dynamic>.from(items!.map((x) => x.toJson())),
-      };
+    Map<String, dynamic> toJson() => {
+        "items": items == null ? [] : List<dynamic>.from(items!.map((x) => x.toJson())),
+    };
 }
 
 class Item {
-  String? invoiceItemId;
-  String itemId;
-  String? taxable;
-  String? rate;
-  String itemName;
-  String? description;
-  int? qty;
-  String? tags;
-  String? discountPercentage;
-  String? rating;
-  int? stock;
-  String? brand;
-  String? category;
-  String? thumbnail;
-  List<String>? images;
-  String? location;
+    String itemId;
+    String? gst;
+    String? mrp;
+    String? mop;
+    String? margin;
+    String itemName;
+    String? description;
+    int? qty;
+    String? hsnCode;
+    String? discountPercentage;
+    int? stock;
+    String? brand;
+    String? category;
+    String? location;
 
-  Item({
-    this.invoiceItemId,
- required   this.itemId,
-    this.taxable,
-    this.rate,
- required   this.itemName,
-    this.description,
-    this.qty,
-    this.tags,
-    this.discountPercentage,
-    this.rating,
-    this.stock,
-    this.brand,
-    this.category,
-    this.thumbnail,
-    this.images,
-    this.location,
-  });
+    Item({
+      required  this.itemId,
+        this.gst,
+        this.mrp,
+        this.mop,
+        this.margin,
+      required  this.itemName,
+        this.description,
+        this.qty,
+        this.discountPercentage,
+        this.stock,
+        this.hsnCode,
+        this.brand,
+        this.category,
+        this.location,
+    });
 
-  Item copyWith({
-    String? invoiceItemId,
-    String? itemId,
-    String? taxable,
-    String? rate,
-    String? itemName,
-    String? description,
-    int? qty,
-    String? tags,
-    String? discountPercentage,
-    String? rating,
-    int? stock,
-    String? brand,
-    String? category,
-    String? thumbnail,
-    List<String>? images,
-    String? location,
-  }) =>
-      Item(
-        invoiceItemId: invoiceItemId ?? this.invoiceItemId,
-        itemId: itemId ?? this.itemId,
-        taxable: taxable ?? this.taxable,
-        rate: rate ?? this.rate,
-        itemName: itemName ?? this.itemName,
-        description: description ?? this.description,
-        qty: qty ?? this.qty,
-        tags: tags ?? this.tags,
-        discountPercentage: discountPercentage ?? this.discountPercentage,
-        rating: rating ?? this.rating,
-        stock: stock ?? this.stock,
-        brand: brand ?? this.brand,
-        category: category ?? this.category,
-        thumbnail: thumbnail ?? this.thumbnail,
-        images: images ?? this.images,
-        location:location?? this.location,
-      );
+    Item copyWith({
+        String? itemId,
+        String? gst,
+        String? mrp,
+        String? mop,
+        String? margin,
+        String? itemName,
+        String? description,
+        String? hsnCode,
+        int? qty,
+        String? discountPercentage,
+        int? stock,
+        String? brand,
+        String? category,
+        String? location,
+    }) => 
+        Item(
+            itemId: itemId ?? this.itemId,
+            gst: gst ?? this.gst,
+            mrp: mrp ?? this.mrp,
+            mop: mop ?? this.mop,
+            margin: margin ?? this.margin,
+            itemName: itemName ?? this.itemName,
+            description: description ?? this.description,
+            qty: qty ?? this.qty,
+            discountPercentage: discountPercentage ?? this.discountPercentage,
+            stock: stock ?? this.stock,
+            brand: brand ?? this.brand,
+            category: category ?? this.category,
+            location: location ?? this.location,
+            hsnCode: hsnCode?? this.hsnCode,
+        );
 
-  factory Item.fromJson(Map<String, dynamic> json) => Item(
-        invoiceItemId: json["invoiceItemId"],
+    factory Item.fromJson(Map<String, dynamic> json) => Item(
         itemId: json["itemId"],
-        taxable: json["taxable"],
-        rate: json["rate"],
+        gst: json["gst"],
+        mrp: json["mrp"],
+        mop: json["mop"],
+        margin: json["margin"],
         itemName: json["itemName"],
         description: json["description"],
         qty: json["qty"],
-        tags: json["tags"],
         discountPercentage: json["discountPercentage"],
-        rating: json["rating"],
         stock: json["stock"],
         brand: json["brand"],
         category: json["category"],
-        thumbnail: json["thumbnail"],
-        images: json["images"] == null
-            ? []
-            : List<String>.from(json["images"]!.map((x) => x)),
-            location: json['location'],
-      );
+        location: json["location"],
+        hsnCode: json["hsnCode"],
+    );
 
-  Map<String, dynamic> toJson() => {
-        "invoiceItemId": invoiceItemId,
+    Map<String, dynamic> toJson() => {
         "itemId": itemId,
-        "taxable": taxable,
-        "rate": rate,
+        "gst": gst,
+        "mrp": mrp,
+        "mop": mop,
+        "margin": margin,
         "itemName": itemName,
         "description": description,
         "qty": qty,
-        "tags": tags,
         "discountPercentage": discountPercentage,
-        "rating": rating,
         "stock": stock,
         "brand": brand,
         "category": category,
-        "thumbnail": thumbnail,
-        "images":
-            images == null ? [] : List<dynamic>.from(images!.map((x) => x)),
-            "location":location,
-      };
+        "location": location,
+        "hsnCode": hsnCode,
+    };
 }

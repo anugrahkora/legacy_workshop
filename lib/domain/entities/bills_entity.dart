@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:legacy_workshop/domain/entities/gst_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 
 Bills billsFromJson(String str) => Bills.fromJson(json.decode(str));
@@ -51,6 +52,13 @@ class Bill {
   String? transactionType;
   String billGeneratedBy;
   List<Item>? items;
+  String? tenderCash;
+  List<GSTItem>? gstList;
+  String? roundoff;
+  String? grandTotal;
+  String? time;
+  String? cash;
+  String? balance;
 
   Bill({
     this.userId,
@@ -70,6 +78,13 @@ class Bill {
     this.discountPercentage,
     this.subTotal,
     this.discount,
+    this.tenderCash,
+    this.gstList,
+    this.roundoff,
+    this.grandTotal,
+    this.time,
+    this.cash,
+    this.balance,
   });
 
   Bill copyWith({
@@ -90,6 +105,13 @@ class Bill {
     String? transactionType,
     String? billGeneratedBy,
     List<Item>? items,
+    String? tenderCash,
+    List<GSTItem>? gstList,
+    String? roundoff,
+    String? grandTotal,
+    String? time,
+    String? cash,
+    String? balance,
   }) =>
       Bill(
         userId: userId ?? this.userId,
@@ -109,6 +131,13 @@ class Bill {
         discountPercentage: discountPercentage ?? this.discountPercentage,
         subTotal: subTotal ?? this.subTotal,
         discount: discount ?? this.discount,
+        tenderCash: tenderCash ?? this.tenderCash,
+        gstList: gstList ?? this.gstList,
+        roundoff: roundoff ?? this.roundoff,
+        grandTotal: grandTotal ?? this.grandTotal,
+        time: time ?? this.time,
+        cash: cash ?? this.cash,
+        balance: balance ?? this.balance,
       );
 
   factory Bill.fromJson(Map<String, dynamic> json) => Bill(
@@ -131,6 +160,16 @@ class Bill {
         discountPercentage: json["discountPercentage"],
         subTotal: json["subTotal"],
         discount: json["discount"],
+        gstList: json["gstList"] == null
+            ? []
+            : List<GSTItem>.from(
+                json["gstList"]!.map((x) => GSTItem.fromJson(x))),
+        roundoff: json["roundoff"],
+        grandTotal: json["grandTotal"],
+        cash: json["cash"],
+        tenderCash: json["tenderCash"],
+        balance: json["balance"],
+        time: json["time"],
       );
 
   Map<String, dynamic> toJson() => {
@@ -154,5 +193,14 @@ class Bill {
         "discountPercentage": discountPercentage,
         "subTotal": subTotal,
         "discount": discount,
+        "gstList": gstList == null
+            ? []
+            : List<dynamic>.from(gstList!.map((x) => x.toJson())),
+        "roundoff": roundoff,
+        "grandTotal": grandTotal,
+        "cash": cash,
+        "tenderCash": tenderCash,
+        "balance": balance,
+        "time": time,
       };
 }

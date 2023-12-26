@@ -4,7 +4,11 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:disks_desktop/disks_desktop.dart';
-import 'package:flutter/material.dart';
+import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
+import 'package:legacy_workshop/utils/date_helper.dart';
+// ignore: depend_on_referenced_packages
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
@@ -17,17 +21,23 @@ import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_event.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/utils/utils.dart';
+import 'package:printing/printing.dart';
+import 'package:collection/collection.dart';
 
 class BillsBloc extends Bloc<BillsEvent, BillsState> {
   final PartsRepository partsRepository;
   final BillsRepository billsRepository;
   final EmployeeRepository employeeRepository;
+  final AdminRepository adminRepository;
   final PrefsRepo prefsRepo;
-  BillsBloc(super.initialState,
-      {required this.partsRepository,
-      required this.billsRepository,
-      required this.prefsRepo,
-      required this.employeeRepository}) {
+  BillsBloc(
+    super.initialState, {
+    required this.partsRepository,
+    required this.billsRepository,
+    required this.prefsRepo,
+    required this.employeeRepository,
+    required this.adminRepository,
+  }) {
     on<InitialiseBillsEvent>(_initialiseBills);
     on<ChangeSelectedBillIndex>(_changeBillIndex);
     on<AddNewBillsEvent>(_addNewBill);
@@ -39,7 +49,12 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<FetchAllBillEvent>(_fetchAllBills);
     on<FetchAllEmployeeEvent>(_fetchAllEmployee);
     on<FetchDefaultBillGeneratorEvent>(_fetchDefaultBillGenerator);
+    on<UpdateAddedBillItem>(_updateAddedBillItem);
+    on<UpdateBillGeneratorEvent>(_updateBillGenerator);
+    on<PrintBillEvent>(_printBill);
+    on<OnDeleteItemEvent>(_deleteItem);
   }
+  Employee? _billGeneratedBy;
   final repository = DisksRepository();
   List<Disk> disks = [];
   List<Bill> _bills = [];
@@ -76,7 +91,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     if (event.index < _bills.length) {
       _selectedBillIndex = event.index;
 
-      emit(BillIndexChangedState(index: _selectedBillIndex));
+      emit(BillIndexChangedState(
+          index: _selectedBillIndex, bill: _bills[_selectedBillIndex]));
     }
   }
 
@@ -135,7 +151,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         userId: event.bill.userId,
         clientId: event.bill.clientId,
         invoiceDate: event.bill.invoiceDate,
-        billGeneratedBy: event.bill.billGeneratedBy,
+        billGeneratedBy: _billGeneratedBy?.employeeName,
         invoiceId: event.bill.invoiceId,
         paid: event.bill.paid,
         subTotal: event.bill.subTotal,
@@ -146,6 +162,13 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         customerName: event.bill.customerName,
         vehicleNumber: event.bill.vehicleNumber,
         odometerReading: event.bill.odometerReading,
+        time: event.bill.time,
+        roundoff: event.bill.roundoff,
+        grandTotal: event.bill.grandTotal,
+        cash: event.bill.cash,
+        tenderCash: event.bill.tenderCash,
+        balance: event.bill.cash,
+        gstList: event.bill.gstList,
       );
       final billToSave = Bills(
         bills: _bills,
@@ -155,7 +178,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         billToSave,
       );
       if (saved) {
-        emit(BillDataSavedState(bills: _bills,bill: _bills[index]));
+        emit(BillDataSavedState(bills: _bills, bill: _bills[index]));
       }
     }
   }
@@ -229,8 +252,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
 
   FutureOr<void> _clearBill(
       ClearBillEvent event, Emitter<BillsState> emit) async {
-   
-   emit(BillsLoadingState(true));
+    emit(BillsLoadingState(true));
     try {
       final cleared = await prefsRepo.clearBill(_bills[_selectedBillIndex]);
       if (cleared) {
@@ -253,7 +275,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       emit(BillsErrorState('Error Occured', ErrorType.error));
     }
     emit(BillsLoadingState(false));
-      }
+  }
 
   FutureOr<void> _fetchAllBills(
     FetchAllBillEvent event,
@@ -285,9 +307,16 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         employees.add(
           Employee(employeeId: '0', employeeName: 'ADMIN'),
         );
-        emit(
-          EmployeeFetchedState(employees: employees),
-        );
+        final employee = prefsRepo.getBillGenerator();
+        if (employee != null) {
+          emit(
+            EmployeeFetchedState(
+                employees: employees, defaultEmployee: employee),
+          );
+        } else {
+          emit(BillsErrorState(
+              'Failed To Fetch Default Employee', ErrorType.error));
+        }
       });
     } catch (e) {
       emit(BillsErrorState("Failed To Fetch Employees", ErrorType.error));
@@ -295,22 +324,456 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     emit(BillsLoadingState(false));
   }
 
-  FutureOr<void> _fetchDefaultBillGenerator(FetchDefaultBillGeneratorEvent event, Emitter<BillsState> emit,)async {
- emit(BillsLoadingState(true));
+  FutureOr<void> _fetchDefaultBillGenerator(
+    FetchDefaultBillGeneratorEvent event,
+    Emitter<BillsState> emit,
+  ) async {
+    emit(BillsLoadingState(true));
     try {
-      final employee =  prefsRepo.getBillGenerator();
-      if (employee!=null) {
-       
+      final employee = prefsRepo.getBillGenerator();
+      if (employee != null) {
+        _billGeneratedBy = employee;
         emit(
-          DefaultEmployeeFetchedState(
-          employee: employee
-          ),
+          DefaultEmployeeFetchedState(employee: employee),
         );
       } else {
-        emit(BillsErrorState('Failed To Fetch Default Employee', ErrorType.error));
+        emit(BillsErrorState(
+            'Failed To Fetch Default Employee', ErrorType.error));
       }
     } catch (e) {
       emit(BillsErrorState('Error Occured', ErrorType.error));
+    }
+    emit(BillsLoadingState(false));
+  }
+
+  FutureOr<void> _updateAddedBillItem(
+    UpdateAddedBillItem event,
+    Emitter<BillsState> emit,
+  ) {
+    List<Item>? items = _bills[_selectedBillIndex].items;
+    if (items != null) {
+      if (items.firstWhereOrNull(
+              (element) => element.itemId == event.newItem.itemId) !=
+          null) {
+        final existingIndex = items
+            .indexWhere((element) => element.itemId == event.newItem.itemId);
+        if (!existingIndex.isNegative) {
+          Item existingItem = items[existingIndex];
+          int qty = items[existingIndex].qty ?? 0;
+          qty = qty + 1;
+          existingItem.copyWith(qty: qty);
+          items[existingIndex] = existingItem;
+          _bills[_selectedBillIndex] =
+              _bills[_selectedBillIndex].copyWith(items: items);
+          emit(AddedItemUpdatedState(updatedBill: _bills[_selectedBillIndex]));
+        }
+      } else {
+        final existingIndex =
+            items.indexWhere((item) => item.itemId == event.oldItem.itemId);
+        if (!existingIndex.isNegative) {
+          final newItem = event.newItem.copyWith(qty: 1);
+          items[existingIndex] = newItem;
+          _bills[_selectedBillIndex] =
+              _bills[_selectedBillIndex].copyWith(items: items);
+          emit(AddedItemUpdatedState(updatedBill: _bills[_selectedBillIndex]));
+        }
+      }
+    }
+  }
+
+  FutureOr<void> _updateBillGenerator(
+    UpdateBillGeneratorEvent event,
+    Emitter<BillsState> emit,
+  ) async {
+    emit(BillsLoadingState(true));
+    try {
+      final success = await prefsRepo.setBillGenerator(event.employee);
+      if (success) {
+        emit(
+          BillGeneratorSetState(employee: event.employee),
+        );
+      } else {
+        emit(
+            BillsErrorState('Failed To Set Default Employee', ErrorType.error));
+      }
+    } catch (e) {
+      emit(BillsErrorState('Error Occured', ErrorType.error));
+    }
+    emit(BillsLoadingState(false));
+  }
+
+  FutureOr<void> _printBill(
+      PrintBillEvent event, Emitter<BillsState> emit) async {
+    emit(PrintingLoadingState(true));
+    try {
+      final font = await PdfGoogleFonts.robotoRegular();
+      final boldFont = await PdfGoogleFonts.robotoBlack();
+      final repository = DisksRepository();
+      List<Disk> disks = [];
+
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+      await adminRepository.getDefaultPrinterDir(path).then((dir) async {
+        if (dir != null) {
+          List<Printer> printers = await Printing.listPrinters();
+          final defaultPrinter =
+              printers.firstWhereOrNull((element) => element.name == dir);
+          if (defaultPrinter != null) {
+            final doc = pw.Document();
+            const width = 31.4 * PdfPageFormat.inch;
+            const height = 300.0 * PdfPageFormat.mm;
+            // const pageFormat = PdfPageFormat(width, height, marginAll: 20);
+
+            final textStyleHeadingBold = pw.TextStyle(
+              fontSize: 15.0,
+              font: boldFont,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColor.fromHex("#000000"),
+            );
+            final textStyleHeadingRegular = pw.TextStyle(
+              fontSize: 9.0,
+              font: font,
+              color: PdfColor.fromHex("#000000"),
+            );
+            final textStyleHeadingMedium = pw.TextStyle(
+              fontSize: 9.0,
+              font: font,
+              color: PdfColor.fromHex("#000000"),
+            );
+            final textStyleHeadingMediumBold = pw.TextStyle(
+              fontSize: 9.0,
+              font: boldFont,
+              color: PdfColor.fromHex("#000000"),
+            );
+            final textStyleHeadingSmall = pw.TextStyle(
+              fontSize: 7.0,
+              font: font,
+              color: PdfColor.fromHex("#000000"),
+            );
+            final textStyleHeadingSmallBold = pw.TextStyle(
+              fontSize: 7.0,
+              font: boldFont,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColor.fromHex("#000000"),
+            );
+            final textStyleMedium = pw.TextStyle(
+              font: font,
+              fontSize: 11.0,
+              color: PdfColor.fromHex("#000000"),
+            );
+            final spacerSmall = pw.SizedBox(height: height * 0.008);
+            final dividerThin = pw.Container(
+              color: PdfColor.fromHex("#000000"),
+              height: 1,
+              width: width,
+            );
+
+            buildRoundoff() {
+              return pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(
+                      'Round Off',
+                      style: textStyleHeadingSmall,
+                    ),
+                    pw.Text(
+                      _bills[_selectedBillIndex].roundoff ?? '0.00',
+                      style: textStyleHeadingSmall,
+                    ),
+                  ]);
+            }
+
+            buildGrandTotal() {
+              return pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(
+                      'Grand Total',
+                      style: textStyleHeadingMediumBold,
+                    ),
+                    pw.Text(
+                      _bills[_selectedBillIndex].grandTotal ?? '0.00',
+                      style: textStyleHeadingMediumBold,
+                    ),
+                  ]);
+            }
+
+            buildCashSplit() {
+              return pw.Column(children: [
+                pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'Cash',
+                        style: textStyleHeadingSmall,
+                      ),
+                      pw.Text(
+                        ':',
+                        style: textStyleHeadingSmall,
+                      ),
+                      pw.Text(
+                        _bills[_selectedBillIndex].cash ?? '0.00',
+                        style: textStyleHeadingSmall,
+                      ),
+                    ]),
+                pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'Tender Cash',
+                        style: textStyleHeadingSmall,
+                      ),
+                      pw.Text(
+                        ':',
+                        style: textStyleHeadingSmall,
+                      ),
+                      pw.Text(
+                        _bills[_selectedBillIndex].tenderCash ?? '0.00',
+                        style: textStyleHeadingSmall,
+                      ),
+                    ]),
+                pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'Balance',
+                        style: textStyleHeadingSmall,
+                      ),
+                      pw.Text(
+                        ':',
+                        style: textStyleHeadingSmall,
+                      ),
+                      pw.Text(
+                        _bills[_selectedBillIndex].tenderCash ?? '0.00',
+                        style: textStyleHeadingSmall,
+                      ),
+                    ]),
+              ]);
+            }
+
+            buidNumberOfItems() {
+              return pw.Align(
+                alignment: pw.Alignment.centerLeft,
+                child: pw.Text(
+                    'No of Items : ${_bills[_selectedBillIndex].items!.length}',
+                    style: textStyleHeadingMedium,
+                    textAlign: pw.TextAlign.start),
+              );
+            }
+
+            buidFooterText() {
+              return pw.Text(BillConstants.footerText,
+                  style: textStyleHeadingMedium,
+                  textAlign: pw.TextAlign.center);
+            }
+
+            buildThankyouNote() {
+              return pw.Text(BillConstants.thankyouNote,
+                  style: textStyleHeadingMediumBold,
+                  textAlign: pw.TextAlign.center);
+            }
+
+            doc.addPage(pw.Page(
+              pageFormat: PdfPageFormat.roll80,
+              build: (context) {
+                return pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.center,
+                    children: [
+                      pw.SvgImage(
+                          height: height * 0.03, svg: BillConstants.logo),
+                      spacerSmall,
+                      pw.SvgImage(
+                          height: height * 0.03, svg: BillConstants.logoText),
+                      spacerSmall,
+                      pw.Text(BillConstants.address,
+                          style: textStyleHeadingRegular,
+                          textAlign: pw.TextAlign.center),
+                      pw.Text(BillConstants.place,
+                          style: textStyleHeadingRegular,
+                          textAlign: pw.TextAlign.center),
+                      pw.Text(BillConstants.phone,
+                          style: textStyleHeadingRegular,
+                          textAlign: pw.TextAlign.center),
+                      pw.Text(BillConstants.email,
+                          style: textStyleHeadingRegular,
+                          textAlign: pw.TextAlign.center),
+                      pw.Text(BillConstants.gstNumber,
+                          style: textStyleHeadingRegular,
+                          textAlign: pw.TextAlign.center),
+                      spacerSmall,
+                      pw.Row(
+                          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                          children: [
+                            pw.Text(
+                                "Bill :${_bills[_selectedBillIndex].invoiceId}",
+                                style: textStyleHeadingSmall,
+                                textAlign: pw.TextAlign.center),
+                            pw.Text(
+                                "Date :${DateHelper.convertDateToString(_bills[_selectedBillIndex].invoiceDate)}",
+                                style: textStyleHeadingSmall,
+                                textAlign: pw.TextAlign.center),
+                          ]),
+                      pw.Align(
+                        alignment: pw.Alignment.centerLeft,
+                        child: pw.Text(
+                            "To :${_bills[_selectedBillIndex].customerName}",
+                            style: textStyleHeadingSmall,
+                            textAlign: pw.TextAlign.start),
+                      ),
+                      pw.Align(
+                        alignment: pw.Alignment.centerLeft,
+                        child: pw.Text(
+                            "To :${_bills[_selectedBillIndex].customerMobile}",
+                            style: textStyleHeadingSmall,
+                            textAlign: pw.TextAlign.start),
+                      ),
+                      pw.Align(
+                        alignment: pw.Alignment.centerLeft,
+                        child: pw.Text(
+                            "Reg Number :${_bills[_selectedBillIndex].vehicleNumber}",
+                            style: textStyleHeadingSmall,
+                            textAlign: pw.TextAlign.start),
+                      ),
+                      dividerThin,
+                      pw.Table(columnWidths: {
+                        0: const pw.FlexColumnWidth(1),
+                        1: const pw.FlexColumnWidth(3),
+                        2: const pw.FlexColumnWidth(1),
+                        3: const pw.FlexColumnWidth(1),
+                        4: const pw.FlexColumnWidth(1),
+                        5: const pw.FlexColumnWidth(1),
+                      }, children: [
+                        pw.TableRow(
+                            decoration: const pw.BoxDecoration(
+                                border: pw.Border.symmetric(
+                                    horizontal: pw.BorderSide())),
+                            children: [
+                              pw.Text("Code",
+                                  style: textStyleHeadingSmallBold,
+                                  textAlign: pw.TextAlign.start),
+                              pw.Text("Name",
+                                  style: textStyleHeadingSmallBold,
+                                  textAlign: pw.TextAlign.start),
+                              pw.Text("MRP",
+                                  style: textStyleHeadingSmallBold,
+                                  textAlign: pw.TextAlign.center),
+                              pw.Text("RATE",
+                                  style: textStyleHeadingSmallBold,
+                                  textAlign: pw.TextAlign.center),
+                              pw.Text("QTY",
+                                  style: textStyleHeadingSmallBold,
+                                  textAlign: pw.TextAlign.end),
+                              pw.Text("TOTAL",
+                                  style: textStyleHeadingSmallBold,
+                                  textAlign: pw.TextAlign.end),
+                            ]),
+                        for (var i = 0;
+                            i < _bills[_selectedBillIndex].items!.length;
+                            i++)
+                          pw.TableRow(children: [
+                            pw.Text(_bills[_selectedBillIndex].items![i].itemId,
+                                style: textStyleHeadingSmall,
+                                textAlign: pw.TextAlign.start),
+                            pw.Expanded(
+                              flex: 2,
+                              child: pw.Text(
+                                  _bills[_selectedBillIndex]
+                                      .items![i]
+                                      .itemName
+                                      .toUpperCase(),
+                                  style: textStyleHeadingSmall,
+                                  maxLines: 10,
+                                  textAlign: pw.TextAlign.start),
+                            ),
+                            pw.Text(
+                                _bills[_selectedBillIndex].items![i].mrp ?? '0',
+                                style: textStyleHeadingSmall,
+                                textAlign: pw.TextAlign.end),
+                            pw.Text(
+                                _bills[_selectedBillIndex].items![i].mrp ?? '0',
+                                style: textStyleHeadingSmall,
+                                textAlign: pw.TextAlign.end),
+                            pw.Text(
+                                _bills[_selectedBillIndex]
+                                    .items![i]
+                                    .qty
+                                    .toString(),
+                                style: textStyleHeadingSmall,
+                                textAlign: pw.TextAlign.end),
+                            pw.Text(
+                                (_bills[_selectedBillIndex].items![i].qty! *
+                                        double.tryParse(
+                                            _bills[_selectedBillIndex]
+                                                .items![i]
+                                                .mrp!)!)
+                                    .toString(),
+                                style: textStyleHeadingSmall,
+                                textAlign: pw.TextAlign.end),
+                          ])
+                      ]),
+                      pw.Container(
+                        color: PdfColor.fromHex("#000000"),
+                        height: 1,
+                        width: width,
+                      ),
+                      buildRoundoff(),
+                      buildGrandTotal(),
+                      dividerThin,
+                      buildCashSplit(),
+                      buidNumberOfItems(),
+                      buidFooterText(),
+                      buildThankyouNote(),
+                    ]);
+              },
+            ));
+
+            final res = await Printing.directPrintPdf(
+              printer: defaultPrinter,
+              onLayout: (_) => doc.save(),
+              format: PdfPageFormat.roll80,
+              usePrinterSettings: true,
+            );
+
+            if (res) {
+              emit(BillPrintedSuccessState());
+            } else {
+              emit(BillsErrorState('Failed To Print', ErrorType.error));
+            }
+          }
+        } else {}
+      });
+    } catch (e) {
+      emit(BillsErrorState(e.toString(), ErrorType.error));
+    }
+    emit(PrintingLoadingState(false));
+  }
+
+  Future<void> print(Printer? printer) async {
+    if (printer == null) return;
+  }
+
+  FutureOr<void> _deleteItem(
+      OnDeleteItemEvent event, Emitter<BillsState> emit) async {
+    emit(BillsLoadingState(true));
+    if (_bills[_selectedBillIndex].items != null &&
+        _bills[_selectedBillIndex].items!.isNotEmpty) {
+      final index = _bills[_selectedBillIndex]
+          .items!
+          .indexWhere((element) => element.itemId == event.item.itemId);
+
+      if (!index.isNegative) {
+        List<Item> prevItems = _bills[_selectedBillIndex].items!;
+        prevItems.removeAt(index);
+        _bills[_selectedBillIndex].copyWith(items: prevItems);
+        final res = await prefsRepo.deleteItemFromBill(
+            _bills[_selectedBillIndex], event.item);
+        if (res) {
+          emit(BillItemRemovedState(
+            bill: _bills[_selectedBillIndex],
+            bills: _bills,
+          ));
+        }
+      }
     }
     emit(BillsLoadingState(false));
   }

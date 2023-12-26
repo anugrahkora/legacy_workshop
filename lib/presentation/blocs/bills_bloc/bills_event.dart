@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/employee_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 
 abstract class BillsEvent extends Equatable{
@@ -55,4 +56,30 @@ class FetchAllEmployeeEvent extends BillsEvent{
 }
 class FetchDefaultBillGeneratorEvent extends BillsEvent{
   
+}
+
+class UpdateBillGeneratorEvent extends BillsEvent{
+  final Employee employee;
+
+  UpdateBillGeneratorEvent({required this.employee});
+}
+
+
+class UpdateAddedBillItem extends BillsEvent{
+  final Item oldItem;
+  final Item newItem;
+
+  UpdateAddedBillItem({required this.oldItem,required this.newItem});
+}
+
+class PrintBillEvent extends BillsEvent{
+  
+
+  
+}
+
+class OnDeleteItemEvent extends BillsEvent{
+  final Item item;
+
+  OnDeleteItemEvent({required this.item});
 }

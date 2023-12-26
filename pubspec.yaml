@@ -20,8 +20,10 @@ dependencies:
   get_it: ^7.6.4
   http: ^1.1.0
   path_provider: ^2.1.1
+  pdf: ^3.10.7
   printing: ^5.11.1
   responsive_framework: ^1.1.1  
+  searchfield: ^0.9.0
   shared_preferences: ^2.2.2
   side_navigation: ^1.0.4
   usb_thermal_printer_web: ^0.0.3

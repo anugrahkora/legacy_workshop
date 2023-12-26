@@ -70,6 +70,7 @@ class MainApp extends StatelessWidget {
               billsRepository: getIt<BillsRepository>(),
               employeeRepository: getIt<EmployeeRepository>(),
               prefsRepo: getIt<PrefsRepo>(),
+               adminRepository: getIt<AdminRepository>(),
             
           ),
         ),

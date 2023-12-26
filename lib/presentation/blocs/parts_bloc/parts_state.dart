@@ -1,10 +1,8 @@
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 
-abstract class PartsState {
+abstract class PartsState {}
 
-}
-
-class PartsInitialState extends PartsState{}
+class PartsInitialState extends PartsState {}
 
 class PartsLoadingState extends PartsState {
   final bool isLoading;
@@ -12,20 +10,41 @@ class PartsLoadingState extends PartsState {
   PartsLoadingState(this.isLoading);
 }
 
-class PartsErrorState extends PartsState{
+class PartsErrorState extends PartsState {
   final String message;
 
   PartsErrorState(this.message);
 }
 
-class PartsListFetchedState extends PartsState{
+class PartsListFetchedState extends PartsState {
   final List<Item> parts;
 
   PartsListFetchedState({required this.parts});
 }
 
-class NewPartAddedState extends PartsState{
+class NewPartAddedState extends PartsState {
   final Item newItem;
 
   NewPartAddedState({required this.newItem});
+}
+
+class ItemCheckLoadingState extends PartsState {
+  final bool isLoading;
+
+  ItemCheckLoadingState( this.isLoading);
+}
+class ItemUpdatingState extends PartsState {
+  final bool isLoading;
+
+  ItemUpdatingState( this.isLoading);
+}
+
+class ItemExistsStatusState extends PartsState {
+  final bool itemExists;
+
+  ItemExistsStatusState({required this.itemExists});
+}
+
+class ItemUpdatedState extends PartsState{
+
 }

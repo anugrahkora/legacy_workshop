@@ -323,7 +323,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
         }
       });
     } catch (e) {
-      log(e.toString());
+   
       emit(
         AdminErrorState('Failed'),
       );

@@ -61,8 +61,8 @@ class ItemListLoadingState extends BillsState{
 
 class BillIndexChangedState extends BillsState{
   final int index;
-
-  BillIndexChangedState({required this.index});
+final Bill bill;
+  BillIndexChangedState({required this.index,required this.bill});
 }
 class BillsSavingLoadingState extends BillsState{
   final bool isLoading;
@@ -86,12 +86,43 @@ class BillsFetchedState extends BillsState{
 }
 class EmployeeFetchedState extends BillsState{
   final List<Employee> employees;
+  final Employee defaultEmployee;
 
-  EmployeeFetchedState({required this.employees});
+  EmployeeFetchedState({required this.employees,required this.defaultEmployee});
 }
 
 class DefaultEmployeeFetchedState extends BillsState{
   final Employee employee;
 
   DefaultEmployeeFetchedState({required this.employee});
+}
+
+class AddedItemUpdatedState extends BillsState{
+  final Bill updatedBill;
+ 
+
+  AddedItemUpdatedState({ required this.updatedBill});
+
+}
+
+class BillGeneratorSetState extends BillsState{
+  final Employee employee;
+
+  BillGeneratorSetState({required this.employee});
+}
+
+class BillPrintedSuccessState extends BillsState{}
+
+class PrintingLoadingState extends BillsState{
+  final bool isLoading;
+
+  PrintingLoadingState(this.isLoading);
+}
+
+class BillItemRemovedState extends BillsState
+{
+  final Bill bill;
+  final List<Bill> bills;
+
+  BillItemRemovedState({required this.bill, required this.bills});
 }

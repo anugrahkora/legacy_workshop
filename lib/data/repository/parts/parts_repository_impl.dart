@@ -32,4 +32,22 @@ class PartsRepositoryImpl implements PartsRepository {
       rethrow;
     }
   }
+  
+  @override
+  Future<bool> checkItemExists(String path, String? itemId, String? itemName) {
+     try {
+      return partsApiImpl.checkItemExists(path, itemId, itemName);
+    } catch (e) {
+      rethrow;
+    }
+  }
+  
+  @override
+  Future<bool> updateItem(String path, Item newItem) {
+   try {
+      return partsApiImpl.updateItem(path, newItem);
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

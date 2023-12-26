@@ -4,6 +4,7 @@ import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/data/shared_prefs/shared_prefs.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/employee_entity.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:collection/collection.dart';
 
@@ -25,7 +26,6 @@ class LocalPrefsRepoImpl implements PrefsRepo {
 
   @override
   Future<bool> saveBill(Bills bill) async {
-
     return await appPrefs.setJson(billsKey, bill.toJson());
   }
 
@@ -49,8 +49,8 @@ class LocalPrefsRepoImpl implements PrefsRepo {
 
   @override
   Employee? getBillGenerator() {
-   final json =  appPrefs.getJson(billGeneratorKey);
-   return Employee.fromJson(json);
+    final json = appPrefs.getJson(billGeneratorKey);
+    return Employee.fromJson(json);
   }
 
   @override
@@ -72,7 +72,7 @@ class LocalPrefsRepoImpl implements PrefsRepo {
 
   @override
   Future<bool> setBillGenerator(Employee employee) {
-   return appPrefs.setJson(billGeneratorKey, employee.toJson());
+    return appPrefs.setJson(billGeneratorKey, employee.toJson());
   }
 
   @override
@@ -84,5 +84,40 @@ class LocalPrefsRepoImpl implements PrefsRepo {
   @override
   Future<bool> setPrimaryDirectory(String path) {
     return appPrefs.setString(primaryDirectoryKey, path);
+  }
+
+  @override
+  Future<bool> deleteItemFromBill(Bill bill, Item item) async {
+    final json = appPrefs.getJson(billsKey);
+    Bills savedBill = Bills.fromJson(json);
+    List<Bill> savedBills = Bills.fromJson(json).bills ?? [];
+    if (savedBills.isNotEmpty) {
+      log('here 1');
+      final billIndex = savedBills
+          .indexWhere((element) => element.invoiceId == bill.invoiceId);
+
+      if (!billIndex.isNegative) {
+        log('here 2');
+        if (savedBills[billIndex].items != null &&
+            savedBills[billIndex].items!.isNotEmpty) {
+          final index = savedBills[billIndex]
+              .items!
+              .indexWhere((element) => element.itemId == item.itemId);
+          if (!index.isNegative) {
+            log('here 3');
+            List<Item> prevItems = savedBills[billIndex].items!;
+            log('prev length ${prevItems.length}');
+            prevItems.removeAt(index);
+            log('prev length ${prevItems.length}');
+            savedBills[billIndex] = savedBills[billIndex].copyWith(
+              items: prevItems,
+            );
+            savedBill.copyWith(bills: savedBills);
+          }
+        }
+      }
+    }
+    log('here 4');
+    return await appPrefs.setJson(billsKey, savedBill.toJson());
   }
 }

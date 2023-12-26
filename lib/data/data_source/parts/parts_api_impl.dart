@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:disks_desktop/disks_desktop.dart';
@@ -126,6 +127,104 @@ class PartsApiImpl extends PartsApi {
               }
             } else {
               return res;
+            }
+          }
+        }
+      }
+      return res;
+    } on Exception catch (e) {
+      throw Exception(e.toString());
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
+  @override
+  Future<bool> checkItemExists(
+      String path, String? itemId, String? itemName) async {
+    bool res = false;
+    String fullPath = '';
+    try {
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
+      if (await appDocDirFolder.exists()) {
+        fullPath = appDocDirFolder.path;
+
+        File file = File("$fullPath/$partsFile");
+        if (file.existsSync()) {
+          final jsonData = json.decode(await file.readAsString());
+          final items = Items.fromJson(jsonData).items ?? [];
+          if (items.isNotEmpty) {
+            if (itemId != null) {
+              final index = items.indexWhere((item) => item.itemId == itemId);
+              if (!index.isNegative) {
+                res = true;
+              }
+            } else if (itemName != null) {
+              final index =
+                  items.indexWhere((item) => item.itemName == itemName);
+              if (!index.isNegative) {
+                res = true;
+              }
+            }
+          }
+        }
+      }
+      return res;
+    } on Exception catch (e) {
+      throw Exception(e.toString());
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
+  @override
+  Future<bool> updateItem(String path, Item newItem) async {
+    bool res = false;
+    String fullPath = '';
+    try {
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
+      if (await appDocDirFolder.exists()) {
+        fullPath = appDocDirFolder.path;
+
+        File file = File("$fullPath/$partsFile");
+        if (file.existsSync()) {
+          final jsonData = json.decode(await file.readAsString());
+          final items = Items.fromJson(jsonData).items ?? [];
+
+          if (items.isNotEmpty) {
+            final index =
+                items.indexWhere((item) => item.itemId == newItem.itemId);
+
+            Item? itemToModify =
+                items.firstWhereOrNull((item) => item.itemId == newItem.itemId);
+
+            if (itemToModify != null) {
+              itemToModify = itemToModify.copyWith(
+                gst: newItem.gst,
+                mrp: newItem.mrp,
+                mop: newItem.mop,
+                margin: newItem.margin,
+                itemName: newItem.itemName,
+                description: newItem.description,
+                stock: newItem.stock,
+                hsnCode: newItem.hsnCode,
+                discountPercentage: newItem.discountPercentage,
+                brand: newItem.brand,
+                category: newItem.category,
+                location: newItem.location,
+              );
+              log(itemToModify.toJson().toString());
+              items[index] = itemToModify;
+              final itemList = Items(
+                items: items,
+              );
+
+              await file.writeAsString(
+                json.encode(
+                  itemList.toJson(),
+                ),
+              );
+              res = true;
             }
           }
         }

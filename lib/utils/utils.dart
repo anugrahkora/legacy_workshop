@@ -6,8 +6,13 @@ class Utils {
     return uuid.v1().substring(0, 12).replaceAll('-', '').toUpperCase();
   }
 
+  static String generateProductId() {
+    var uuid = const Uuid();
+    return uuid.v1().substring(0, 13).toUpperCase();
+  }
+
   static String getItemTotal(int? quantity, String? itemPrice) {
-    final qty = quantity??0;
+    final qty = quantity ?? 0;
     final price = double.tryParse(itemPrice ?? '0') ?? 0.0;
 
     return (price * qty).toStringAsFixed(2);
@@ -41,6 +46,4 @@ class Utils {
   static String parseStringFromInt(int? data) {
     return data != null ? data.toString() : '0';
   }
-
-  
 }
