@@ -59,6 +59,7 @@ class Bill {
   String? time;
   String? cash;
   String? balance;
+  bool transactionCompleted;
 
   Bill({
     this.userId,
@@ -85,6 +86,7 @@ class Bill {
     this.time,
     this.cash,
     this.balance,
+    required this.transactionCompleted,
   });
 
   Bill copyWith({
@@ -112,6 +114,7 @@ class Bill {
     String? time,
     String? cash,
     String? balance,
+    bool? transactionCompleted,
   }) =>
       Bill(
         userId: userId ?? this.userId,
@@ -138,6 +141,7 @@ class Bill {
         time: time ?? this.time,
         cash: cash ?? this.cash,
         balance: balance ?? this.balance,
+        transactionCompleted: transactionCompleted?? this.transactionCompleted,
       );
 
   factory Bill.fromJson(Map<String, dynamic> json) => Bill(
@@ -170,6 +174,7 @@ class Bill {
         tenderCash: json["tenderCash"],
         balance: json["balance"],
         time: json["time"],
+        transactionCompleted:  json['transactionCompleted'],
       );
 
   Map<String, dynamic> toJson() => {
@@ -202,5 +207,6 @@ class Bill {
         "tenderCash": tenderCash,
         "balance": balance,
         "time": time,
+        "transactionCompleted":transactionCompleted,
       };
 }

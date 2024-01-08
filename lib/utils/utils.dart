@@ -26,6 +26,22 @@ class Utils {
     final discountedPrice = salePrice - (salePrice * (disc / 100));
     return (discountedPrice * qty).toStringAsFixed(2);
   }
+  static String getItemDiscountedPrice(
+       String? itemPrice, String? discount) {
+   
+    final salePrice = double.tryParse(itemPrice ?? '0') ?? 0.0;
+    final disc = double.tryParse(discount ?? '0') ?? 0.0;
+    final discountedPrice = salePrice - (salePrice * (disc / 100));
+    return (discountedPrice).toStringAsFixed(2);
+  }
+  static double getItemTotalWithDiscountPercentageDouble(
+      String? quantity, String? itemPrice, String? discount) {
+    final qty = double.tryParse(quantity ?? '0') ?? 0.0;
+    final salePrice = double.tryParse(itemPrice ?? '0') ?? 0.0;
+    final disc = double.tryParse(discount ?? '0') ?? 0.0;
+    final discountedPrice = salePrice - (salePrice * (disc / 100));
+    return (discountedPrice * qty);
+  }
 
   static String getSubTotal(List<double> items) {
     double total = 0;

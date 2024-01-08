@@ -83,3 +83,13 @@ class OnDeleteItemEvent extends BillsEvent{
 
   OnDeleteItemEvent({required this.item});
 }
+
+class CheckDefaultPrinterAvailable extends BillsEvent{
+  
+}
+
+class SetTransactionAsCompleteEvent extends BillsEvent{
+  final Bill bill;
+
+  SetTransactionAsCompleteEvent({required this.bill});
+}

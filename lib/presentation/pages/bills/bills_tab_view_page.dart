@@ -444,7 +444,6 @@ class _BillsTabPageState extends State<BillsTabPage> {
       _itemsLoading = state.isLoading;
     }
     if (state is BillClearedState) {
-      _bill = state.bill;
       _dataRows = [];
       _itemTotals = [];
       _selectedItemToAdd = null;

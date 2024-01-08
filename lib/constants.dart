@@ -22,7 +22,7 @@ const printerName = 'EPSON TM-T82X Receipt';
 const billsKey = 'bills';
 const primaryDirectoryKey = 'primaryDirectory';
 const billGeneratorKey = 'billGenerator';
-const default_gst='18';
+const defaultGst='18';
 
 class AppStrings {
   static const employees = 'Employees';

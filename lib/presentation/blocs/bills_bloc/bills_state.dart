@@ -23,9 +23,10 @@ class NewBillAddedState extends BillsState {
 
 class NewItemAddedToBillState extends BillsState {
   final Bill bill;
+  final List<Bill> bills;
   final List<Item> items;
 
-  NewItemAddedToBillState({required this.bill, required this.items});
+  NewItemAddedToBillState({required this.bill,required this.bills, required this.items});
 }
 
 class BillsErrorState extends BillsState{
@@ -74,9 +75,9 @@ class BillsSavedState extends BillsState{
   
 }
 class BillClearedState extends BillsState{
-   final Bill bill;
   final List<Bill> bills;
-  BillClearedState( {required this.bill,required this.bills,});
+  final int newBillIndex;
+  BillClearedState(  {required this.newBillIndex, required this.bills,});
 }
 
 class BillsFetchedState extends BillsState{
@@ -111,7 +112,12 @@ class BillGeneratorSetState extends BillsState{
   BillGeneratorSetState({required this.employee});
 }
 
-class BillPrintedSuccessState extends BillsState{}
+class BillPrintedSuccessState extends BillsState{
+   final Bill bill;
+  final List<Bill> bills;
+
+  BillPrintedSuccessState({required this.bill, required this.bills});
+}
 
 class PrintingLoadingState extends BillsState{
   final bool isLoading;
@@ -125,4 +131,17 @@ class BillItemRemovedState extends BillsState
   final List<Bill> bills;
 
   BillItemRemovedState({required this.bill, required this.bills});
+}
+
+class DefaultPrinterAvailableCheckingState extends BillsState{
+  final bool isLoading;
+
+  DefaultPrinterAvailableCheckingState( this.isLoading);
+}
+
+class DefaultPrinterStatusState extends BillsState {
+  final bool isAvailable;
+  final String? name;
+
+  DefaultPrinterStatusState( this.isAvailable,this.name);
 }

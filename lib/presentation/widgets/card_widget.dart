@@ -3,7 +3,8 @@ import 'package:legacy_workshop/constants.dart';
 
 class CardWidget extends StatelessWidget {
   final Widget child;
-  const CardWidget({super.key, required this.child});
+  final Color? color;
+  const CardWidget({super.key, required this.child, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -11,15 +12,17 @@ class CardWidget extends StatelessWidget {
       padding: const EdgeInsets.all(16.0),
       margin: const EdgeInsets.symmetric(horizontal: 8.0),
       decoration: BoxDecoration(
-        color: secondaryColor,
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor.withOpacity(0.6),
-            offset: const Offset(16, 8),
-            blurRadius: 28,
-            spreadRadius: 10,
-          ),
-        ],
+        color: color ?? secondaryColor,
+        boxShadow: color != null
+            ? null
+            : [
+                BoxShadow(
+                  color: shadowColor.withOpacity(0.6),
+                  offset: const Offset(16, 8),
+                  blurRadius: 28,
+                  spreadRadius: 10,
+                ),
+              ],
         borderRadius: const BorderRadius.all(
           Radius.circular(15),
         ),

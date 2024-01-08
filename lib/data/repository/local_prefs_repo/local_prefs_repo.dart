@@ -20,8 +20,12 @@ class LocalPrefsRepoImpl implements PrefsRepo {
 
   @override
   List<Bill>? getSavedBills() {
-    final json = appPrefs.getJson(billsKey);
-    return Bills.fromJson(json).bills;
+    List<Bill>? res;
+    if (appPrefs.containsKey(billsKey)) {
+      final json = appPrefs.getJson(billsKey);
+      res = Bills.fromJson(json).bills;
+    }
+    return res;
   }
 
   @override
@@ -49,8 +53,13 @@ class LocalPrefsRepoImpl implements PrefsRepo {
 
   @override
   Employee? getBillGenerator() {
-    final json = appPrefs.getJson(billGeneratorKey);
-    return Employee.fromJson(json);
+    Employee? data;
+    final exists = appPrefs.containsKey(billGeneratorKey);
+    if (exists) {
+      final json = appPrefs.getJson(billGeneratorKey);
+      data = Employee.fromJson(json);
+    }
+    return data;
   }
 
   @override
@@ -61,7 +70,11 @@ class LocalPrefsRepoImpl implements PrefsRepo {
 
   @override
   String? getPrimaryDirectory() {
-    return appPrefs.getString(primaryDirectoryKey);
+    String? res;
+    if (appPrefs.containsKey(primaryDirectoryKey)) {
+      res = appPrefs.getString(primaryDirectoryKey);
+    }
+    return res;
   }
 
   @override

@@ -7,13 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
-import 'package:legacy_workshop/extension/buid_context_extension.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_event.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
 import 'package:legacy_workshop/presentation/widgets/primary_card.dart';
-import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
 import 'package:legacy_workshop/utils/utils.dart';
@@ -88,17 +86,19 @@ class _PartsPageState extends State<PartsPage> {
   final FocusNode _marginFocus = FocusNode();
   final FocusNode _locationFocus = FocusNode();
   ScrollController _partsListScrollController = ScrollController();
-  bool _itemExits = false;
+  bool _itemExists = false;
   bool _itemCheckLoading = false;
   int _partsTraversalIndex = 0;
   bool _canEdit = false;
   bool _hasEdited = false;
   bool _updateLoading = false;
+  String? _selectedDiscountPercentage;
+  List<String> _discountTypes = ['Percentage', 'Amount'];
   @override
   void initState() {
     _partsBloc = BlocProvider.of<PartsBloc>(context);
     _partsBloc.add(FetchPartsListEvent());
-    _taxableTextController.text = default_gst;
+    _taxableTextController.text = defaultGst;
 
     super.initState();
   }
@@ -322,8 +322,8 @@ class _PartsPageState extends State<PartsPage> {
                             _buildPartsDetails(context),
                             GestureDetector(
                               onTap: () {
-                                _taxableTextController.text = default_gst;
-                                _itemExits = false;
+                                _taxableTextController.text = defaultGst;
+                                _itemExists = false;
                                 showDialog(
                                   context: context,
                                   barrierDismissible: false,
@@ -332,7 +332,7 @@ class _PartsPageState extends State<PartsPage> {
                                     return BlocConsumer<PartsBloc, PartsState>(
                                       listener: (context, state) {
                                         if (state is ItemExistsStatusState) {
-                                          _itemExits = state.itemExists;
+                                          _itemExists = state.itemExists;
                                         }
                                         if (state is ItemCheckLoadingState) {
                                           _itemCheckLoading = state.isLoading;
@@ -340,483 +340,512 @@ class _PartsPageState extends State<PartsPage> {
                                         setInnerState(() {});
                                       },
                                       builder: (context, state) {
-                                        return Dialog(
-                                          child: Container(
-                                            width: MediaQuery.of(context)
-                                                    .size
-                                                    .width *
-                                                0.5,
-                                            padding: const EdgeInsets.all(16),
-                                            child: Form(
-                                                key: _partsFormkey,
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceEvenly,
-                                                  children: [
-                                                    const Text(
-                                                      'Add New Part',
-                                                      style: TextStyle(
-                                                          fontSize: 21),
-                                                    ),
-                                                    const SizedBox(
-                                                      height: 16,
-                                                    ),
-                                                    Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            autofocus: true,
-                                                            autovalidateMode:
-                                                                AutovalidateMode
-                                                                    .onUserInteraction,
-                                                            focusNode:
-                                                                _itemIdFocus,
-                                                            label: 'Part Code',
-                                                            controller:
-                                                                _itemIdTextController,
-                                                            hintText:
-                                                                'Part Code',
-                                                            onChanged: (val) {
-                                                              _partsBloc.add(
-                                                                  CheckIfItemExists(
-                                                                itemId: val,
-                                                              ));
-                                                            },
-                                                            onEditingComplete:
-                                                                () {
-                                                              _itemIdFocus
-                                                                  .nextFocus();
-                                                            },
-                                                            validator: (val) {
-                                                              if (val == null ||
-                                                                  val.isEmpty) {
-                                                                return "Product Code is Mandatory";
-                                                              }
-                                                              if (_itemExits) {
-                                                                return 'Product ID already Exists';
-                                                              }
-                                                              return null;
-                                                            },
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 8,
-                                                        ),
-                                                        SizedBox(
-                                                          width: 24,
-                                                          height: 24,
-                                                          child: _itemCheckLoading
-                                                              ? const CircularProgressIndicator(
-                                                                  color:
-                                                                      primaryColor,
-                                                                  strokeWidth:
-                                                                      2,
-                                                                )
-                                                              : null,
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 8,
-                                                        ),
-                                                        Focus(
-                                                          descendantsAreFocusable:
-                                                              false,
-                                                          canRequestFocus:
-                                                              false,
-                                                          child: TextButton(
-                                                            autofocus: false,
-                                                            onPressed: () {
-                                                              _itemIdTextController
-                                                                      .text =
-                                                                  Utils
-                                                                      .generateProductId();
-                                                            },
-                                                            child: const Text(
-                                                              'Auto Generate',
-                                                              style: TextStyle(
-                                                                  color:
-                                                                      primaryColor),
-                                                            ),
-                                                          ),
-                                                        )
-                                                      ],
-                                                    ),
-                                                    _dialogTextField(
-                                                      focusNode: _itemNameFocus,
-                                                      label: 'Part Name',
-                                                      controller:
-                                                          _itemNameTextController,
-                                                      hintText: 'Part Name',
-                                                      onChanged: (val) {},
-                                                      onEditingComplete: () {
-                                                        _itemNameFocus
-                                                            .nextFocus();
-                                                      },
-                                                      validator: (val) {
-                                                        if (val == null ||
-                                                            val.isEmpty) {
-                                                          return "Product Name is Mandatory";
-                                                        }
-                                                        return null;
-                                                      },
-                                                    ),
-                                                    Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            focusNode:
-                                                                _brandFocus,
-                                                            label: 'Brand',
-                                                            controller:
-                                                                _brandTextController,
-                                                            hintText: 'Brand',
-                                                            onChanged: (val) {},
-                                                            onEditingComplete:
-                                                                () {
-                                                              _brandFocus
-                                                                  .nextFocus();
-                                                            },
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 16,
-                                                        ),
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            focusNode:
-                                                                _categoryFocus,
-                                                            label: 'Category',
-                                                            controller:
-                                                                _categoryTextController,
-                                                            hintText:
-                                                                'Category',
-                                                            onEditingComplete:
-                                                                () {
-                                                              _categoryFocus
-                                                                  .nextFocus();
-                                                            },
-                                                            onChanged: (val) {},
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    _dialogTextField(
-                                                      focusNode: _descFocus,
-                                                      label: 'Description',
-                                                      controller:
-                                                          _descriptionTextController,
-                                                      hintText: 'Description',
-                                                      onChanged: (val) {},
-                                                      onEditingComplete: () {
-                                                        _descFocus.nextFocus();
-                                                      },
-                                                      minLines: 3,
-                                                      maxLines: 3,
-                                                    ),
-                                                    Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            focusNode:
-                                                                _stockFocus,
-                                                            label: 'Stock',
-                                                            controller:
-                                                                _stockTextController,
-                                                            inputFormatters: [
-                                                              FilteringTextInputFormatter
-                                                                  .digitsOnly
-                                                            ],
-                                                            hintText: 'Stock',
-                                                            onChanged: (val) {},
-                                                            onEditingComplete:
-                                                                () {
-                                                              _stockFocus
-                                                                  .nextFocus();
-                                                            },
-                                                            validator: (val) {
-                                                              if (val == null ||
-                                                                  val.isEmpty) {
-                                                                return "Stock Quantity is Mandatory";
-                                                              }
-                                                              return null;
-                                                            },
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 16,
-                                                        ),
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            focusNode:
-                                                                _hsnFocus,
-                                                            label: 'HSN Code',
-                                                            controller:
-                                                                _hsnTextController,
-                                                            hintText: 'Code',
-                                                            onEditingComplete:
-                                                                () {
-                                                              _hsnFocus
-                                                                  .nextFocus();
-                                                            },
-                                                            onChanged: (val) {},
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            focusNode:
-                                                                _mopFocus,
-                                                            label: 'MOP',
-                                                            controller:
-                                                                _mopTextController,
-                                                            inputFormatters: [
-                                                              FilteringTextInputFormatter
-                                                                  .digitsOnly
-                                                            ],
-                                                            hintText:
-                                                                '$currency Rate',
-                                                            onChanged: (val) {},
-                                                            onEditingComplete:
-                                                                () {
-                                                              _mopFocus
-                                                                  .nextFocus();
-                                                            },
-                                                            validator: (val) {
-                                                              if (val == null ||
-                                                                  val.isEmpty) {
-                                                                return "MOP is Mandatory";
-                                                              }
-                                                              return null;
-                                                            },
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 16,
-                                                        ),
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            autovalidateMode:
-                                                                AutovalidateMode
-                                                                    .onUserInteraction,
-                                                            focusNode:
-                                                                _marginFocus,
-                                                            label: 'Margin',
-                                                            inputFormatters: [
-                                                              FilteringTextInputFormatter
-                                                                  .digitsOnly
-                                                            ],
-                                                            controller:
-                                                                _marginTextController,
-                                                            suffixIcon:
-                                                                const Icon(
-                                                              Icons.percent,
-                                                              size: 15,
-                                                              color:
-                                                                  primaryColor,
-                                                            ),
-                                                            onChanged: (val) {},
-                                                            onEditingComplete:
-                                                                () {
-                                                              _marginFocus
-                                                                  .nextFocus();
-                                                            },
-                                                            validator: (val) {
-                                                              if (val != null &&
-                                                                  val
-                                                                      .isNotEmpty &&
-                                                                  double.parse(
-                                                                          val) >
-                                                                      100) {
-                                                                return "Maximum is 100%";
-                                                              }
-                                                              return null;
-                                                            },
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            focusNode:
-                                                                _mrpFocus,
-                                                            label: 'MRP',
-                                                            controller:
-                                                                _mrpTextController,
-                                                            inputFormatters: [
-                                                              FilteringTextInputFormatter
-                                                                  .digitsOnly
-                                                            ],
-                                                            hintText:
-                                                                '$currency Rate',
-                                                            onChanged: (val) {},
-                                                            onEditingComplete:
-                                                                () {
-                                                              _mrpFocus
-                                                                  .nextFocus();
-                                                            },
-                                                            validator: (val) {
-                                                              if (val == null ||
-                                                                  val.isEmpty) {
-                                                                return "MRP is Mandatory";
-                                                              }
-                                                              return null;
-                                                            },
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 16,
-                                                        ),
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            focusNode:
-                                                                _discountFocus,
-                                                            autovalidateMode:
-                                                                AutovalidateMode
-                                                                    .onUserInteraction,
-                                                            label: 'Discount',
-                                                            inputFormatters: [
-                                                              FilteringTextInputFormatter
-                                                                  .digitsOnly
-                                                            ],
-                                                            controller:
-                                                                _discountPercentageTextController,
-                                                            suffixIcon:
-                                                                const Icon(
-                                                              Icons.percent,
-                                                              size: 15,
-                                                              color:
-                                                                  primaryColor,
-                                                            ),
-                                                            onChanged: (val) {},
-                                                            onEditingComplete:
-                                                                () {
-                                                              _discountFocus
-                                                                  .nextFocus();
-                                                            },
-                                                            validator: (val) {
-                                                              if (val != null &&
-                                                                  val
-                                                                      .isNotEmpty &&
-                                                                  double.parse(
-                                                                          val) >
-                                                                      100) {
-                                                                return "Maximum is 100%";
-                                                              }
-                                                              return null;
-                                                            },
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            focusNode:
-                                                                _taxFocus,
-                                                            autovalidateMode:
-                                                                AutovalidateMode
-                                                                    .onUserInteraction,
-                                                            label: 'GST',
-                                                            inputFormatters: [
-                                                              FilteringTextInputFormatter
-                                                                  .digitsOnly
-                                                            ],
-                                                            controller:
-                                                                _taxableTextController,
-                                                            suffixIcon:
-                                                                const Icon(
-                                                              Icons.percent,
-                                                              size: 15,
-                                                              color:
-                                                                  primaryColor,
-                                                            ),
-                                                            onChanged: (val) {},
-                                                            onEditingComplete:
-                                                                () {
-                                                              _taxFocus
-                                                                  .nextFocus();
-                                                            },
-                                                            validator: (val) {
-                                                              if (val != null &&
-                                                                  val
-                                                                      .isNotEmpty &&
-                                                                  double.parse(
-                                                                          val) >
-                                                                      100) {
-                                                                return "Maximum is 100%";
-                                                              }
-                                                              return null;
-                                                            },
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 16,
-                                                        ),
-                                                        Expanded(
-                                                          child:
-                                                              _dialogTextField(
-                                                            focusNode:
-                                                                _locationFocus,
-                                                            label: 'Shelf',
-                                                            controller:
-                                                                _locationTextController,
-                                                            onChanged: (val) {},
-                                                            onEditingComplete:
-                                                                () {},
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    Align(
-                                                      alignment:
-                                                          Alignment.centerRight,
-                                                      child: Row(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .end,
+                                        return StatefulBuilder(
+                                            builder: (context, innerState) {
+                                          return Dialog(
+                                            child: Container(
+                                              width: MediaQuery.of(context)
+                                                      .size
+                                                      .width *
+                                                  0.5,
+                                              padding: const EdgeInsets.all(16),
+                                              child: Form(
+                                                  key: _partsFormkey,
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceEvenly,
+                                                    children: [
+                                                      const Text(
+                                                        'Add New Part',
+                                                        style: TextStyle(
+                                                            fontSize: 21),
+                                                      ),
+                                                      const SizedBox(
+                                                        height: 16,
+                                                      ),
+                                                      Row(
                                                         children: [
-                                                          TextButton(
-                                                            onPressed: () {
-                                                              _onCancelPressed(
-                                                                  context);
-                                                            },
-                                                            child: const Text(
-                                                              AppStrings.cancel,
-                                                              style: TextStyle(
-                                                                  color:
-                                                                      greyLight),
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              autofocus: true,
+                                                              autovalidateMode:
+                                                                  AutovalidateMode
+                                                                      .onUserInteraction,
+                                                              focusNode:
+                                                                  _itemIdFocus,
+                                                              label:
+                                                                  'Part Code',
+                                                              controller:
+                                                                  _itemIdTextController,
+                                                              hintText:
+                                                                  'Part Code',
+                                                              onChanged: (val) {
+                                                                _partsBloc.add(
+                                                                    CheckIfItemExists(
+                                                                  itemId: val,
+                                                                ));
+                                                              },
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _itemIdFocus
+                                                                    .nextFocus();
+                                                              },
+                                                              validator: (val) {
+                                                                if (val ==
+                                                                        null ||
+                                                                    val.isEmpty) {
+                                                                  return "Product Code is Mandatory";
+                                                                }
+                                                                if (_itemExists) {
+                                                                  return 'Product ID already Exists';
+                                                                }
+                                                                return null;
+                                                              },
                                                             ),
                                                           ),
-                                                          TextButton(
+                                                          const SizedBox(
+                                                            width: 8,
+                                                          ),
+                                                          SizedBox(
+                                                            width: 24,
+                                                            height: 24,
+                                                            child: _itemCheckLoading
+                                                                ? const CircularProgressIndicator(
+                                                                    color:
+                                                                        primaryColor,
+                                                                    strokeWidth:
+                                                                        2,
+                                                                  )
+                                                                : null,
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 8,
+                                                          ),
+                                                          Focus(
+                                                            descendantsAreFocusable:
+                                                                false,
+                                                            canRequestFocus:
+                                                                false,
+                                                            child: TextButton(
+                                                              autofocus: false,
+                                                              onPressed: () {
+                                                                _itemIdTextController
+                                                                        .text =
+                                                                    Utils
+                                                                        .generateProductId();
+                                                              },
+                                                              child: const Text(
+                                                                'Auto Generate',
+                                                                style: TextStyle(
+                                                                    color:
+                                                                        primaryColor),
+                                                              ),
+                                                            ),
+                                                          )
+                                                        ],
+                                                      ),
+                                                      _dialogTextField(
+                                                        focusNode:
+                                                            _itemNameFocus,
+                                                        label: 'Part Name',
+                                                        controller:
+                                                            _itemNameTextController,
+                                                        hintText: 'Part Name',
+                                                        onChanged: (val) {},
+                                                        onEditingComplete: () {
+                                                          _itemNameFocus
+                                                              .nextFocus();
+                                                        },
+                                                        validator: (val) {
+                                                          if (val == null ||
+                                                              val.isEmpty) {
+                                                            return "Product Name is Mandatory";
+                                                          }
+                                                          return null;
+                                                        },
+                                                      ),
+                                                      Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              focusNode:
+                                                                  _brandFocus,
+                                                              label: 'Brand',
+                                                              controller:
+                                                                  _brandTextController,
+                                                              hintText: 'Brand',
+                                                              onChanged:
+                                                                  (val) {},
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _brandFocus
+                                                                    .nextFocus();
+                                                              },
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 16,
+                                                          ),
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              focusNode:
+                                                                  _categoryFocus,
+                                                              label: 'Category',
+                                                              controller:
+                                                                  _categoryTextController,
+                                                              hintText:
+                                                                  'Category',
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _categoryFocus
+                                                                    .nextFocus();
+                                                              },
+                                                              onChanged:
+                                                                  (val) {},
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      _dialogTextField(
+                                                        focusNode: _descFocus,
+                                                        label: 'Description',
+                                                        controller:
+                                                            _descriptionTextController,
+                                                        hintText: 'Description',
+                                                        onChanged: (val) {},
+                                                        onEditingComplete: () {
+                                                          _descFocus
+                                                              .nextFocus();
+                                                        },
+                                                        minLines: 3,
+                                                        maxLines: 3,
+                                                      ),
+                                                      Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              focusNode:
+                                                                  _stockFocus,
+                                                              label:
+                                                                  'Opening Stock',
+                                                              controller:
+                                                                  _stockTextController,
+                                                              inputFormatters: [
+                                                                FilteringTextInputFormatter
+                                                                    .digitsOnly
+                                                              ],
+                                                              hintText: 'Stock',
+                                                              onChanged:
+                                                                  (val) {},
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _stockFocus
+                                                                    .nextFocus();
+                                                              },
+                                                              validator: (val) {
+                                                                if (val ==
+                                                                        null ||
+                                                                    val.isEmpty) {
+                                                                  return "Stock Quantity is Mandatory";
+                                                                }
+                                                                return null;
+                                                              },
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 16,
+                                                          ),
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              focusNode:
+                                                                  _hsnFocus,
+                                                              label: 'HSN Code',
+                                                              controller:
+                                                                  _hsnTextController,
+                                                              hintText: 'Code',
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _hsnFocus
+                                                                    .nextFocus();
+                                                              },
+                                                              onChanged:
+                                                                  (val) {},
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              focusNode:
+                                                                  _mopFocus,
+                                                              label:
+                                                                  'Purchase Price',
+                                                              controller:
+                                                                  _mopTextController,
+                                                              inputFormatters: [
+                                                                FilteringTextInputFormatter
+                                                                    .digitsOnly
+                                                              ],
+                                                              hintText:
+                                                                  '$currency Rate',
+                                                              onChanged:
+                                                                  (val) {},
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _mopFocus
+                                                                    .nextFocus();
+                                                              },
+                                                              validator: (val) {
+                                                                if (val ==
+                                                                        null ||
+                                                                    val.isEmpty) {
+                                                                  return "Purchase Price is Mandatory";
+                                                                }
+                                                                return null;
+                                                              },
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 16,
+                                                          ),
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              autovalidateMode:
+                                                                  AutovalidateMode
+                                                                      .onUserInteraction,
+                                                              focusNode:
+                                                                  _marginFocus,
+                                                              label: 'Margin',
+                                                              inputFormatters: [
+                                                                FilteringTextInputFormatter
+                                                                    .digitsOnly
+                                                              ],
+                                                              controller:
+                                                                  _marginTextController,
+                                                              suffixIcon:
+                                                                  const Icon(
+                                                                Icons.percent,
+                                                                size: 15,
+                                                                color:
+                                                                    primaryColor,
+                                                              ),
+                                                              onChanged:
+                                                                  (val) {},
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _marginFocus
+                                                                    .nextFocus();
+                                                              },
+                                                              validator: (val) {
+                                                                if (val !=
+                                                                        null &&
+                                                                    val
+                                                                        .isNotEmpty &&
+                                                                    double.parse(
+                                                                            val) >
+                                                                        100) {
+                                                                  return "Maximum is 100%";
+                                                                }
+                                                                return null;
+                                                              },
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              focusNode:
+                                                                  _mrpFocus,
+                                                              label:
+                                                                  'Sale Price',
+                                                              controller:
+                                                                  _mrpTextController,
+                                                              inputFormatters: [
+                                                                FilteringTextInputFormatter
+                                                                    .digitsOnly
+                                                              ],
+                                                              hintText:
+                                                                  '$currency Rate',
+                                                              onChanged:
+                                                                  (val) {},
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _mrpFocus
+                                                                    .nextFocus();
+                                                              },
+                                                              validator: (val) {
+                                                                if (val ==
+                                                                        null ||
+                                                                    val.isEmpty) {
+                                                                  return "Sale Price is Mandatory";
+                                                                }
+                                                                return null;
+                                                              },
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 16,
+                                                          ),
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              focusNode:
+                                                                  _discountFocus,
+                                                              autovalidateMode:
+                                                                  AutovalidateMode
+                                                                      .onUserInteraction,
+                                                              label: 'Discount',
+                                                              inputFormatters: [
+                                                                FilteringTextInputFormatter
+                                                                    .digitsOnly
+                                                              ],
+                                                              suffixIcon:
+                                                                  const Icon(
+                                                                Icons.percent,
+                                                                size: 15,
+                                                                color:
+                                                                    primaryColor,
+                                                              ),
+                                                              controller:
+                                                                  _discountPercentageTextController,
+                                                              onChanged:
+                                                                  (val) {},
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _discountFocus
+                                                                    .nextFocus();
+                                                              },
+                                                              validator: (val) {
+                                                                if (val !=
+                                                                        null &&
+                                                                    val
+                                                                        .isNotEmpty &&
+                                                                    double.parse(
+                                                                            val) >
+                                                                        100) {
+                                                                  return "Maximum is 100%";
+                                                                }
+                                                                return null;
+                                                              },
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              focusNode:
+                                                                  _taxFocus,
+                                                              autovalidateMode:
+                                                                  AutovalidateMode
+                                                                      .onUserInteraction,
+                                                              label: 'GST',
+                                                              inputFormatters: [
+                                                                FilteringTextInputFormatter
+                                                                    .digitsOnly
+                                                              ],
+                                                              controller:
+                                                                  _taxableTextController,
+                                                              suffixIcon:
+                                                                  const Icon(
+                                                                Icons.percent,
+                                                                size: 15,
+                                                                color:
+                                                                    primaryColor,
+                                                              ),
+                                                              onChanged:
+                                                                  (val) {},
+                                                              onEditingComplete:
+                                                                  () {
+                                                                _taxFocus
+                                                                    .nextFocus();
+                                                              },
+                                                              validator: (val) {
+                                                                if (val !=
+                                                                        null &&
+                                                                    val
+                                                                        .isNotEmpty &&
+                                                                    double.parse(
+                                                                            val) >
+                                                                        100) {
+                                                                  return "Maximum is 100%";
+                                                                }
+                                                                return null;
+                                                              },
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 16,
+                                                          ),
+                                                          Expanded(
+                                                            child:
+                                                                _dialogTextField(
+                                                              focusNode:
+                                                                  _locationFocus,
+                                                              label: 'Location',
+                                                              controller:
+                                                                  _locationTextController,
+                                                              onChanged:
+                                                                  (val) {},
+                                                              onEditingComplete:
+                                                                  () {},
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      Align(
+                                                        alignment: Alignment
+                                                            .centerRight,
+                                                        child: Row(
+                                                          mainAxisAlignment:
+                                                              MainAxisAlignment
+                                                                  .end,
+                                                          children: [
+                                                            TextButton(
+                                                              onPressed: () {
+                                                                _onCancelPressed(
+                                                                    context);
+                                                              },
+                                                              child: const Text(
+                                                                AppStrings
+                                                                    .cancel,
+                                                                style: TextStyle(
+                                                                    color:
+                                                                        greyLight),
+                                                              ),
+                                                            ),
+                                                            TextButton(
                                                               onPressed:
                                                                   _onAddPressed,
                                                               child: const Text(
-                                                                  'Save')),
-                                                        ],
+                                                                  'Save'),
+                                                            ),
+                                                          ],
+                                                        ),
                                                       ),
-                                                    ),
-                                                  ],
-                                                )),
-                                          ),
-                                        );
+                                                    ],
+                                                  )),
+                                            ),
+                                          );
+                                        });
                                       },
                                     );
                                   }),
@@ -874,7 +903,7 @@ class _PartsPageState extends State<PartsPage> {
     return Row(
       children: [
         SizedBox(
-          width: 100,
+          width: 125,
           child: Text(
             label,
             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -897,6 +926,72 @@ class _PartsPageState extends State<PartsPage> {
               border: InputBorder.none,
               fillColor: bgColor,
               filled: true),
+          inputFormatters: inputFormatters,
+          validator: validator,
+        )),
+      ],
+    );
+  }
+
+  Widget _dialogTextFieldWithDropDown({
+    bool autofocus = true,
+    FocusNode? focusNode,
+    required String label,
+    required TextEditingController controller,
+    String? hintText,
+    Function(String)? onChanged,
+    Function()? onEditingComplete,
+    AutovalidateMode? autovalidateMode,
+    Widget? suffixIcon,
+    List<TextInputFormatter>? inputFormatters,
+    String? Function(String?)? validator,
+    Function(String?)? onDropDownSelected,
+  }) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 125,
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        Expanded(
+            child: TextFormField(
+          textInputAction: TextInputAction.next,
+          autovalidateMode: autovalidateMode,
+          autofocus: autofocus,
+          focusNode: focusNode,
+          controller: controller,
+          onChanged: onChanged,
+          // minLines: minLines,
+          // maxLines: maxLines,
+          onEditingComplete: onEditingComplete,
+          decoration: InputDecoration(
+            hintText: hintText,
+            border: InputBorder.none,
+            fillColor: bgColor,
+            filled: true,
+            suffixIcon: DropdownButtonHideUnderline(
+              child: DropdownButton(
+                alignment: Alignment.centerRight,
+                value: _selectedDiscountPercentage,
+                onChanged: onDropDownSelected,
+                items: _discountTypes
+                    .map<DropdownMenuItem<String>>((String value) {
+                  return DropdownMenuItem<String>(
+                    value: value,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        value,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
           inputFormatters: inputFormatters,
           validator: validator,
         )),

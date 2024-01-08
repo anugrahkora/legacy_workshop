@@ -53,6 +53,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<UpdateBillGeneratorEvent>(_updateBillGenerator);
     on<PrintBillEvent>(_printBill);
     on<OnDeleteItemEvent>(_deleteItem);
+    on<CheckDefaultPrinterAvailable>(_checkDefaultPrinterAvailable);
+    on<SetTransactionAsCompleteEvent>(_setTransactionAsComplete);
   }
   Employee? _billGeneratedBy;
   final repository = DisksRepository();
@@ -66,19 +68,19 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   FutureOr<void> _initialiseBills(
       InitialiseBillsEvent event, Emitter<BillsState> emit) async {
     emit(BillsLoadingState(true));
+    final employee = prefsRepo.getBillGenerator();
     final savedBills = prefsRepo.getSavedBills();
     if (savedBills != null && savedBills.isNotEmpty) {
       _bills = savedBills;
-      // _bills.forEach((element) {
-      //   log(element.toJson().toString());
-      // });
     } else {
       _bills = [
         Bill(
-            invoiceId: Utils.generateBillNumber(),
-            invoiceDate: DateTime.now(),
-            items: [],
-            billGeneratedBy: 'Admin'),
+          invoiceId: Utils.generateBillNumber(),
+          invoiceDate: DateTime.now(),
+          items: [],
+          billGeneratedBy: employee?.employeeName ?? '',
+          transactionCompleted: false,
+        ),
       ];
     }
     emit(BillsInitialisedState(
@@ -98,13 +100,16 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
 
   FutureOr<void> _addNewBill(AddNewBillsEvent event, Emitter<BillsState> emit) {
     final prevLength = _bills.length;
+    final employee = prefsRepo.getBillGenerator();
+
     if (prevLength < 10) {
       _bills.add(
         Bill(
-            invoiceId: Utils.generateBillNumber(),
-            invoiceDate: DateTime.now(),
-            items: [],
-            billGeneratedBy: 'Admin'),
+          invoiceId: Utils.generateBillNumber(),
+          invoiceDate: DateTime.now(),
+          billGeneratedBy: employee?.employeeName ?? '',
+          transactionCompleted: false,
+        ),
       );
       if (_bills.length > prevLength) {
         emit(NewBillAddedState(bills: _bills));
@@ -114,6 +119,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
 
   FutureOr<void> _addNewItem(
       AddNewItemToBillEvent event, Emitter<BillsState> emit) {
+    final employee = prefsRepo.getBillGenerator();
     final index =
         _bills.indexWhere((bill) => bill.invoiceId == event.bill.invoiceId);
     if (!index.isNegative) {
@@ -133,9 +139,24 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       } else {
         items ??= event.items;
       }
-      _bills[index] = _bills[index].copyWith(items: items);
+      if (_bills[index].transactionCompleted) {
+        _bills[index] = _bills[index].copyWith(
+          transactionCompleted: false,
+          customerMobile: '',
+          customerName: '',
+          odometerReading: '',
+          vehicleNumber: '',
+          items: event.items,
+          invoiceId: Utils.generateBillNumber(),
+          invoiceDate: DateTime.now(),
+          billGeneratedBy: employee?.employeeName ?? '',
+        );
+      } else {
+        _bills[index] = _bills[index].copyWith(items: items);
+      }
 
-      emit(NewItemAddedToBillState(bill: _bills[index], items: items));
+      emit(NewItemAddedToBillState(
+          bill: _bills[index], bills: _bills, items: items));
     }
   }
 
@@ -167,8 +188,9 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         grandTotal: event.bill.grandTotal,
         cash: event.bill.cash,
         tenderCash: event.bill.tenderCash,
-        balance: event.bill.cash,
+        balance: event.bill.balance,
         gstList: event.bill.gstList,
+        transactionCompleted: event.bill.transactionCompleted,
       );
       final billToSave = Bills(
         bills: _bills,
@@ -246,6 +268,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       }
     } catch (e) {
       emit(BillsErrorState("Failed To Save Bill", ErrorType.error));
+      log(e.toString());
     }
     emit(BillsSavingLoadingState(false));
   }
@@ -255,24 +278,43 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     emit(BillsLoadingState(true));
     try {
       final cleared = await prefsRepo.clearBill(_bills[_selectedBillIndex]);
+      final employee = prefsRepo.getBillGenerator();
+
       if (cleared) {
-        _bills[_selectedBillIndex] = Bill(
+        if (_bills.length > 1) {
+          int index = 0;
+          if (_selectedBillIndex == (bills.length - 1)) {
+            index = _selectedBillIndex - 1;
+            _selectedBillIndex = index;
+          }
+          _bills.removeAt(_selectedBillIndex);
+          emit(
+            BillClearedState(
+              bills: _bills,
+              newBillIndex: index,
+            ),
+          );
+        } else {
+          _bills[_selectedBillIndex] = Bill(
             items: [],
             invoiceId: Utils.generateBillNumber(),
             invoiceDate: DateTime.now(),
-            billGeneratedBy: 'Admin');
-
-        emit(
-          BillClearedState(
-            bill: _bills[_selectedBillIndex],
-            bills: _bills,
-          ),
-        );
+            billGeneratedBy: employee?.employeeName ?? '',
+            transactionCompleted: false,
+          );
+          emit(
+            BillClearedState(
+              bills: _bills,
+              newBillIndex: _selectedBillIndex,
+            ),
+          );
+        }
       } else {
         emit(BillsErrorState('Failed To Clear', ErrorType.error));
       }
     } catch (e) {
       emit(BillsErrorState('Error Occured', ErrorType.error));
+      log(e.toString());
     }
     emit(BillsLoadingState(false));
   }
@@ -314,8 +356,10 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
                 employees: employees, defaultEmployee: employee),
           );
         } else {
-          emit(BillsErrorState(
-              'Failed To Fetch Default Employee', ErrorType.error));
+          emit(
+            EmployeeFetchedState(
+                employees: employees, defaultEmployee: employees.first),
+          );
         }
       });
     } catch (e) {
@@ -336,9 +380,6 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         emit(
           DefaultEmployeeFetchedState(employee: employee),
         );
-      } else {
-        emit(BillsErrorState(
-            'Failed To Fetch Default Employee', ErrorType.error));
       }
     } catch (e) {
       emit(BillsErrorState('Error Occured', ErrorType.error));
@@ -544,7 +585,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
                         style: textStyleHeadingSmall,
                       ),
                       pw.Text(
-                        _bills[_selectedBillIndex].tenderCash ?? '0.00',
+                        _bills[_selectedBillIndex].balance ?? '0.00',
                         style: textStyleHeadingSmall,
                       ),
                     ]),
@@ -636,25 +677,24 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
                       ),
                       dividerThin,
                       pw.Table(columnWidths: {
-                        0: const pw.FlexColumnWidth(1),
-                        1: const pw.FlexColumnWidth(3),
+                        0: const pw.FlexColumnWidth(3),
+                        1: const pw.FlexColumnWidth(1),
                         2: const pw.FlexColumnWidth(1),
                         3: const pw.FlexColumnWidth(1),
                         4: const pw.FlexColumnWidth(1),
-                        5: const pw.FlexColumnWidth(1),
                       }, children: [
                         pw.TableRow(
                             decoration: const pw.BoxDecoration(
                                 border: pw.Border.symmetric(
                                     horizontal: pw.BorderSide())),
                             children: [
-                              pw.Text("Code",
-                                  style: textStyleHeadingSmallBold,
-                                  textAlign: pw.TextAlign.start),
                               pw.Text("Name",
                                   style: textStyleHeadingSmallBold,
                                   textAlign: pw.TextAlign.start),
                               pw.Text("MRP",
+                                  style: textStyleHeadingSmallBold,
+                                  textAlign: pw.TextAlign.center),
+                              pw.Text("DISC%",
                                   style: textStyleHeadingSmallBold,
                                   textAlign: pw.TextAlign.center),
                               pw.Text("RATE",
@@ -662,7 +702,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
                                   textAlign: pw.TextAlign.center),
                               pw.Text("QTY",
                                   style: textStyleHeadingSmallBold,
-                                  textAlign: pw.TextAlign.end),
+                                  textAlign: pw.TextAlign.center),
                               pw.Text("TOTAL",
                                   style: textStyleHeadingSmallBold,
                                   textAlign: pw.TextAlign.end),
@@ -671,9 +711,6 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
                             i < _bills[_selectedBillIndex].items!.length;
                             i++)
                           pw.TableRow(children: [
-                            pw.Text(_bills[_selectedBillIndex].items![i].itemId,
-                                style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.start),
                             pw.Expanded(
                               flex: 2,
                               child: pw.Text(
@@ -688,25 +725,36 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
                             pw.Text(
                                 _bills[_selectedBillIndex].items![i].mrp ?? '0',
                                 style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.end),
+                                textAlign: pw.TextAlign.center),
                             pw.Text(
-                                _bills[_selectedBillIndex].items![i].mrp ?? '0',
+                                "${_bills[_selectedBillIndex].items![i].discountPercentage ?? '0'}%",
                                 style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.end),
+                                textAlign: pw.TextAlign.center),
+                            pw.Text(
+                                Utils.getItemDiscountedPrice(
+                                    _bills[_selectedBillIndex].items![i].mrp,
+                                    _bills[_selectedBillIndex]
+                                        .items![i]
+                                        .discountPercentage),
+                                style: textStyleHeadingSmall,
+                                textAlign: pw.TextAlign.center),
                             pw.Text(
                                 _bills[_selectedBillIndex]
                                     .items![i]
                                     .qty
                                     .toString(),
                                 style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.end),
+                                textAlign: pw.TextAlign.center),
                             pw.Text(
-                                (_bills[_selectedBillIndex].items![i].qty! *
-                                        double.tryParse(
-                                            _bills[_selectedBillIndex]
-                                                .items![i]
-                                                .mrp!)!)
-                                    .toString(),
+                                Utils.getItemTotalWithDiscountPercentage(
+                                    Utils.parseStringFromInt(
+                                        _bills[_selectedBillIndex]
+                                            .items![i]
+                                            .qty),
+                                    _bills[_selectedBillIndex].items![i].mrp,
+                                    _bills[_selectedBillIndex]
+                                        .items![i]
+                                        .discountPercentage),
                                 style: textStyleHeadingSmall,
                                 textAlign: pw.TextAlign.end),
                           ])
@@ -735,7 +783,14 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             );
 
             if (res) {
-              emit(BillPrintedSuccessState());
+              _bills[_selectedBillIndex] = _bills[_selectedBillIndex].copyWith(
+                transactionCompleted: true,
+              );
+
+              emit(BillPrintedSuccessState(
+                bill: _bills[_selectedBillIndex],
+                bills: _bills,
+              ));
             } else {
               emit(BillsErrorState('Failed To Print', ErrorType.error));
             }
@@ -776,5 +831,46 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       }
     }
     emit(BillsLoadingState(false));
+  }
+
+  FutureOr<void> _checkDefaultPrinterAvailable(
+      CheckDefaultPrinterAvailable event, Emitter<BillsState> emit) async {
+    try {
+      emit(DefaultPrinterAvailableCheckingState(true));
+      List<Disk> disks = [];
+
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+      await adminRepository.getDefaultPrinterDir(path).then((dir) async {
+        if (dir != null) {
+          List<Printer> printers = await Printing.listPrinters();
+          final defaultPrinter =
+              printers.firstWhereOrNull((element) => element.name == dir);
+          if (defaultPrinter != null) {
+            if (defaultPrinter.isAvailable) {
+              emit(DefaultPrinterStatusState(true, defaultPrinter.name));
+            } else {
+              emit(DefaultPrinterStatusState(false, defaultPrinter.name));
+            }
+          } else {
+            emit(DefaultPrinterStatusState(false, null));
+          }
+        }
+      });
+    } catch (e) {
+      emit(BillsErrorState(e.toString(), ErrorType.error));
+    }
+    emit(DefaultPrinterAvailableCheckingState(false));
+  }
+
+  FutureOr<void> _setTransactionAsComplete(
+      SetTransactionAsCompleteEvent event, Emitter<BillsState> emit) {
+    final index =
+        _bills.indexWhere((bill) => bill.invoiceId == event.bill.invoiceId);
+    if (!index.isNegative) {
+      _bills[index] = _bills[index].copyWith(
+        transactionCompleted: true,
+      );
+    }
   }
 }
