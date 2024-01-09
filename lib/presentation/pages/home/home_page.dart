@@ -6,6 +6,7 @@ import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_events.dart'
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_states.dart';
 import 'package:legacy_workshop/presentation/pages/bills/bills_page.dart';
 import 'package:legacy_workshop/presentation/pages/cash_counter/cash_counter.dart';
+import 'package:legacy_workshop/presentation/pages/dashboard/dashboard_page.dart';
 import 'package:legacy_workshop/presentation/pages/employee/employee_page.dart';
 import 'package:legacy_workshop/presentation/pages/parts/parts_page.dart';
 import 'package:legacy_workshop/presentation/pages/settings/settings_page.dart';
@@ -26,12 +27,13 @@ class _HomePageState extends State<HomePage> {
   late AdminBloc _adminBloc;
   List<Widget> views = const [
     Center(child: BillsPage()),
+    Center(child: DashboadPage()),
     Center(
       child: EmployeePage(),
     ),
     Center(child: StockPage()),
     Center(child: PartsPage()),
-    Center(child: CashCounter()),
+    // Center(child: CashCounter()),
     Center(child: TransactionsPage()),
     Center(child: SettingsPage()),
   ];
@@ -90,6 +92,10 @@ class _HomePageState extends State<HomePage> {
                               label: 'Bills',
                             ),
                             SideNavigationBarItem(
+                              icon: Icons.dashboard_rounded,
+                              label: 'Dash Board',
+                            ),
+                            SideNavigationBarItem(
                               icon: Icons.supervisor_account,
                               label: AppStrings.employees,
                             ),
@@ -101,10 +107,10 @@ class _HomePageState extends State<HomePage> {
                               icon: Icons.build,
                               label: 'Parts',
                             ),
-                            SideNavigationBarItem(
-                              icon: Icons.monetization_on,
-                              label: 'Cash Counter',
-                            ),
+                            // SideNavigationBarItem(
+                            //   icon: Icons.monetization_on,
+                            //   label: 'Cash Counter',
+                            // ),
                             SideNavigationBarItem(
                               icon: Icons.file_copy,
                               label: 'Transactions',

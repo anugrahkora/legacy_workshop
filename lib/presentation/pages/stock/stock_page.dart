@@ -9,6 +9,7 @@ import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_event.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
+import 'package:legacy_workshop/utils/utils.dart';
 
 class StockPage extends StatefulWidget {
   const StockPage({super.key});
@@ -29,6 +30,7 @@ class _StockPageState extends State<StockPage> {
   List<Item> _itemFilteredList = [];
   int _lowStockLimit = 10;
   int _lowStockItemCount = 0;
+  double _stockValue = 0;
 
   @override
   void initState() {
@@ -71,11 +73,25 @@ class _StockPageState extends State<StockPage> {
     return res;
   }
 
+  double _getStockValue(List<Item> items) {
+    double res = 0;
+    for (var item in items) {
+      if (item.stock != null && item.mop != null) {
+        final qty = item.stock!;
+        final price = double.tryParse(item.mop!) ?? 0;
+
+        res = res + (qty * price);
+      }
+    }
+    return res;
+  }
+
   void _partsListener(BuildContext context, PartsState state) {
     if (state is PartsListFetchedState) {
       _itemList = state.parts;
       _itemFilteredList = _itemList;
       _lowStockItemCount = _getLowStockItemsCount(_itemList);
+      _stockValue = _getStockValue(_itemList);
     }
     if (state is PartsLoadingState) {
       _isLoading = state.isLoading;
@@ -127,7 +143,6 @@ class _StockPageState extends State<StockPage> {
                         ),
                       ),
                       CardWidget(
-                        color: Colors.redAccent,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
@@ -135,7 +150,24 @@ class _StockPageState extends State<StockPage> {
                             Text(
                               _lowStockItemCount.toString(),
                               style: const TextStyle(
-                                  fontSize: 21, fontWeight: FontWeight.bold),
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.red),
+                            ),
+                          ],
+                        ),
+                      ),
+                      CardWidget(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Stock Value'),
+                            Text(
+                              "$currency${_stockValue.toStringAsFixed(2)}",
+                              style: const TextStyle(
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.bold,
+                                  color: primaryColor),
                             ),
                           ],
                         ),

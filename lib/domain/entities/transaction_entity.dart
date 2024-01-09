@@ -1,82 +1,92 @@
+// To parse this JSON data, do
+//
+//     final transactions = transactionsFromJson(jsonString);
+
+import 'dart:convert';
+
+Transactions transactionsFromJson(String str) =>
+    Transactions.fromJson(json.decode(str));
+
+String transactionsToJson(Transactions data) => json.encode(data.toJson());
 
 class Transactions {
-  List<Transaction>? transaction;
+  List<Transaction>? transactions;
 
   Transactions({
-    this.transaction,
+    this.transactions,
   });
 
   Transactions copyWith({
-    List<Transaction>? transaction,
+    List<Transaction>? transactions,
   }) =>
       Transactions(
-        transaction: transaction ?? this.transaction,
+        transactions: transactions ?? this.transactions,
       );
 
   factory Transactions.fromJson(Map<String, dynamic> json) => Transactions(
-        transaction: json["transaction"] == null
+        transactions: json["transactions"] == null
             ? []
             : List<Transaction>.from(
-                json["transaction"]!.map((x) => Transaction.fromJson(x))),
+                json["transactions"]!.map((x) => Transaction.fromJson(x))),
       );
 
   Map<String, dynamic> toJson() => {
-        "transaction": transaction == null
+        "transactions": transactions == null
             ? []
-            : List<dynamic>.from(transaction!.map((x) => x.toJson())),
+            : List<dynamic>.from(transactions!.map((x) => x.toJson())),
       };
 }
 
 class Transaction {
-  String transactionId;
-  DateTime transactionDate;
-  String? invoiceId;
+  String? description;
+  DateTime? date;
   String? amount;
-  String? transactionMode;
-  String? type;
+  String? invoiceId;
+  String? transactionId;
+  String? transactionType;
 
   Transaction({
- required   this.transactionId,
-  required  this.transactionDate,
-    this.invoiceId,
+    this.description,
+    this.date,
     this.amount,
-    this.transactionMode,
-    this.type,
+    this.invoiceId,
+    this.transactionId,
+    this.transactionType,
   });
 
   Transaction copyWith({
-    String? transactionId,
-    DateTime? transactionDate,
-    String? invoiceId,
+    String? description,
+    DateTime? date,
     String? amount,
-    String? transactionMode,
-    String? type,
+    String? invoiceId,
+    String? transactionId,
+    String? transactionType,
   }) =>
       Transaction(
-        transactionId: transactionId ?? this.transactionId,
-        transactionDate: transactionDate ?? this.transactionDate,
-        invoiceId: invoiceId ?? this.invoiceId,
+        description: description ?? this.description,
+        date: date ?? this.date,
         amount: amount ?? this.amount,
-        transactionMode: transactionMode ?? this.transactionMode,
-        type: type ?? this.type,
+        invoiceId: invoiceId ?? this.invoiceId,
+        transactionId: transactionId ?? this.transactionId,
+        transactionType: transactionType ?? this.transactionType,
       );
 
   factory Transaction.fromJson(Map<String, dynamic> json) => Transaction(
-        transactionId: json["transactionId"],
-        transactionDate:  DateTime.parse(json["transactionDate"]),
-        invoiceId: json["invoiceId"],
+        description: json["description"],
+        date: json["date"] == null ? null : DateTime.parse(json["date"]),
         amount: json["amount"],
-        transactionMode: json["transactionMode"],
-        type: json["type"],
+        invoiceId: json["invoiceId"],
+        transactionId: json["transactionId"],
+        transactionType: json["transactionType"],
       );
 
   Map<String, dynamic> toJson() => {
-        "transactionId": transactionId,
-        "transactionDate":
-            "${transactionDate.year.toString().padLeft(4, '0')}-${transactionDate.month.toString().padLeft(2, '0')}-${transactionDate.day.toString().padLeft(2, '0')}",
-        "invoiceId": invoiceId,
+        "description": description,
+        "date":
+            "${date!.year.toString().padLeft(4, '0')}-${date!.month.toString().padLeft(2, '0')}-${date!.day.toString().padLeft(2, '0')}",
         "amount": amount,
-        "transactionMode": transactionMode,
-        "type": type,
+        "invoiceId": invoiceId,
+        "transactionId": transactionId,
+        "transactionType": transactionType,
       };
 }

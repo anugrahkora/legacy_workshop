@@ -1,0 +1,30 @@
+import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
+
+abstract class DashBoardState {}
+
+class DashBoardInitialState extends DashBoardState {}
+
+class PartsListFetchedState extends DashBoardState {
+  final List<Item> parts;
+
+  PartsListFetchedState({required this.parts});
+}
+
+class TransactionsFetchedState extends DashBoardState {
+  final List<Bill> bills;
+
+  TransactionsFetchedState({required this.bills});
+}
+
+class DashBoardLoadingState extends DashBoardState {
+  final bool isLoading;
+
+  DashBoardLoadingState(this.isLoading);
+}
+
+class DashBoardErrorState extends DashBoardState{
+  final String message;
+
+  DashBoardErrorState(this.message);
+}
