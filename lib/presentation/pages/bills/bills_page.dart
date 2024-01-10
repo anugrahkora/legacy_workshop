@@ -44,6 +44,11 @@ class _BillsPageState extends State<BillsPage> {
   List<Employee> _employeeList = [];
   List<List<TextEditingController>> _itemTotalControllers = [];
   List<Item> _itemsList = [];
+  String? _transactionType;
+  final FocusNode _customerNameFocus = FocusNode();
+  final FocusNode _customerMobileFocus = FocusNode();
+  final FocusNode _vehicleNumberFocus = FocusNode();
+  final FocusNode _odometerFocus = FocusNode();
   final List<String> _dataHeadings = [
     '',
     'Product Code',
@@ -562,6 +567,8 @@ class _BillsPageState extends State<BillsPage> {
       cash: _grandTotalController.text,
       tenderCash: _tenderCashController.text,
       balance: _balanceController.text,
+      paymentMode: _transactionType,
+      transactionType: AppStrings.sales,
     );
     log(billToSave.toJson().toString());
     _billsBloc.add(SaveBillDataEvent(
@@ -1167,7 +1174,7 @@ class _BillsPageState extends State<BillsPage> {
   }
 
   Future<bool?> _showPrintPopup(BuildContext context) {
-    String transactionType = 'Cash';
+    _transactionType = 'Cash';
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -1318,11 +1325,12 @@ class _BillsPageState extends State<BillsPage> {
                               child: DropdownButton<String>(
                                 elevation: 16,
                                 alignment: Alignment.center,
-                                value: transactionType,
+                                value: _transactionType,
                                 onChanged: (String? value) {
                                   innerState(() {
-                                    transactionType = value!;
+                                    _transactionType = value!;
                                   });
+                                  _saveBill();
                                 },
                                 items: AppLists.tranctionType
                                     .map<DropdownMenuItem<String>>(
@@ -1688,23 +1696,32 @@ class _BillsPageState extends State<BillsPage> {
           child: Column(
             children: [
               headingTextField(
-                label: 'Customer',
-                hintText: 'Name',
-                controller: customerName,
-                onChanged: onCustomerNameChanged,
-              ),
+                  focusNode: _customerNameFocus,
+                  label: 'Customer',
+                  hintText: 'Name',
+                  controller: customerName,
+                  onChanged: onCustomerNameChanged,
+                  onEditingComplete: () {
+                    FocusScope.of(context).requestFocus(_customerMobileFocus);
+                  }),
               headingTextField(
-                label: 'Customer',
-                hintText: 'Mobile Number',
-                controller: customerNumber,
-                onChanged: onCustomerNumberChanged,
-              ),
+                  focusNode: _customerMobileFocus,
+                  label: 'Customer',
+                  hintText: 'Mobile Number',
+                  controller: customerNumber,
+                  onChanged: onCustomerNumberChanged,
+                  onEditingComplete: () {
+                    FocusScope.of(context).requestFocus(_vehicleNumberFocus);
+                  }),
               headingTextField(
-                label: 'Vehicle',
-                hintText: 'Reg Number',
-                controller: vehicleNumber,
-                onChanged: onVehicleNumberChanged,
-              ),
+                  focusNode: _vehicleNumberFocus,
+                  label: 'Vehicle',
+                  hintText: 'Reg Number',
+                  controller: vehicleNumber,
+                  onChanged: onVehicleNumberChanged,
+                  onEditingComplete: () {
+                    FocusScope.of(context).requestFocus(_odometerFocus);
+                  }),
             ],
           ),
         ),
@@ -1751,10 +1768,12 @@ class _BillsPageState extends State<BillsPage> {
                 controller: billNumber,
               ),
               headingTextField(
+                focusNode: _odometerFocus,
                 label: 'Odometer Reading',
                 hintText: 'Kms',
                 controller: odometerReading,
                 onChanged: onOdometerChanged,
+                onEditingComplete: () {},
               ),
             ],
           ),

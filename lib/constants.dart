@@ -47,6 +47,8 @@ class AppStrings {
   static const configure = 'Configure';
   static const itemCodeName = 'Item Code/ Item Name';
   static const print = 'Print';
+  static const sales = 'Sales';
+  static const expenses = 'Expenses';
 }
 
 // Dont change indexes
@@ -65,6 +67,7 @@ class AppMessages {
 
 class AppLists {
   static const List<String> tranctionType = ['Cash', 'Card', 'Online'];
+  static const List<String> months=[ 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 }
 
 class BillConstants {

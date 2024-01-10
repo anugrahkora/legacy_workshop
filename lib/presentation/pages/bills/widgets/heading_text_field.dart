@@ -3,6 +3,7 @@ import 'package:legacy_workshop/constants.dart';
 
 Row headingTextField(
     {required String label,
+     FocusNode? focusNode,
     required String hintText,
     required TextEditingController controller,
     Function(String)? onChanged,
@@ -24,6 +25,7 @@ Row headingTextField(
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: TextFormField(
+            focusNode: focusNode,
             textInputAction: TextInputAction.next,
             readOnly: isReadOnly,
             controller: controller,

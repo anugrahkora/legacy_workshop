@@ -50,6 +50,7 @@ class Bill {
   String? paid;
   String? comment;
   String? transactionType;
+  String? paymentMode;
   String billGeneratedBy;
   List<Item>? items;
   String? tenderCash;
@@ -71,6 +72,7 @@ class Bill {
     this.comment,
     this.odometerReading,
     this.transactionType,
+    this.paymentMode,
     required this.billGeneratedBy,
     this.items,
     this.customerName,
@@ -105,6 +107,7 @@ class Bill {
     String? paid,
     String? comment,
     String? transactionType,
+    String? paymentMode,
     String? billGeneratedBy,
     List<Item>? items,
     String? tenderCash,
@@ -126,6 +129,7 @@ class Bill {
         paid: paid ?? this.paid,
         comment: comment ?? this.comment,
         transactionType: transactionType ?? this.transactionType,
+        paymentMode: paymentMode ?? this.paymentMode,
         billGeneratedBy: billGeneratedBy ?? this.billGeneratedBy,
         items: items ?? this.items,
         customerName: customerName ?? this.customerName,
@@ -141,7 +145,7 @@ class Bill {
         time: time ?? this.time,
         cash: cash ?? this.cash,
         balance: balance ?? this.balance,
-        transactionCompleted: transactionCompleted?? this.transactionCompleted,
+        transactionCompleted: transactionCompleted ?? this.transactionCompleted,
       );
 
   factory Bill.fromJson(Map<String, dynamic> json) => Bill(
@@ -154,6 +158,7 @@ class Bill {
         paid: json["paid"],
         comment: json["comment"],
         transactionType: json["transactionType"],
+        paymentMode: json["paymentMode"],
         billGeneratedBy: json["billGeneratedBy"],
         items: json["items"] == null
             ? []
@@ -174,7 +179,7 @@ class Bill {
         tenderCash: json["tenderCash"],
         balance: json["balance"],
         time: json["time"],
-        transactionCompleted:  json['transactionCompleted'],
+        transactionCompleted: json['transactionCompleted'],
       );
 
   Map<String, dynamic> toJson() => {
@@ -188,6 +193,7 @@ class Bill {
         "paid": paid,
         "comment": comment,
         "transactionType": transactionType,
+        "paymentMode": paymentMode,
         "billGeneratedBy": billGeneratedBy,
         "items": items == null
             ? []
@@ -207,6 +213,6 @@ class Bill {
         "tenderCash": tenderCash,
         "balance": balance,
         "time": time,
-        "transactionCompleted":transactionCompleted,
+        "transactionCompleted": transactionCompleted,
       };
 }

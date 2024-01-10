@@ -18,43 +18,47 @@ class CashCounterBloc extends Bloc<CashCounterEvent, CashCounterState> {
   final AdminRepository adminRepository;
   final PrefsRepo prefsRepo;
   CashCounterBloc(
-    super.initialState,
-     {required this.partsRepository, required this.prefsRepo,
-  required  this.billsRepository,
-  required  this.employeeRepository,
-   required this.adminRepository,}
-  ){
-
+    super.initialState, {
+    required this.partsRepository,
+    required this.prefsRepo,
+    required this.billsRepository,
+    required this.employeeRepository,
+    required this.adminRepository,
+  }) {
     on<FetchAllTransactionsEvent>(_fetchTransactions);
   }
 
-  FutureOr<void> _fetchTransactions(FetchAllTransactionsEvent event, Emitter<CashCounterState> emit,)async {
-     try {
+  FutureOr<void> _fetchTransactions(
+    FetchAllTransactionsEvent event,
+    Emitter<CashCounterState> emit,
+  ) async {
+    try {
       emit(CashCounterLoadingState(true));
       final repository = DisksRepository();
-    List<Disk> disks = [];
+      List<Disk> disks = [];
       disks = await repository.query;
       final path = disks.last.mountpoints.first.path;
       await billsRepository.fetchBills(path).then((bills) async {
-
-        List<Transaction> transactions=[];
+        List<Transaction> transactions = [];
         for (var bill in bills) {
           transactions.add(
             Transaction(
               invoiceId: bill.invoiceId,
               amount: bill.grandTotal,
               date: bill.invoiceDate,
-              description: "${bill.comment??'Sale'} ${bill.customerName??''}",
+              description: "${bill.transactionType} ${bill.customerName ?? ''}",
               transactionId: bill.invoiceId,
-              transactionType: bill.comment??'Sale',
+              transactionType: bill.transactionType,
             ),
           );
         }
 
-        emit(TransactionsFetchedState(transactions: transactions ));
+        emit(TransactionsFetchedState(transactions: transactions));
       });
     } catch (e) {
-      emit(CashCounterErrorState("Failed To Fetch Transactions",));
+      emit(CashCounterErrorState(
+        "Failed To Fetch Transactions",
+      ));
     }
     emit(CashCounterLoadingState(false));
   }

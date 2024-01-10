@@ -31,6 +31,7 @@ class _CashCounterState extends State<CashCounter> {
   List<Transaction> _transactionsList = [];
   List<Transaction> _transactionsFilteredList = [];
   double _cashInHand = 0;
+  double _expenses = 0;
   Transaction? _selectedTransaction;
 
   @override
@@ -47,10 +48,7 @@ class _CashCounterState extends State<CashCounter> {
     _transactionsFilteredList = _transactionsList
         .where((transaction) =>
             DateHelper.convertDateToString(transaction.date).startsWith(val) ||
-            DateHelper.convertDateToString(transaction.date).contains(val)
-            
-            )
-            
+            DateHelper.convertDateToString(transaction.date).contains(val))
         .toList();
     setState(() {});
   }
@@ -58,7 +56,19 @@ class _CashCounterState extends State<CashCounter> {
   double _getCashInHand(List<Transaction> bills) {
     double res = 0;
     for (var bill in bills) {
-      if (bill.amount != null) {
+      if (bill.transactionType == AppStrings.sales && bill.amount != null) {
+        final amount = double.tryParse(bill.amount!) ?? 0;
+
+        res = res + amount;
+      }
+    }
+    return res;
+  }
+
+  double _getExpenses(List<Transaction> bills) {
+    double res = 0;
+    for (var bill in bills) {
+      if (bill.transactionType == AppStrings.expenses && bill.amount != null) {
         final amount = double.tryParse(bill.amount!) ?? 0;
 
         res = res + amount;
@@ -72,6 +82,7 @@ class _CashCounterState extends State<CashCounter> {
       _transactionsList = state.transactions;
       _transactionsFilteredList = _transactionsList;
       _cashInHand = _getCashInHand(_transactionsList);
+      _expenses = _getExpenses(_transactionsList);
     }
     if (state is CashCounterLoadingState) {
       _isLoading = state.isLoading;
@@ -113,39 +124,47 @@ class _CashCounterState extends State<CashCounter> {
   }
 
   Widget _cashTransactionSection(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CardWidget(
-              color: Colors.greenAccent.withOpacity(0.3),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'Cash In Hand',
-                    style: TextStyle(
-                      fontSize: 17,
-                      color: greyDark,
-                    ),
-                  ),
-                  Text(
-                    '$currency $_cashInHand',
-                    style: const TextStyle(
-                        color: Colors.green,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold),
-                  ),
-                ],
-              )),
-          const SizedBox(
-            height: 16,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Row(
+            children: [
+              _buildCashInHand(),
+              CardWidget(
+                  color: Colors.purpleAccent.withOpacity(0.3),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'Expenses',
+                        style: TextStyle(
+                          fontSize: 17,
+                          color: greyDark,
+                        ),
+                      ),
+                      Text(
+                        '$currency $_expenses',
+                        style: const TextStyle(
+                            color: Colors.purple,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  )),
+            ],
           ),
-          Row(
+        ),
+        const SizedBox(
+          height: 16,
+        ),
+        Expanded(
+          flex: 4,
+          child: Row(
             children: [
               Expanded(
                 child: Container(
-                  height: MediaQuery.of(context).size.height * 0.8,
                   padding: const EdgeInsets.all(16.0),
                   margin: const EdgeInsets.symmetric(horizontal: 8.0),
                   decoration: BoxDecoration(
@@ -216,30 +235,45 @@ class _CashCounterState extends State<CashCounter> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            _transactionsFilteredList[index]
-                                                    .description ??
-                                                "",
-                                            style:
-                                                const TextStyle(fontSize: 17),
-                                          ),
-                                          Text(
-                                            DateHelper.convertDateToString(
-                                                _transactionsFilteredList[index]
-                                                    .date),
-                                            style: const TextStyle(
-                                                color: greyDark, fontSize: 13),
+                                          Row(
+                                            children: [
+                                              _getIcon(
+                                                  _transactionsFilteredList[
+                                                          index]
+                                                      .transactionType),
+                                              Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    _transactionsFilteredList[
+                                                                index]
+                                                            .description ??
+                                                        "",
+                                                    style: const TextStyle(
+                                                        fontSize: 17),
+                                                  ),
+                                                  Text(
+                                                    DateHelper.convertDateToString(
+                                                        _transactionsFilteredList[
+                                                                index]
+                                                            .date),
+                                                    style: const TextStyle(
+                                                        color: greyDark,
+                                                        fontSize: 13),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
                                           ),
                                         ]),
                                     Text(
                                       "$currency ${_transactionsFilteredList[index].amount ?? ""}",
                                       style: TextStyle(
                                         fontSize: 21,
-                                        color: _transactionsFilteredList[index]
-                                                    .transactionType ==
-                                                'Sale'
-                                            ? Colors.green
-                                            : null,
+                                        color: _getColor(
+                                            _transactionsFilteredList[index]
+                                                .transactionType),
                                       ),
                                     ),
                                   ],
@@ -256,9 +290,71 @@ class _CashCounterState extends State<CashCounter> {
               const Expanded(flex: 2, child: SizedBox())
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
+  }
+
+  CardWidget _buildCashInHand() {
+    return CardWidget(
+        color: Colors.greenAccent.withOpacity(0.3),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text(
+              'Cash In Hand',
+              style: TextStyle(
+                fontSize: 17,
+                color: greyDark,
+              ),
+            ),
+            Text(
+              '$currency $_cashInHand',
+              style: const TextStyle(
+                  color: Colors.green,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold),
+            ),
+          ],
+        ));
+  }
+
+  Widget _getIcon(String? transactionType) {
+    if (transactionType == AppStrings.sales) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: CircleAvatar(
+          backgroundColor: Colors.greenAccent.withOpacity(0.2),
+          child: const Icon(
+            Icons.arrow_upward_rounded,
+            color: Colors.green,
+          ),
+        ),
+      );
+    } else if (transactionType == AppStrings.expenses) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: CircleAvatar(
+          backgroundColor: Colors.redAccent.withOpacity(0.5),
+          child: const Icon(
+            Icons.arrow_downward_rounded,
+            color: Colors.red,
+          ),
+        ),
+      );
+    } else {
+      return const SizedBox();
+    }
+  }
+
+  Color? _getColor(String? transactionType) {
+    if (transactionType == AppStrings.sales) {
+      return Colors.green;
+    } else if (transactionType == AppStrings.expenses) {
+      return Colors.purple;
+    } else {
+      return null;
+    }
   }
 
   Widget _buildTransactionDetails(BuildContext context) {
