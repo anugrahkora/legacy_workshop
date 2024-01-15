@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repository.dart';
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_event.dart';
@@ -17,6 +18,7 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     on<AddNewPartEvent>(_addNewPart);
     on<CheckIfItemExists>(_checkIfItemExists);
     on<UpdateItemEvent>(_updateItem);
+    on<FetchLowStockItemsListEvent>(_fetchLowStockItems);
   }
   final repository = DisksRepository();
   List<Disk> disks = [];
@@ -88,5 +90,31 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
       emit(PartsErrorState(e.toString()));
     }
     emit(ItemUpdatingState(false));
+  }
+
+  FutureOr<void> _fetchLowStockItems(FetchLowStockItemsListEvent event, Emitter<PartsState> emit) async{
+     emit(PartsLoadingState(true));
+    try {
+      await partsRepository
+          .getItems('path')
+          .then((parts){
+            List<Item> lowStockItems=[];
+            for (var item in parts) {
+            if (item.stock == null) {
+              lowStockItems.add(item);
+            } else if (item.stock != null && item.stock! < event.lowStockItemLimit) {
+               lowStockItems.add(item);
+            }
+        
+        }
+
+
+ emit(LowStockPartsListFetchedState(parts: lowStockItems));
+          } 
+         );
+    } catch (e) {
+      emit(PartsErrorState(e.toString()));
+    }
+    emit(PartsLoadingState(false));
   }
 }

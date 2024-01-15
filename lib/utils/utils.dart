@@ -1,3 +1,4 @@
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:uuid/uuid.dart';
 
 class Utils {
@@ -61,5 +62,29 @@ class Utils {
 
   static String parseStringFromInt(int? data) {
     return data != null ? data.toString() : '0';
+  }
+ static   double getStockValue(List<Item> items) {
+    double res = 0;
+    for (var item in items) {
+      if (item.stock != null && item.mop != null) {
+        final qty = item.stock!;
+        final price = double.tryParse(item.mop!) ?? 0;
+
+        res = res + (qty * price);
+      }
+    }
+    return res;
+  }
+
+  static int getLowStockItemsCount(List<Item> items,int lowStockLimit) {
+    int res = 0;
+    for (var item in items) {
+      if (item.stock == null) {
+        res = res + 1;
+      } else if (item.stock != null && item.stock! < lowStockLimit) {
+        res = res + 1;
+      }
+    }
+    return res;
   }
 }

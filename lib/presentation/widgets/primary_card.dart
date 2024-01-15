@@ -11,7 +11,8 @@ class PrimaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
         height: height ?? MediaQuery.of(context).size.width * 0.1,
         width: width ?? MediaQuery.of(context).size.width * 0.1,
         margin: const EdgeInsets.symmetric(horizontal: 8.0),

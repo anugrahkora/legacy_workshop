@@ -44,6 +44,8 @@ class Transaction {
   String? invoiceId;
   String? transactionId;
   String? transactionType;
+  String? paymentMode;
+  bool? isPaid;
 
   Transaction({
     this.description,
@@ -52,6 +54,8 @@ class Transaction {
     this.invoiceId,
     this.transactionId,
     this.transactionType,
+    this.paymentMode,
+    this.isPaid,
   });
 
   Transaction copyWith({
@@ -61,6 +65,8 @@ class Transaction {
     String? invoiceId,
     String? transactionId,
     String? transactionType,
+    String? paymentMode,
+    bool? isPaid,
   }) =>
       Transaction(
         description: description ?? this.description,
@@ -69,6 +75,8 @@ class Transaction {
         invoiceId: invoiceId ?? this.invoiceId,
         transactionId: transactionId ?? this.transactionId,
         transactionType: transactionType ?? this.transactionType,
+        isPaid: isPaid?? this.isPaid,
+        paymentMode: paymentMode?? this.paymentMode
       );
 
   factory Transaction.fromJson(Map<String, dynamic> json) => Transaction(
@@ -78,6 +86,7 @@ class Transaction {
         invoiceId: json["invoiceId"],
         transactionId: json["transactionId"],
         transactionType: json["transactionType"],
+        isPaid: json['isPaid'],
       );
 
   Map<String, dynamic> toJson() => {
@@ -88,5 +97,6 @@ class Transaction {
         "invoiceId": invoiceId,
         "transactionId": transactionId,
         "transactionType": transactionType,
+        "isPaid": isPaid,
       };
 }

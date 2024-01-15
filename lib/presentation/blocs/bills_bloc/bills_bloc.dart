@@ -2,8 +2,10 @@
 
 import 'dart:async';
 import 'dart:developer';
+import 'dart:io';
 
 import 'package:disks_desktop/disks_desktop.dart';
+import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
 // ignore: depend_on_referenced_packages
@@ -451,9 +453,10 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       final boldFont = await PdfGoogleFonts.robotoBlack();
       final repository = DisksRepository();
       List<Disk> disks = [];
-
+      String fullPath = '';
       disks = await repository.query;
       final path = disks.last.mountpoints.first.path;
+
       await adminRepository.getDefaultPrinterDir(path).then((dir) async {
         if (dir != null) {
           List<Printer> printers = await Printing.listPrinters();
@@ -775,6 +778,18 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
               },
             ));
 
+            //  final Directory appDocDirFolder = Directory('$path/$appFolderName');
+            // if (await appDocDirFolder.exists()) {
+            //   fullPath = appDocDirFolder.path;
+            // } else {
+            //   final Directory appDocDirNewFolder =
+            //       await appDocDirFolder.create(recursive: true);
+            //   fullPath = appDocDirNewFolder.path;
+            // }
+            // File file = File(
+            //     "$fullPath/$billsFile/${_bills[_selectedBillIndex].invoiceId}.pdf");
+
+            // await file.writeAsBytes(await doc.save());
             final res = await Printing.directPrintPdf(
               printer: defaultPrinter,
               onLayout: (_) => doc.save(),

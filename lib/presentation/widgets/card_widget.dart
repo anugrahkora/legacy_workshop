@@ -4,12 +4,18 @@ import 'package:legacy_workshop/constants.dart';
 class CardWidget extends StatelessWidget {
   final Widget child;
   final Color? color;
-  const CardWidget({super.key, required this.child, this.color});
+  final EdgeInsetsGeometry? padding;
+  final double? width;
+ final double? height;
+  const CardWidget({super.key, required this.child, this.color,this.padding,this.height,this.width});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16.0),
+    return AnimatedContainer(
+      width: width,
+      height: height,
+      duration: const Duration(milliseconds: 300),
+      padding:  padding??const EdgeInsets.all(16.0),
       margin: const EdgeInsets.symmetric(horizontal: 8.0),
       decoration: BoxDecoration(
         color: color ?? secondaryColor,

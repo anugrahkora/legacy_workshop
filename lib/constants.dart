@@ -22,7 +22,9 @@ const printerName = 'EPSON TM-T82X Receipt';
 const billsKey = 'bills';
 const primaryDirectoryKey = 'primaryDirectory';
 const billGeneratorKey = 'billGenerator';
-const defaultGst='18';
+const defaultGst = '1';
+const lowStockItemLimit = 5;
+const moderateStockItemLimit = 15;
 
 class AppStrings {
   static const employees = 'Employees';
@@ -67,7 +69,20 @@ class AppMessages {
 
 class AppLists {
   static const List<String> tranctionType = ['Cash', 'Card', 'Online'];
-  static const List<String> months=[ 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  static const List<String> months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December'
+  ];
 }
 
 class BillConstants {
@@ -128,6 +143,6 @@ class BillConstants {
 </svg>
 """;
 
-static const footerText='Please Check your bill before leaving the shop';
-static const thankyouNote='Thankyou for shopping with us';
+  static const footerText = 'Please Check your bill before leaving the shop';
+  static const thankyouNote = 'Thankyou for shopping with us';
 }

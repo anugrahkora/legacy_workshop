@@ -49,6 +49,7 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
       disks = await repository.query;
       final path = disks.last.mountpoints.first.path;
       await billsRepository.fetchBills(path).then((bills) async {
+        
         emit(TransactionsFetchedState(bills: bills));
       });
     } catch (e) {

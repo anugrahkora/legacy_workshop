@@ -134,24 +134,32 @@ class _CashCounterState extends State<CashCounter> {
               _buildCashInHand(),
               CardWidget(
                   color: Colors.purpleAccent.withOpacity(0.3),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'Expenses',
-                        style: TextStyle(
-                          fontSize: 17,
-                          color: greyDark,
+                  child: SizedBox(
+                    width: MediaQuery.of(context).size.width * 0.25,
+                    child: Row(
+                      children: [
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Expenses',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: greyDark,
+                              ),
+                            ),
+                            Text(
+                              '$currency $_expenses',
+                              style: const TextStyle(
+                                  color: Colors.purple,
+                                  fontSize: 27,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ],
                         ),
-                      ),
-                      Text(
-                        '$currency $_expenses',
-                        style: const TextStyle(
-                            color: Colors.purple,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold),
-                      ),
-                    ],
+                      ],
+                    ),
                   )),
             ],
           ),
@@ -295,27 +303,45 @@ class _CashCounterState extends State<CashCounter> {
     );
   }
 
-  CardWidget _buildCashInHand() {
+  Widget _buildCashInHand() {
     return CardWidget(
         color: Colors.greenAccent.withOpacity(0.3),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'Cash In Hand',
-              style: TextStyle(
-                fontSize: 17,
-                color: greyDark,
+        child: SizedBox(
+          width: MediaQuery.of(context).size.width * 0.25,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Cash In Hand',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: greyDark,
+                    ),
+                  ),
+                  Text(
+                    '$currency $_cashInHand',
+                    style: const TextStyle(
+                        color: Colors.green,
+                        fontSize: 27,
+                        fontWeight: FontWeight.bold),
+                  ),
+                ],
               ),
-            ),
-            Text(
-              '$currency $_cashInHand',
-              style: const TextStyle(
-                  color: Colors.green,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold),
-            ),
-          ],
+              TextButton(
+                  onPressed: () {},
+                  child: const Text(
+                    'Adjust',
+                    style: TextStyle(
+                      color: Colors.green,
+                    ),
+                  ))
+            ],
+          ),
         ));
   }
 

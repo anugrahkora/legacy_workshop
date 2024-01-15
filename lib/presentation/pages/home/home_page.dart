@@ -28,13 +28,12 @@ class _HomePageState extends State<HomePage> {
   List<Widget> views = const [
     Center(child: BillsPage()),
     Center(child: DashboadPage()),
-    Center(
-      child: EmployeePage(),
-    ),
-    Center(child: StockPage()),
+
+    // Center(child: StockPage()),
     Center(child: PartsPage()),
     // Center(child: CashCounter()),
     Center(child: TransactionsPage()),
+    Center(child: EmployeePage()),
     Center(child: SettingsPage()),
   ];
   int selectedIndex = 0;
@@ -95,14 +94,11 @@ class _HomePageState extends State<HomePage> {
                               icon: Icons.dashboard_rounded,
                               label: 'Dash Board',
                             ),
-                            SideNavigationBarItem(
-                              icon: Icons.supervisor_account,
-                              label: AppStrings.employees,
-                            ),
-                            SideNavigationBarItem(
-                              icon: Icons.home,
-                              label: 'Stock',
-                            ),
+
+                            // SideNavigationBarItem(
+                            //   icon: Icons.home,
+                            //   label: 'Stock',
+                            // ),
                             SideNavigationBarItem(
                               icon: Icons.build,
                               label: 'Parts',
@@ -114,6 +110,10 @@ class _HomePageState extends State<HomePage> {
                             SideNavigationBarItem(
                               icon: Icons.file_copy,
                               label: 'Transactions',
+                            ),
+                            SideNavigationBarItem(
+                              icon: Icons.supervisor_account,
+                              label: AppStrings.employees,
                             ),
                             SideNavigationBarItem(
                               icon: Icons.settings,

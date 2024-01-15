@@ -24,3 +24,9 @@ class UpdateItemEvent extends PartsEvent{
 
   UpdateItemEvent({required this.item});
 }
+
+class FetchLowStockItemsListEvent extends PartsEvent{
+  final int lowStockItemLimit;
+
+  FetchLowStockItemsListEvent({required this.lowStockItemLimit});
+}

@@ -48,3 +48,9 @@ class ItemExistsStatusState extends PartsState {
 class ItemUpdatedState extends PartsState{
 
 }
+
+class LowStockPartsListFetchedState extends PartsState {
+  final List<Item> parts;
+
+  LowStockPartsListFetchedState({required this.parts});
+}
