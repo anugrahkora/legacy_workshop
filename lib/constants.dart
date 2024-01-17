@@ -25,7 +25,7 @@ const billGeneratorKey = 'billGenerator';
 const defaultGst = '1';
 const lowStockItemLimit = 5;
 const moderateStockItemLimit = 15;
-
+enum ExpenseTypes { add,reduce }  
 class AppStrings {
   static const employees = 'Employees';
   static const allEmployees = 'All Employees';

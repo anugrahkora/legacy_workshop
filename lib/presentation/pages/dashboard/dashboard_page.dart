@@ -1,21 +1,21 @@
 // ignore_for_file: unused_field, prefer_final_fields
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
-import 'package:legacy_workshop/domain/entities/sales_data.dart';
-import 'package:legacy_workshop/domain/entities/transaction_entity.dart';
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_event.dart';
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
-import 'package:legacy_workshop/routes/app_routes.dart';
+import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
+import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
+import 'package:legacy_workshop/utils/utils.dart';
 
 class DashboadPage extends StatefulWidget {
   const DashboadPage({super.key});
@@ -29,6 +29,7 @@ class _DashboadPageState extends State<DashboadPage> {
   final TextEditingController _cashTransactionSearchController =
       TextEditingController();
   Item? _selectedItem;
+  final _addExpenseFormKey = GlobalKey<FormState>();
   bool _isLoading = false;
   List<Item> _itemList = [];
   List<Item> _itemFilteredList = [];
@@ -48,8 +49,8 @@ class _DashboadPageState extends State<DashboadPage> {
   List<Bill> _transactionsList = [];
   List<Bill> _transactionsFilteredList = [];
   Bill? _selectedTransaction;
-  double _cashTransactionAmount=0;
-  double _bankTransactionAmount=0;
+  double _cashTransactionAmount = 0;
+  double _bankTransactionAmount = 0;
 
   @override
   void initState() {
@@ -68,9 +69,7 @@ class _DashboadPageState extends State<DashboadPage> {
   double _getExpenses(List<Bill> bills) {
     double res = 0;
     for (var bill in bills) {
-      if (
-          bill.transactionCompleted &&
-          bill.transactionType == AppStrings.expenses &&
+      if (bill.transactionType == AppStrings.expenses &&
           bill.grandTotal != null) {
         final amount = double.tryParse(bill.grandTotal!) ?? 0;
 
@@ -79,13 +78,13 @@ class _DashboadPageState extends State<DashboadPage> {
     }
     return res;
   }
+
   double _getCashTransactions(List<Bill> bills) {
     double res = 0;
     for (var bill in bills) {
-      if (
-          bill.transactionCompleted &&
+      if (bill.transactionCompleted &&
           bill.transactionType == AppStrings.sales &&
-          bill.paymentMode=='Cash'&&
+          bill.paymentMode == 'Cash' &&
           bill.grandTotal != null) {
         final amount = double.tryParse(bill.grandTotal!) ?? 0;
 
@@ -94,14 +93,13 @@ class _DashboadPageState extends State<DashboadPage> {
     }
     return res;
   }
+
   double _getBankTransactions(List<Bill> bills) {
     double res = 0;
     for (var bill in bills) {
-      if (
-          bill.transactionCompleted &&
+      if (bill.transactionCompleted &&
           bill.transactionType == AppStrings.expenses &&
-          (bill.paymentMode == 'Card'||
-          bill.paymentMode == 'Online') &&
+          (bill.paymentMode == 'Card' || bill.paymentMode == 'Online') &&
           bill.grandTotal != null) {
         final amount = double.tryParse(bill.grandTotal!) ?? 0;
 
@@ -139,8 +137,7 @@ class _DashboadPageState extends State<DashboadPage> {
   double _getCashInHand(List<Bill> bills) {
     double res = 0;
     for (var bill in bills) {
-      if (bill.transactionCompleted  &&
-      
+      if (bill.transactionCompleted &&
           bill.grandTotal != null &&
           bill.transactionType == AppStrings.sales) {
         final amount = double.tryParse(bill.grandTotal!) ?? 0;
@@ -157,8 +154,10 @@ class _DashboadPageState extends State<DashboadPage> {
     }
     _transactionsFilteredList = _transactionsList
         .where((transaction) =>
-            DateHelper.convertDateToString(transaction.invoiceDate).startsWith(val) ||
-            DateHelper.convertDateToString(transaction.invoiceDate).contains(val))
+            DateHelper.convertDateToString(transaction.invoiceDate)
+                .startsWith(val) ||
+            DateHelper.convertDateToString(transaction.invoiceDate)
+                .contains(val))
         .toList();
     setState(() {});
   }
@@ -181,7 +180,9 @@ class _DashboadPageState extends State<DashboadPage> {
       _transactionsList = state.bills;
       _transactionsFilteredList = _transactionsList;
       _cashInHand = _getCashInHand(_transactionsList);
-      _expenses = _getExpenses(_transactionsFilteredList);
+      _expenses = _getExpenses(_transactionsList);
+      _bankTransactionAmount = _getBankTransactions(_transactionsList);
+      _cashTransactionAmount = _getCashTransactions(_transactionsList);
     }
   }
 
@@ -211,7 +212,13 @@ class _DashboadPageState extends State<DashboadPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildProfit(),
+                  Row(
+                    children: [
+                      _buildProfit(),
+                      _buildExpensesWidget(context),
+                      _buildPurchaseWidget(context),
+                    ],
+                  ),
                   const SizedBox(
                     height: 16,
                   ),
@@ -220,7 +227,6 @@ class _DashboadPageState extends State<DashboadPage> {
                     child: Row(
                       children: [
                         _buildCashInHand(),
-                        _buildExpensesWidget(context),
                       ],
                     ),
                   ),
@@ -672,14 +678,15 @@ class _DashboadPageState extends State<DashboadPage> {
 
   Widget _buildCashInHand() {
     return CardWidget(
-        child: SizedBox(
-      child: Column(
-        children: [
-          Row(
+        child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: MediaQuery.of(context).size.width * 0.355,
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
@@ -689,105 +696,130 @@ class _DashboadPageState extends State<DashboadPage> {
                       color: greyDark,
                     ),
                   ),
-                  const SizedBox(
-                    height: 8,
+                  Text(
+                    "$currency ${_cashInHand.toString()}",
+                    style: const TextStyle(
+                        fontSize: 27,
+                        color: primaryColor,
+                        fontWeight: FontWeight.bold),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(16.0),
-                        decoration: const BoxDecoration(
-                          color: greyLightest,
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(8),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('Total'),
-                            Text(
-                              '$currency $_cashInHand',
-                              style: const TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.green,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(
-                        width: 8,
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(16.0),
-                        decoration: const BoxDecoration(
-                          color: greyLightest,
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(8),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('No of items'),
-                            Text(
-                              _itemList.length.toString(),
-                              style: const TextStyle(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.bold,
-                                  color: greyDark),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(
-                        width: 8,
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(16.0),
-                        decoration: const BoxDecoration(
-                          color: greyLightest,
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(8),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('Items in Low Stock'),
-                            Text(
-                              _lowStockItemCount.toString(),
-                              style: const TextStyle(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.red),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                ],
+              ),
+              TextButton(
+                onPressed: () {},
+                child: const Text(
+                  'Adjust',
+                ),
+              )
+            ],
+          ),
+        ),
+        const SizedBox(
+          height: 8,
+        ),
+        Row(
+          children: [
+            Container(
+              width: MediaQuery.of(context).size.width * 0.175,
+              padding: const EdgeInsets.all(16.0),
+              decoration: const BoxDecoration(
+                color: greyLightest,
+                borderRadius: BorderRadius.all(
+                  Radius.circular(8),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('In Counter'),
+                  Text(
+                    "$currency$_cashTransactionAmount",
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(
+              width: 8,
+            ),
+            Container(
+              width: MediaQuery.of(context).size.width * 0.175,
+              padding: const EdgeInsets.all(16.0),
+              decoration: const BoxDecoration(
+                color: greyLightest,
+                borderRadius: BorderRadius.all(
+                  Radius.circular(8),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('In Bank'),
+                  Text(
+                    "$currency$_bankTransactionAmount",
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(
+              width: 8,
+            ),
+          ],
+        ),
+      ],
+    ));
+  }
+
+  Widget _buildPurchaseWidget(BuildContext context) {
+    return CardWidget(
+        color: Colors.indigoAccent.withOpacity(0.3),
+        child: SizedBox(
+          width: MediaQuery.of(context).size.width * 0.2,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Purchases',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: greyDark,
+                    ),
+                  ),
+                  Text(
+                    '$currency $_expenses',
+                    style: const TextStyle(
+                        color: Colors.indigoAccent,
+                        fontSize: 27,
+                        fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
               TextButton(
                   onPressed: () {},
                   child: const Text(
-                    'Adjust',
+                    'Add Purchase',
                     style: TextStyle(
-                      color: Colors.green,
+                      color: Colors.indigoAccent,
                     ),
                   ))
             ],
           ),
-        ],
-      ),
-    ));
+        ));
   }
-
- 
 
   Widget _buildExpensesWidget(BuildContext context) {
     return CardWidget(
@@ -795,6 +827,8 @@ class _DashboadPageState extends State<DashboadPage> {
         child: SizedBox(
           width: MediaQuery.of(context).size.width * 0.2,
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -816,6 +850,359 @@ class _DashboadPageState extends State<DashboadPage> {
                   ),
                 ],
               ),
+              TextButton(
+                  onPressed: () {
+                    showDialog(
+                      barrierDismissible: false,
+                      context: context,
+                      builder: (context) {
+                        String? selectedTransactionType;
+
+                        DateTime date = DateTime.now();
+                        TextEditingController amountController =
+                            TextEditingController();
+                        TextEditingController dateText = TextEditingController(
+                            text: DateHelper.convertDateToString(date));
+                        List<String> expenseList = [
+                          'Electricty',
+                          'Petrol',
+                          'Water',
+                          'Wifi',
+                          'Salary'
+                        ];
+                        bool isLoading = false;
+                        FocusNode dateFocusNode = FocusNode();
+                        FocusNode amountFocusNode = FocusNode();
+                        FocusNode paymentTypeFocusNode = FocusNode();
+                        bool isPaid = false;
+                        return AlertDialog(
+                          content: StatefulBuilder(
+                            builder:
+                                (BuildContext context, StateSetter setState) {
+                              return BlocListener<DashBoardBloc,
+                                  DashBoardState>(
+                                listener: (context, state) {
+                                  if (state is ExpenseCreationLoadingState) {
+                                    isLoading = state.isLoading;
+                                  }
+                                  if (state is ExpenseCreatedState) {
+                                    context.pop();
+                                    SnackBarHelper.showSuccess(
+                                        context, 'Expense Added');
+                                  }
+                                },
+                                child: Container(
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.2,
+                                  padding: const EdgeInsets.all(8),
+                                  child: Form(
+                                    key: _addExpenseFormKey,
+                                    child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Add Expense',
+                                            style: TextStyle(
+                                              color: Colors.purple,
+                                              fontSize: 21,
+                                            ),
+                                          ),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          LayoutBuilder(
+                                              builder: (context, constraints) {
+                                            return Autocomplete<String>(
+                                              fieldViewBuilder: (context,
+                                                  textEditingController,
+                                                  focusNode,
+                                                  onFieldSubmitted) {
+                                                return TextField(
+                                                  controller:
+                                                      textEditingController,
+                                                  focusNode: focusNode,
+                                                  onEditingComplete:
+                                                      onFieldSubmitted,
+                                                  decoration:
+                                                      const InputDecoration(
+                                                          contentPadding:
+                                                              EdgeInsets
+                                                                  .symmetric(
+                                                                      vertical:
+                                                                          0,
+                                                                      horizontal:
+                                                                          8),
+                                                          fillColor: bgColor,
+                                                          filled: true,
+                                                          border:
+                                                              OutlineInputBorder(
+                                                            borderSide:
+                                                                BorderSide.none,
+                                                          ),
+                                                          hintText:
+                                                              'Select Expense Type'),
+                                                );
+                                              },
+                                              optionsViewBuilder: (context,
+                                                  onSelected, options) {
+                                                return Align(
+                                                  alignment: Alignment.topLeft,
+                                                  child: Material(
+                                                    elevation: 20,
+                                                    shape:
+                                                        const RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.vertical(
+                                                              bottom: Radius
+                                                                  .circular(
+                                                                      4.0)),
+                                                    ),
+                                                    child: SizedBox(
+                                                      height:
+                                                          52.0 * options.length,
+                                                      width: constraints
+                                                          .biggest.width,
+                                                      child: ListView.builder(
+                                                        padding:
+                                                            EdgeInsets.zero,
+                                                        itemCount:
+                                                            options.length,
+                                                        shrinkWrap: false,
+                                                        itemBuilder:
+                                                            (BuildContext
+                                                                    context,
+                                                                int index) {
+                                                          final String option =
+                                                              options.elementAt(
+                                                                  index);
+                                                          return InkWell(
+                                                            onTap: () =>
+                                                                onSelected(
+                                                                    option),
+                                                            child: Padding(
+                                                              padding:
+                                                                  const EdgeInsets
+                                                                      .all(
+                                                                      16.0),
+                                                              child:
+                                                                  Text(option),
+                                                            ),
+                                                          );
+                                                        },
+                                                      ),
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                              optionsBuilder: (TextEditingValue
+                                                  expenseEditingTextValue) {
+                                                if (expenseEditingTextValue
+                                                        .text ==
+                                                    '') {
+                                                  return const Iterable<
+                                                      String>.empty();
+                                                }
+
+                                                return expenseList
+                                                    .where((String option) {
+                                                  return option
+                                                      .toLowerCase()
+                                                      .contains(
+                                                          expenseEditingTextValue
+                                                              .text
+                                                              .toLowerCase());
+                                                });
+                                              },
+                                              onSelected: (String value) {},
+                                            );
+                                          }),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          TextFormField(
+                                            focusNode: dateFocusNode,
+                                            controller: dateText,
+                                            onTap: () async {
+                                              FocusScope.of(context)
+                                                  .requestFocus(FocusNode());
+
+                                              date = await showDatePicker(
+                                                      context: context,
+                                                      initialDate:
+                                                          DateTime.now(),
+                                                      firstDate: DateTime(1900),
+                                                      lastDate:
+                                                          DateTime(2100)) ??
+                                                  DateTime.now();
+
+                                              dateText.text = DateHelper
+                                                  .convertDateToString(date);
+                                            },
+                                            onEditingComplete: () {
+                                              dateFocusNode.nextFocus();
+                                            },
+                                            decoration: const InputDecoration(
+                                                contentPadding:
+                                                    EdgeInsets.symmetric(
+                                                        vertical: 0,
+                                                        horizontal: 8),
+                                                fillColor: bgColor,
+                                                filled: true,
+                                                border: OutlineInputBorder(
+                                                  borderSide: BorderSide.none,
+                                                ),
+                                                hintText: 'Date'),
+                                          ),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          textFormField(
+                                              focusNode: amountFocusNode,
+                                              controller: amountController,
+                                              fillColor: bgColor,
+                                              isFilled: true,
+                                              maxLines: 1,
+                                              minLines: 1,
+                                              hintText: "Total Amount",
+                                              inputFormatters: [
+                                                FilteringTextInputFormatter
+                                                    .allow(RegExp(
+                                                        r'^\d+\.?\d{0,2}')),
+                                              ],
+                                              onChanged: (val) {},
+                                              onEditingComplete: () {
+                                                amountFocusNode.nextFocus();
+                                              },
+                                              validator: (val) {
+                                                if (val == null ||
+                                                    val.isEmpty) {
+                                                  return 'Mandatory';
+                                                }
+                                                return null;
+                                              }),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          AppDropdownInput<String?>(
+                                            focusNode: paymentTypeFocusNode,
+                                            hintText: "Payment mode",
+                                            options: AppLists.tranctionType,
+                                            value: selectedTransactionType,
+                                            onChanged: (String? value) {
+                                              setState(() {
+                                                selectedTransactionType = value;
+                                              });
+                                              paymentTypeFocusNode.nextFocus();
+                                            },
+                                            getLabel: (String? value) =>
+                                                value ?? "",
+                                          ),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          CheckboxListTile(
+                                              title: const Text('Paid'),
+                                              value: isPaid,
+                                              activeColor: Colors.purple,
+                                              onChanged: (val) {
+                                                isPaid = val!;
+                                                setState(
+                                                  () {},
+                                                );
+                                              }),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceEvenly,
+                                            children: [
+                                              TextButton(
+                                                onPressed: () {
+                                                  context.pop();
+                                                },
+                                                child: const Padding(
+                                                  padding: EdgeInsets.symmetric(
+                                                      horizontal: 16),
+                                                  child: Text(
+                                                    AppStrings.cancel,
+                                                    style: TextStyle(
+                                                        color: greyLight),
+                                                  ),
+                                                ),
+                                              ),
+                                              TextButton(
+                                                style: ButtonStyle(
+                                                  backgroundColor:
+                                                      MaterialStateProperty.all<
+                                                          Color>(Colors.purple),
+                                                  shape:
+                                                      MaterialStateProperty.all<
+                                                          RoundedRectangleBorder>(
+                                                    RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              18.0),
+                                                    ),
+                                                  ),
+                                                ),
+                                                onPressed: () {
+                                                  if (_addExpenseFormKey
+                                                      .currentState!
+                                                      .validate()) {
+                                                    final bill = Bill(
+                                                      invoiceDate: date,
+                                                      invoiceId: Utils
+                                                          .generateBillNumber(),
+                                                      billGeneratedBy: 'Admin',
+                                                      transactionCompleted:
+                                                          isPaid,
+                                                      paymentMode:
+                                                          selectedTransactionType,
+                                                      transactionType:
+                                                          AppStrings.expenses,
+                                                      grandTotal:
+                                                          amountController.text,
+                                                    );
+                                                    _dashBoardBloc.add(
+                                                        CreateExpenseEvent(
+                                                            bill: bill));
+                                                  }
+                                                },
+                                                child: Padding(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 16),
+                                                  child: isLoading
+                                                      ? const CircularProgressIndicator()
+                                                      : const Text(
+                                                          AppStrings.save,
+                                                          style: TextStyle(
+                                                              color:
+                                                                  Colors.white),
+                                                        ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ]),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    );
+                  },
+                  child: const Text(
+                    'Add Expense',
+                    style: TextStyle(
+                      color: Colors.purple,
+                    ),
+                  ))
             ],
           ),
         ));

@@ -891,29 +891,6 @@ class _BillsPageState extends State<BillsPage> {
                                   color: primaryColor,
                                 ),
                               ),
-                              // actions: [
-                              //   _printerCheckLoading
-                              //       ? const CircularProgressIndicator()
-                              //       : _connectedPrinter != null
-                              //           ? Row(
-                              //               children: [
-                              //                 Text(_connectedPrinter!,
-                              //                     style: const TextStyle(
-                              //                         color: Colors.green)),
-                              //                 const Icon(Icons.done)
-                              //               ],
-                              //             )
-                              //           : const Row(
-                              //               children: [
-                              //                 Text(
-                              //                   'Printer Not available',
-                              //                   style: TextStyle(
-                              //                       color: Colors.red),
-                              //                 ),
-                              //                 Icon(Icons.close)
-                              //               ],
-                              //             )
-                              // ],
                               bottom: TabBar(
                                 tabs: _tabs,
                                 onTap: (index) {
@@ -1547,6 +1524,8 @@ class _BillsPageState extends State<BillsPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: SearchField<Item>(
+                    suggestionAction: SuggestionAction.next,
+                    enabled: true,
                     focusNode: _addItemFocusNode,
                     controller: _itemDetailsController,
                     autovalidateMode: AutovalidateMode.always,

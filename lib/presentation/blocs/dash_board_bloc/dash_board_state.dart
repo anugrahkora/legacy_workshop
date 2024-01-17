@@ -28,3 +28,13 @@ class DashBoardErrorState extends DashBoardState{
 
   DashBoardErrorState(this.message);
 }
+
+class ExpenseCreatedState extends DashBoardState{
+
+}
+
+class ExpenseCreationLoadingState extends DashBoardState {
+  final bool isLoading;
+
+  ExpenseCreationLoadingState(this.isLoading);
+}

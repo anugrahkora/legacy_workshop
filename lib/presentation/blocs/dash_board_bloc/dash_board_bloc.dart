@@ -24,6 +24,7 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
   }) {
     on<FetchPartsListEvent>(_fetchPartsList);
     on<FetchTransactionsListEvent>(_fetchTransactions);
+    on<CreateExpenseEvent>(_createExpense);
   }
   FutureOr<void> _fetchPartsList(FetchPartsListEvent event, Emitter<DashBoardState> emit,) async{
      emit(DashBoardLoadingState(true));
@@ -57,5 +58,31 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
           DashBoardErrorState("Failed To Fetch Transactions", ));
     }
     emit(DashBoardLoadingState(false));
+  }
+
+  FutureOr<void> _createExpense(CreateExpenseEvent event, Emitter<DashBoardState> emit)async {
+
+    emit(ExpenseCreationLoadingState(true));
+    
+    try {
+        final repository = DisksRepository();
+      List<Disk> disks = [];
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+              await billsRepository
+            .saveBill(event.bill, path)
+            .then((success) async {
+          if (success) {
+          emit(ExpenseCreatedState());
+        } else {
+          emit(DashBoardErrorState("Failed To Add Expense"));
+        }
+        });
+      
+    } catch (e) {
+      emit(DashBoardErrorState("Failed To Add Expense"));
+      
+    }
+    emit(ExpenseCreationLoadingState(false));
   }
 }

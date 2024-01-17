@@ -11,6 +11,8 @@ TextFormField textFormField(
     String? hintText,
     Function()? onTap,
     Color? borderColor,
+    Color? fillColor,
+    bool? isFilled,
     int? minLines,
     int? maxLines,
     Widget? suffixIcon,
@@ -26,15 +28,17 @@ TextFormField textFormField(
     minLines: minLines,
     maxLines: maxLines,
     onTap: onTap,
+    
     onEditingComplete: onEditingComplete,
     decoration: InputDecoration(
       hintText: hintText,
       suffixIcon: suffixIcon,
-      border: OutlineInputBorder(
-        borderSide: BorderSide(
-          color: borderColor ?? greyLight,
-        ),
-      ),
+      fillColor: fillColor,
+      filled: isFilled,
+     border: OutlineInputBorder(
+          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(5.0)),
+      // enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
     ),
     inputFormatters: inputFormatters,
     validator: validator,
