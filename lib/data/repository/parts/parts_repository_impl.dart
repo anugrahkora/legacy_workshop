@@ -25,9 +25,9 @@ class PartsRepositoryImpl implements PartsRepository {
   }
 
   @override
-  Future<bool> decrementItemQuantityFromStock(String path, String itemId) {
+  Future<bool> decrementItemQuantityFromStock(String path, String itemId, int quantity) {
     try {
-      return partsApiImpl.decrementItemQuantityFromStock(path, itemId);
+      return partsApiImpl.decrementItemQuantityFromStock(path, itemId,quantity);
     } catch (e) {
       rethrow;
     }

@@ -7,12 +7,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/employee_entity.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_event.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
+import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
+import 'package:legacy_workshop/utils/snackbars.dart';
 import 'package:legacy_workshop/utils/utils.dart';
 
 class TransactionsPage extends StatefulWidget {
@@ -37,6 +40,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
   List<Employee> _employeeList = [];
   DateTime? _selectedFromDate;
   DateTime? _selectedToDate;
+  DateTime _fromDate = DateTime.now();
+  DateTime _toDate = DateTime.now().add(const Duration(days: 1));
+  bool _isCurrentYearSelected = false;
+  bool _isCurrentMonthSelected = false;
+  bool _isDateRangeSelected = false;
+  bool _isLifeTimeSelected = true;
+  bool _isTodaySelected = false;
+  String _filterTransactionType = AppStrings.all;
+  bool _isFromDateHovering = false;
+  bool _isToDateHovering = false;
   @override
   void initState() {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
@@ -63,6 +76,123 @@ class _TransactionsPageState extends State<TransactionsPage> {
             bill.billGeneratedBy.startsWith(val) ||
             bill.billGeneratedBy.contains(val))
         .toList();
+    setState(() {});
+  }
+
+  String _getTotalAmount(List<Bill> transactions) {
+    double res = 0;
+
+    for (var transaction in transactions) {
+      res = res + (double.tryParse(transaction.grandTotal ?? '0') ?? 0);
+    }
+    return res.toStringAsFixed(2);
+  }
+
+  Widget _getIcon(String? transactionType) {
+    if (transactionType == AppStrings.sales) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: CircleAvatar(
+          backgroundColor: Colors.greenAccent.withOpacity(0.2),
+          child: const Icon(
+            Icons.arrow_upward_rounded,
+            color: Colors.green,
+          ),
+        ),
+      );
+    } else if (transactionType == AppStrings.expenses) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: CircleAvatar(
+          backgroundColor: Colors.redAccent.withOpacity(0.2),
+          child: const Icon(
+            Icons.arrow_downward_rounded,
+            color: Colors.red,
+          ),
+        ),
+      );
+    } else {
+      return const SizedBox();
+    }
+  }
+
+  void _filterTransactions() {
+    _billsFilteredList = _billsList;
+    if (_filterTransactionType == AppStrings.all) {
+      _billsFilteredList = _billsList;
+      if (_isTodaySelected) {
+        _billsFilteredList = _billsFilteredList.where((bill) {
+          final today = DateTime.now();
+          return bill.invoiceDate.day == today.day &&
+              bill.invoiceDate.month == today.month &&
+              bill.invoiceDate.year == today.year;
+        }).toList();
+      } else if (_isCurrentYearSelected) {
+        final currentDate = DateTime.now();
+        _billsFilteredList = _billsFilteredList.where((bill) {
+          return (bill.invoiceDate.year == currentDate.year);
+        }).toList();
+      } else if (_isCurrentMonthSelected) {
+        final currentDate = DateTime.now();
+        _billsFilteredList = _billsFilteredList.where((bill) {
+          return (bill.invoiceDate.month == currentDate.month);
+        }).toList();
+      } else if (_isDateRangeSelected) {
+        _billsFilteredList = _billsFilteredList.where((bill) {
+          return ((bill.invoiceDate.isAfter(_fromDate) ||
+                  bill.invoiceDate.isAtSameMomentAs(_fromDate)) &&
+              (bill.invoiceDate.isBefore(_toDate) ||
+                  bill.invoiceDate.isAtSameMomentAs(_toDate)));
+        }).toList();
+      } else if (_isLifeTimeSelected) {
+        _billsFilteredList = _billsFilteredList;
+      }
+    } else {
+      _billsFilteredList = _billsList
+          .where((bill) => bill.transactionType == _filterTransactionType)
+          .toList();
+
+      if (_isTodaySelected) {
+        _billsFilteredList = _billsFilteredList.where((bill) {
+          final today = DateTime.now();
+          return bill.invoiceDate.day == today.day &&
+              bill.invoiceDate.month == today.month &&
+              bill.invoiceDate.year == today.year;
+        }).toList();
+      } else if (_isCurrentYearSelected) {
+        final currentDate = DateTime.now();
+        _billsFilteredList = _billsFilteredList.where((bill) {
+          return (bill.invoiceDate.year == currentDate.year);
+        }).toList();
+      } else if (_isCurrentMonthSelected) {
+        final currentDate = DateTime.now();
+        _billsFilteredList = _billsFilteredList.where((bill) {
+          return (bill.invoiceDate.month == currentDate.month);
+        }).toList();
+      } else if (_isDateRangeSelected) {
+        _billsFilteredList = _billsFilteredList.where((bill) {
+          return ((bill.invoiceDate.isAfter(_fromDate) ||
+                  bill.invoiceDate.isAtSameMomentAs(_fromDate)) &&
+              (bill.invoiceDate.isBefore(_toDate) ||
+                  bill.invoiceDate.isAtSameMomentAs(_toDate)));
+        }).toList();
+      } else if (_isLifeTimeSelected) {
+        _billsFilteredList = _billsList
+            .where((bill) => bill.transactionType == _filterTransactionType)
+            .toList();
+      }
+    }
+    setState(() {});
+  }
+
+  void _removeFilters() {
+    if (_filterTransactionType == AppStrings.all) {
+      _billsFilteredList = _billsList;
+    } else {
+      _billsFilteredList = _billsList
+          .where((bill) => bill.transactionType == _filterTransactionType)
+          .toList();
+    }
     setState(() {});
   }
 
@@ -102,17 +232,27 @@ class _TransactionsPageState extends State<TransactionsPage> {
         builder: (context, state) {
           return SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: _isLoading
-                  ? const CircularProgressIndicator()
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildAllTransactions(context),
-                        _buildTransactionDetails(context),
-                      ],
-                    ),
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                children: [
+                  _searchBar(),
+                  const SizedBox(
+                    height: 16,
+                  ),
+                  _isLoading
+                      ? const CircularProgressIndicator()
+                      : Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildAllTransactions(context),
+                              _buildTransactionDetails(context),
+                            ],
+                          ),
+                        ),
+                ],
+              ),
             ),
           );
         },
@@ -120,71 +260,130 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
+  List<DataRow> _buildItemRows(List<Item> items) {
+    return List.generate(
+        items.length,
+        (index) => DataRow(cells: [
+              DataCell(Text((index + 1).toString())),
+              DataCell(Text(items[index].itemId)),
+              DataCell(Text(items[index].itemName)),
+              DataCell(Text(Utils.parseStringFromInt(items[index].qty))),
+              DataCell(Text(Utils.parseString(items[index].mrp))),
+              DataCell(
+                  Text(Utils.parseString(items[index].discountPercentage))),
+              DataCell(Text(Utils.getItemTotalWithDiscountPercentage(
+                  Utils.parseStringFromInt(items[index].qty),
+                  Utils.parseString(items[index].mrp),
+                  Utils.parseString(items[index].discountPercentage)))),
+            ]));
+  }
+
   Widget _buildTransactionDetails(BuildContext context) {
     return Expanded(
       flex: 3,
-      child: CardWidget(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(4.0),
-              child: Text(
-                "Bill Details",
-                style: TextStyle(fontWeight: FontWeight.bold),
+      child: _selectedBill?.transactionType == AppStrings.sales
+          ? CardWidget(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.all(4.0),
+                      child: Text(
+                        "Invoice Details",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    _billDetailsHeadingSection(),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DataTable(columns: const [
+                            DataColumn(
+                              label: Text(''),
+                            ),
+                            DataColumn(
+                              label: Text('Part Code'),
+                            ),
+                            DataColumn(
+                              label: Text('Part Name'),
+                            ),
+                            DataColumn(
+                              label: Text('Quantity'),
+                            ),
+                            DataColumn(
+                              label: Text('MRP'),
+                            ),
+                            DataColumn(
+                              label: Text('Discount %'),
+                            ),
+                            DataColumn(
+                              label: Text('Item Total'),
+                            ),
+                          ], rows: _buildItemRows(_selectedBill?.items ?? [])),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(
+                      height: 56,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Container(
-              color: greyLightest,
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildHeadingText(
-                        label: 'Invoice No',
-                        value: Utils.parseString(_selectedBill?.invoiceId),
-                      ),
-                      _buildHeadingText(
-                        label: 'Invoice Date',
-                        value: DateHelper.convertDateToString(
-                            _selectedBill?.invoiceDate),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildHeadingText(
-                        label: 'Customer Name',
-                        value: Utils.parseString(_selectedBill?.customerName),
-                      ),
-                      _buildHeadingText(
-                        label: 'Billed By',
-                        value:
-                            Utils.parseString(_selectedBill?.billGeneratedBy),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildHeadingText(
-                        label: 'Customer Mobile',
-                        value: Utils.parseString(_selectedBill?.customerMobile),
-                      ),
-                    ],
-                  ),
-                  _buildHeadingText(
-                    label: 'Vehicle Number',
-                    value: Utils.parseString(_selectedBill?.vehicleNumber),
-                  ),
-                ],
+            )
+          : const SizedBox(),
+    );
+  }
+
+  Container _billDetailsHeadingSection() {
+    return Container(
+      color: greyLightest,
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeadingText(
+                label: 'Invoice No',
+                value: Utils.parseString(_selectedBill?.invoiceId),
               ),
-            ),
-          ],
-        ),
+              _buildHeadingText(
+                label: 'Customer Name',
+                value: Utils.parseString(_selectedBill?.customerName),
+              ),
+              _buildHeadingText(
+                label: 'Customer Mobile',
+                value: Utils.parseString(_selectedBill?.customerMobile),
+              ),
+              _buildHeadingText(
+                label: 'Vehicle Number',
+                value: Utils.parseString(_selectedBill?.vehicleNumber),
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              _buildHeadingText(
+                label: 'Invoice Date',
+                value:
+                    DateHelper.convertDateToString(_selectedBill?.invoiceDate),
+              ),
+              _buildHeadingText(
+                label: 'Billed By',
+                value: Utils.parseString(_selectedBill?.billGeneratedBy),
+              ),
+              _buildHeadingText(
+                label: 'Odometer',
+                value: Utils.parseString(_selectedBill?.odometerReading),
+              ),
+            ],
+          )
+        ],
       ),
     );
   }
@@ -234,92 +433,608 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
+  Widget _today() {
+    return GestureDetector(
+      onTap: () {
+        _isTodaySelected = !_isTodaySelected;
+
+        if (_isTodaySelected) {
+          _isCurrentYearSelected = false;
+          _isCurrentMonthSelected = false;
+          _isDateRangeSelected = false;
+          _isLifeTimeSelected = false;
+          _filterTransactions();
+        } else {
+          _removeFilters();
+        }
+        setState(() {});
+      },
+      child: Container(
+        // width: MediaQuery.of(context).size.width * 0.2,
+        padding: const EdgeInsets.all(8.0),
+        decoration: const BoxDecoration(
+          color: greyLightest,
+          borderRadius: BorderRadius.all(
+            Radius.circular(32),
+          ),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 8,
+            ),
+            const Text(
+              'Today',
+              style: TextStyle(color: greyDark),
+            ),
+            const SizedBox(
+              width: 8,
+            ),
+            if (_isTodaySelected)
+              CircleAvatar(
+                radius: 12,
+                backgroundColor: Colors.green.withOpacity(0.2),
+                child: const Icon(
+                  Icons.done,
+                  color: Colors.green,
+                  size: 12,
+                ),
+              )
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _lifeTime() {
+    return GestureDetector(
+      onTap: () {
+        _isLifeTimeSelected = !_isLifeTimeSelected;
+
+        if (_isLifeTimeSelected) {
+          _isCurrentYearSelected = false;
+          _isCurrentMonthSelected = false;
+          _isDateRangeSelected = false;
+          _isTodaySelected = false;
+          _filterTransactions();
+        } else {
+          _removeFilters();
+        }
+        setState(() {});
+      },
+      child: Container(
+        // width: MediaQuery.of(context).size.width * 0.2,
+        padding: const EdgeInsets.all(8.0),
+        decoration: const BoxDecoration(
+          color: greyLightest,
+          borderRadius: BorderRadius.all(
+            Radius.circular(32),
+          ),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 8,
+            ),
+            const Text(
+              'Life Time',
+              style: TextStyle(color: greyDark),
+            ),
+            const SizedBox(
+              width: 8,
+            ),
+            if (_isLifeTimeSelected)
+              CircleAvatar(
+                radius: 12,
+                backgroundColor: Colors.green.withOpacity(0.2),
+                child: const Icon(
+                  Icons.done,
+                  color: Colors.green,
+                  size: 12,
+                ),
+              )
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _currentMonthWidget() {
+    return GestureDetector(
+      onTap: () {
+        _isCurrentMonthSelected = !_isCurrentMonthSelected;
+
+        if (_isCurrentMonthSelected) {
+          _isCurrentYearSelected = false;
+          _isDateRangeSelected = false;
+          _isLifeTimeSelected = false;
+          _isTodaySelected = false;
+          _filterTransactions();
+        } else {
+          _removeFilters();
+        }
+        setState(() {});
+      },
+      child: Container(
+        // width: MediaQuery.of(context).size.width * 0.2,
+        padding: const EdgeInsets.all(8.0),
+        decoration: const BoxDecoration(
+          color: greyLightest,
+          borderRadius: BorderRadius.all(
+            Radius.circular(32),
+          ),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 8,
+            ),
+            const Text(
+              'Current Month',
+              style: TextStyle(color: greyDark),
+            ),
+            const SizedBox(
+              width: 8,
+            ),
+            if (_isCurrentMonthSelected)
+              CircleAvatar(
+                radius: 12,
+                backgroundColor: Colors.green.withOpacity(0.2),
+                child: const Icon(
+                  Icons.done,
+                  color: Colors.green,
+                  size: 12,
+                ),
+              )
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _currentYearWidget() {
+    return GestureDetector(
+      onTap: () {
+        _isCurrentYearSelected = !_isCurrentYearSelected;
+
+        if (_isCurrentYearSelected) {
+          _isCurrentMonthSelected = false;
+          _isDateRangeSelected = false;
+          _isLifeTimeSelected = false;
+          _isTodaySelected = false;
+          _filterTransactions();
+        } else {
+          _removeFilters();
+        }
+        setState(() {});
+      },
+      child: Container(
+        // width: MediaQuery.of(context).size.width * 0.2,
+        padding: const EdgeInsets.all(8.0),
+        decoration: const BoxDecoration(
+          color: greyLightest,
+          borderRadius: BorderRadius.all(
+            Radius.circular(32),
+          ),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 8,
+            ),
+            const Text(
+              'Current Year',
+              style: TextStyle(color: greyDark),
+            ),
+            const SizedBox(
+              width: 8,
+            ),
+            if (_isCurrentYearSelected)
+              CircleAvatar(
+                radius: 12,
+                backgroundColor: Colors.green.withOpacity(0.2),
+                child: const Icon(
+                  Icons.done,
+                  color: Colors.green,
+                  size: 12,
+                ),
+              )
+          ],
+        ),
+      ),
+    );
+  }
+
+  Container _filterWidget() {
+    return Container(
+      // width: MediaQuery.of(context).size.width * 0.2,
+      padding: const EdgeInsets.all(8.0),
+
+      child: const Row(
+        children: [
+          Icon(
+            Icons.filter_alt_rounded,
+            color: greyDark,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Container _searchBar() {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      margin: const EdgeInsets.symmetric(horizontal: 8.0),
+      decoration: BoxDecoration(
+        color: secondaryColor,
+        boxShadow: [
+          BoxShadow(
+            color: shadowColor.withOpacity(0.6),
+            offset: const Offset(16, 8),
+            blurRadius: 28,
+            spreadRadius: 10,
+          ),
+        ],
+        borderRadius: const BorderRadius.all(
+          Radius.circular(15),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Expanded(
+            child: TextFormField(
+              controller: _billsSearchController,
+              onChanged: _searchBills,
+              decoration: InputDecoration(
+                  hintText: 'Search Transactions',
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderSide: BorderSide.none,
+                    borderRadius: BorderRadius.circular(24.0),
+                  ),
+                  fillColor: greyLightest,
+                  filled: true,
+                  suffixIcon: const Icon(
+                    Icons.search,
+                    color: greyLight,
+                  )),
+            ),
+          ),
+          _filterWidget(),
+          const SizedBox(
+            width: 8,
+          ),
+          const Text(
+            'Transaction Type',
+            style: TextStyle(color: greyDark),
+          ),
+          const SizedBox(
+            width: 8,
+          ),
+          SizedBox(
+            width: MediaQuery.of(context).size.width * 0.1,
+            child: AppDropdownInput<String>(
+              getLabel: (value) => value,
+              options: AppLists.transactionTypes,
+              value: _filterTransactionType,
+              onChanged: (val) {
+                _filterTransactionType = val!;
+                _filterTransactions();
+                setState(() {});
+              },
+            ),
+          ),
+          const SizedBox(
+            width: 8,
+          ),
+          _today(),
+          const SizedBox(
+            width: 8,
+          ),
+          _currentYearWidget(),
+          const SizedBox(
+            width: 8,
+          ),
+          _currentMonthWidget(),
+          const SizedBox(
+            width: 8,
+          ),
+          Container(
+            // width: MediaQuery.of(context).size.width * 0.2,
+            padding: const EdgeInsets.all(8.0),
+            decoration: const BoxDecoration(
+              color: greyLightest,
+              borderRadius: BorderRadius.all(
+                Radius.circular(32),
+              ),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 8,
+                ),
+                const Text(
+                  'From',
+                  style: TextStyle(color: greyDark),
+                ),
+                const SizedBox(
+                  width: 8,
+                ),
+                InkWell(
+                  onHover: (hover) {
+                    _isFromDateHovering = hover;
+                    setState(() {});
+                  },
+                  onTap: () async {
+                    DateTime bufferDate = _fromDate;
+                    FocusScope.of(context).requestFocus(FocusNode());
+
+                    _fromDate = await showDatePicker(
+                            context: context,
+                            initialDate: _fromDate,
+                            firstDate: DateTime(1900),
+                            lastDate: DateTime(2100)) ??
+                        DateTime.now();
+
+                    if (_fromDate.isAfter(_toDate)) {
+                      _fromDate = bufferDate;
+                      // ignore: use_build_context_synchronously
+                      SnackBarHelper.showWarning(
+                          context, 'From Date cannot be after To date');
+                    }
+                    if (_isDateRangeSelected) {
+                      _filterTransactions();
+                    }
+                  },
+                  child: Text(
+                    "${_fromDate.day}/${_fromDate.month}/${_fromDate.year}",
+                    style: TextStyle(
+                        color: _isFromDateHovering ? null : greyDark,
+                        fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(
+                  width: 8,
+                ),
+                const SizedBox(
+                  width: 8,
+                ),
+                const Text(
+                  'To',
+                  style: TextStyle(color: greyDark),
+                ),
+                const SizedBox(
+                  width: 8,
+                ),
+                InkWell(
+                  onHover: (hover) {
+                    _isToDateHovering = hover;
+                    setState(() {});
+                  },
+                  onTap: () async {
+                    FocusScope.of(context).requestFocus(FocusNode());
+                    DateTime bufferDate = _toDate;
+                    _toDate = await showDatePicker(
+                            context: context,
+                            initialDate: _toDate,
+                            firstDate: DateTime(1900),
+                            lastDate: DateTime(2100)) ??
+                        DateTime.now();
+
+                    if (_toDate.isBefore(_fromDate)) {
+                      _toDate = bufferDate;
+                      // ignore: use_build_context_synchronously
+                      SnackBarHelper.showWarning(
+                          context, 'To Date cannot be Before From Date date');
+                    }
+                    if (_isDateRangeSelected) {
+                      _filterTransactions();
+                    }
+                  },
+                  child: Text(
+                    "${_toDate.day}/${_toDate.month}/${_toDate.year}",
+                    style: const TextStyle(
+                        color: greyDark, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(
+                  width: 8,
+                ),
+                InkWell(
+                  onTap: () {
+                    _isDateRangeSelected = !_isDateRangeSelected;
+
+                    if (_isDateRangeSelected) {
+                      _isCurrentYearSelected = false;
+                      _isCurrentMonthSelected = false;
+                      _isLifeTimeSelected = false;
+                      _isTodaySelected = false;
+                      _filterTransactions();
+                    } else {
+                      _removeFilters();
+                    }
+                    setState(() {});
+                  },
+                  child: CircleAvatar(
+                    radius: 12,
+                    backgroundColor: _isDateRangeSelected
+                        ? Colors.green.withOpacity(0.2)
+                        : greyLight,
+                    child: _isDateRangeSelected
+                        ? const Icon(
+                            Icons.done,
+                            color: Colors.green,
+                            size: 12,
+                          )
+                        : const SizedBox(),
+                  ),
+                )
+              ],
+            ),
+          ),
+          const SizedBox(
+            width: 8,
+          ),
+          _lifeTime(),
+        ],
+      ),
+    );
+  }
+
+  String _getLabel(String? transactionType, String? customerName) {
+    String label = '';
+    if (transactionType == AppStrings.sales) {
+      label = '${AppStrings.sales} - ${Utils.parseString(customerName)}';
+    } else if (transactionType == AppStrings.expenses) {
+      label = AppStrings.expenses;
+    }
+
+    return label;
+  }
+
+  Color? _getColor(String? transactionType) {
+    if (transactionType == AppStrings.sales) {
+      return Colors.green;
+    } else if (transactionType == AppStrings.expenses) {
+      return Colors.red;
+    } else {
+      return null;
+    }
+  }
+
   Widget _buildAllTransactions(BuildContext context) {
     return Expanded(
       flex: 1,
       child: CardWidget(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(4.0),
-              child: Text(
-                AppStrings.transactions,
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(4.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: textFormField(
-                        controller: _billsSearchController,
-                        onChanged: _searchBills,
-                        hintText: AppStrings.search,
-                        suffixIcon: const Icon(Icons.search)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(4.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        AppStrings.transactions,
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          color: greyLightest,
+                        ),
+                        child: Text(
+                          _billsFilteredList.length.toString(),
+                          style: const TextStyle(color: greyDark),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(
-                    width: 8.0,
+                ),
+                const SizedBox(
+                  height: 16.0,
+                ),
+                if (_billsFilteredList.isEmpty)
+                  const Text(
+                    'No Transactions history',
+                    style: TextStyle(color: greyDark),
                   ),
-                  TextButton(
-                      onPressed: () {
-                        showSortByPopup(context);
-                      },
-                      child: const Text(AppStrings.sort))
-                ],
-              ),
-            ),
-            const SizedBox(
-              height: 16.0,
-            ),
-            Expanded(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: _billsFilteredList.length,
-                itemBuilder: (BuildContext context, int index) {
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedBill = _billsFilteredList[index];
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                          color: _selectedBill == _billsFilteredList[index]
-                              ? primaryColor
-                              : null,
-                          borderRadius: BorderRadius.circular(5)),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              Utils.parseString(
+                Expanded(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: _billsFilteredList.length,
+                    itemBuilder: (BuildContext context, int index) {
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedBill = _billsFilteredList[index];
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                              color: _selectedBill == _billsFilteredList[index]
+                                  ? primaryColor.withOpacity(0.1)
+                                  : null,
+                              borderRadius: BorderRadius.circular(5)),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _getIcon(
                                   _billsFilteredList[index].transactionType),
-                              style: TextStyle(
-                                color:
-                                    _selectedBill == _billsFilteredList[index]
-                                        ? Colors.white
-                                        : null,
+                              Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SizedBox(
+                                      width: MediaQuery.of(context).size.width *
+                                          0.08,
+                                      child: Text(
+                                        _getLabel(
+                                            _billsFilteredList[index]
+                                                .transactionType,
+                                            _billsFilteredList[index]
+                                                .customerName),
+                                      ),
+                                    ),
+                                    Text(
+                                      DateHelper.convertDateToString(
+                                          _billsFilteredList[index]
+                                              .invoiceDate),
+                                      style: const TextStyle(
+                                          fontSize: 11, color: greyDark),
+                                    ),
+                                  ]),
+                              const Spacer(),
+                              SizedBox(
+                                width: MediaQuery.of(context).size.width * 0.06,
+                                child: Text(
+                                  "$currency ${Utils.parseString(_billsFilteredList[index].grandTotal)}",
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(
+                                      fontSize: 15,
+                                      color: _getColor(_billsFilteredList[index]
+                                          .transactionType)),
+                                ),
                               ),
-                            ),
-                            Text(
-                              DateHelper.convertDateToString(
-                                  _billsFilteredList[index].invoiceDate),
-                              style: TextStyle(
-                                color:
-                                    _selectedBill == _billsFilteredList[index]
-                                        ? Colors.white
-                                        : null,
-                              ),
-                            ),
-                          ]),
-                    ),
-                  );
-                },
-              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(
+                  height: 56,
+                ),
+              ],
             ),
+            Align(
+                alignment: Alignment.bottomRight,
+                child: CardWidget(
+                    color: primaryColor.withOpacity(0.14),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        const Text(
+                          'Total',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, color: primaryColor),
+                        ),
+                        const SizedBox(
+                          width: 8,
+                        ),
+                        Text(
+                          "$currency${_getTotalAmount(_billsFilteredList)}",
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, color: primaryColor),
+                        ),
+                      ],
+                    )))
           ],
         ),
       ),
@@ -370,7 +1085,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           Expanded(
                             child: DropdownMenu(
                               hintText: 'Mode',
-                              dropdownMenuEntries: AppLists.tranctionType
+                              dropdownMenuEntries: AppLists.paymentMode
                                   .map((e) =>
                                       DropdownMenuEntry(value: e, label: e))
                                   .toList(),

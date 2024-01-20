@@ -86,7 +86,7 @@ class PartsApiImpl extends PartsApi {
 
   @override
   Future<bool> decrementItemQuantityFromStock(
-      String path, String itemId) async {
+      String path, String itemId, int quantity) async {
     List<Disk> disks = [];
     bool res = false;
     String fullPath = '';
@@ -109,7 +109,7 @@ class PartsApiImpl extends PartsApi {
             if (itemToModify != null) {
               if (itemToModify.stock != null && itemToModify.stock! > 0) {
                 int stock = itemToModify.stock!;
-                stock = stock - 1;
+                stock = stock - quantity;
                 itemToModify = itemToModify.copyWith(
                   stock: stock,
                 );

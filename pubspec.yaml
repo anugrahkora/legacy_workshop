@@ -33,6 +33,9 @@ dependencies:
   uuid: ^4.2.1
   window_manager: ^0.3.7
   fl_chart: ^0.63.0
+  drop_down_search_field: ^1.0.3
+  custom_searchable_dropdown: ^2.1.1
+  drop_down_list: ^0.0.6
 
 dev_dependencies:
   flutter_test:

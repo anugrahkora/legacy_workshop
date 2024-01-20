@@ -25,7 +25,9 @@ const billGeneratorKey = 'billGenerator';
 const defaultGst = '1';
 const lowStockItemLimit = 5;
 const moderateStockItemLimit = 15;
-enum ExpenseTypes { add,reduce }  
+
+enum ExpenseTypes { add, reduce }
+
 class AppStrings {
   static const employees = 'Employees';
   static const allEmployees = 'All Employees';
@@ -51,6 +53,7 @@ class AppStrings {
   static const print = 'Print';
   static const sales = 'Sales';
   static const expenses = 'Expenses';
+  static const all = 'All';
 }
 
 // Dont change indexes
@@ -68,7 +71,8 @@ class AppMessages {
 }
 
 class AppLists {
-  static const List<String> tranctionType = ['Cash', 'Card', 'Online'];
+  static const List<String> paymentMode = ['Cash', 'Card', 'Online'];
+  static const List<String> transactionTypes = ['Sales', 'Expenses', 'All'];
   static const List<String> months = [
     'January',
     'February',

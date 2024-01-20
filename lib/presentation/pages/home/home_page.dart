@@ -74,6 +74,7 @@ class _HomePageState extends State<HomePage> {
                   : Row(
                       children: [
                         SideNavigationBar(
+                          initiallyExpanded: false,
                           header: const SideNavigationBarHeader(
                               image: SizedBox(),
                               title: Text(

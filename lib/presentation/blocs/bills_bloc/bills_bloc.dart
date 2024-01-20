@@ -191,6 +191,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         cash: event.bill.cash,
         tenderCash: event.bill.tenderCash,
         balance: event.bill.balance,
+        paymentMode: event.bill.paymentMode,
         gstList: event.bill.gstList,
         transactionCompleted: event.bill.transactionCompleted,
       );
@@ -252,11 +253,14 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             .then((success) async {
           if (success) {
             for (Item item in _bills[_selectedBillIndex].items!) {
-              bool decremented = await partsRepository
-                  .decrementItemQuantityFromStock(path, item.itemId);
-              if (!decremented) {
-                res = false;
-                break;
+              if (item.qty != null) {
+                bool decremented =
+                    await partsRepository.decrementItemQuantityFromStock(
+                        path, item.itemId, item.qty!);
+                if (!decremented) {
+                  res = false;
+                  break;
+                }
               }
             }
 

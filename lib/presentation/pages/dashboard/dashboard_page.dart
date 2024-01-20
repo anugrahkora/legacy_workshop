@@ -1,6 +1,7 @@
 // ignore_for_file: unused_field, prefer_final_fields
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
@@ -98,7 +99,6 @@ class _DashboadPageState extends State<DashboadPage> {
     double res = 0;
     for (var bill in bills) {
       if (bill.transactionCompleted &&
-          bill.transactionType == AppStrings.expenses &&
           (bill.paymentMode == 'Card' || bill.paymentMode == 'Online') &&
           bill.grandTotal != null) {
         final amount = double.tryParse(bill.grandTotal!) ?? 0;
@@ -889,6 +889,8 @@ class _DashboadPageState extends State<DashboadPage> {
                                     context.pop();
                                     SnackBarHelper.showSuccess(
                                         context, 'Expense Added');
+                                    _dashBoardBloc
+                                        .add(FetchTransactionsListEvent());
                                   }
                                 },
                                 child: Container(
@@ -914,7 +916,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                           ),
                                           LayoutBuilder(
                                               builder: (context, constraints) {
-                                            return Autocomplete<String>(
+                                            return RawAutocomplete<String>(
                                               fieldViewBuilder: (context,
                                                   textEditingController,
                                                   focusNode,
@@ -942,58 +944,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                                                 BorderSide.none,
                                                           ),
                                                           hintText:
-                                                              'Select Expense Type'),
-                                                );
-                                              },
-                                              optionsViewBuilder: (context,
-                                                  onSelected, options) {
-                                                return Align(
-                                                  alignment: Alignment.topLeft,
-                                                  child: Material(
-                                                    elevation: 20,
-                                                    shape:
-                                                        const RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.vertical(
-                                                              bottom: Radius
-                                                                  .circular(
-                                                                      4.0)),
-                                                    ),
-                                                    child: SizedBox(
-                                                      height:
-                                                          52.0 * options.length,
-                                                      width: constraints
-                                                          .biggest.width,
-                                                      child: ListView.builder(
-                                                        padding:
-                                                            EdgeInsets.zero,
-                                                        itemCount:
-                                                            options.length,
-                                                        shrinkWrap: false,
-                                                        itemBuilder:
-                                                            (BuildContext
-                                                                    context,
-                                                                int index) {
-                                                          final String option =
-                                                              options.elementAt(
-                                                                  index);
-                                                          return InkWell(
-                                                            onTap: () =>
-                                                                onSelected(
-                                                                    option),
-                                                            child: Padding(
-                                                              padding:
-                                                                  const EdgeInsets
-                                                                      .all(
-                                                                      16.0),
-                                                              child:
-                                                                  Text(option),
-                                                            ),
-                                                          );
-                                                        },
-                                                      ),
-                                                    ),
-                                                  ),
+                                                              'Enter Expense'),
                                                 );
                                               },
                                               optionsBuilder: (TextEditingValue
@@ -1006,7 +957,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                                 }
 
                                                 return expenseList
-                                                    .where((String option) {
+                                                    .where((option) {
                                                   return option
                                                       .toLowerCase()
                                                       .contains(
@@ -1014,6 +965,72 @@ class _DashboadPageState extends State<DashboadPage> {
                                                               .text
                                                               .toLowerCase());
                                                 });
+                                              },
+                                              optionsViewBuilder: (context,
+                                                  onSelected, options) {
+                                                return Align(
+                                                  alignment: Alignment.topLeft,
+                                                  child: Material(
+                                                    elevation: 20,
+                                                    child: SizedBox(
+                                                      height:
+                                                          52.0 * options.length,
+                                                      width: constraints
+                                                          .biggest.width,
+                                                      child: ListView.builder(
+                                                        padding:
+                                                            EdgeInsets.zero,
+                                                        shrinkWrap: true,
+                                                        itemCount:
+                                                            options.length,
+                                                        itemBuilder:
+                                                            (context, index) {
+                                                          final item = options
+                                                              .elementAt(index);
+                                                          return InkWell(
+                                                            onTap: () {
+                                                              onSelected(item);
+                                                            },
+                                                            child: Builder(builder:
+                                                                (BuildContext
+                                                                    context) {
+                                                              final bool
+                                                                  highlight =
+                                                                  AutocompleteHighlightedOption.of(
+                                                                          context) ==
+                                                                      index;
+                                                              if (highlight) {
+                                                                SchedulerBinding
+                                                                    .instance
+                                                                    .addPostFrameCallback(
+                                                                        (Duration
+                                                                            timeStamp) {
+                                                                  Scrollable.ensureVisible(
+                                                                      context,
+                                                                      alignment:
+                                                                          0.5);
+                                                                });
+                                                              }
+                                                              return Container(
+                                                                color: highlight
+                                                                    ? Theme.of(
+                                                                            context)
+                                                                        .focusColor
+                                                                    : null,
+                                                                padding:
+                                                                    const EdgeInsets
+                                                                        .all(
+                                                                        16.0),
+                                                                child:
+                                                                    Text(item),
+                                                              );
+                                                            }),
+                                                          );
+                                                        },
+                                                      ),
+                                                    ),
+                                                  ),
+                                                );
                                               },
                                               onSelected: (String value) {},
                                             );
@@ -1088,7 +1105,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                           AppDropdownInput<String?>(
                                             focusNode: paymentTypeFocusNode,
                                             hintText: "Payment mode",
-                                            options: AppLists.tranctionType,
+                                            options: AppLists.paymentMode,
                                             value: selectedTransactionType,
                                             onChanged: (String? value) {
                                               setState(() {

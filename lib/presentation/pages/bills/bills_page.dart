@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
@@ -13,6 +14,7 @@ import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_event.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/presentation/pages/bills/widgets/heading_text_field.dart';
 import 'package:legacy_workshop/presentation/pages/bills/widgets/table_text_field.dart';
+import 'package:legacy_workshop/presentation/presentation_models/dropdown_model.dart';
 import 'package:legacy_workshop/presentation/widgets/primary_card.dart';
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
@@ -49,6 +51,7 @@ class _BillsPageState extends State<BillsPage> {
   final FocusNode _customerMobileFocus = FocusNode();
   final FocusNode _vehicleNumberFocus = FocusNode();
   final FocusNode _odometerFocus = FocusNode();
+  int tapCount = 0;
   final List<String> _dataHeadings = [
     '',
     'Product Code',
@@ -570,7 +573,7 @@ class _BillsPageState extends State<BillsPage> {
       paymentMode: _transactionType,
       transactionType: AppStrings.sales,
     );
-    log(billToSave.toJson().toString());
+
     _billsBloc.add(SaveBillDataEvent(
       bill: billToSave,
     ));
@@ -822,18 +825,7 @@ class _BillsPageState extends State<BillsPage> {
           }
         },
 
-        // bindings: <ShortcutActivator, VoidCallback>{
-        //   const SingleActivator(LogicalKeyboardKey.keyP, control: true):
-        //       () async {
-        //     _calculateRoundOffs();
-        //     _clearValues();
-        //     await _showPrintPopup(context).then((print) {
-        //       if (print != null && print) {
-        //         _billsBloc.add(PrintBillEvent());
-        //       }
-        //     });
-        //   },
-        // },
+        
         child: BlocConsumer<BillsBloc, BillsState>(
           listener: _billsListener,
           bloc: _billsBloc,
@@ -947,10 +939,10 @@ class _BillsPageState extends State<BillsPage> {
                                                   firstDate: DateTime(1900),
                                                   lastDate: DateTime(2100)) ??
                                               DateTime.now();
-                                      _saveBill();
+                                     
                                     },
                                   ),
-                                  _addItemSection(
+                                  _addItemSectionNew(
                                     context,
                                   ),
                                   if (_tabView.isNotEmpty)
@@ -1284,7 +1276,7 @@ class _BillsPageState extends State<BillsPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text("Mode"),
+                        const Text("Payment Mode"),
                         const SizedBox(
                           width: 16,
                         ),
@@ -1309,7 +1301,7 @@ class _BillsPageState extends State<BillsPage> {
                                   });
                                   _saveBill();
                                 },
-                                items: AppLists.tranctionType
+                                items: AppLists.paymentMode
                                     .map<DropdownMenuItem<String>>(
                                         (String value) {
                                   return DropdownMenuItem<String>(
@@ -1482,6 +1474,269 @@ class _BillsPageState extends State<BillsPage> {
           ),
           const SizedBox(
             height: 72.0,
+          )
+        ],
+      ),
+    );
+  }
+
+  Widget _addItemSectionNew(
+    BuildContext context,
+  ) {
+    return Container(
+      color: bgColor,
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 72.0,
+            child: Text(
+              'Item',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          SizedBox(
+            width: MediaQuery.of(context).size.width * 0.5,
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: LayoutBuilder(builder: (context, constraints) {
+                return RawAutocomplete(
+                  displayStringForOption: (option) {
+                    return option.itemName;
+                  },
+                  fieldViewBuilder: (context, textEditingController, focusNode,
+                      onFieldSubmitted) {
+                    return TextField(
+                      controller: textEditingController,
+                      focusNode: focusNode,
+                      onEditingComplete: () {
+                        onFieldSubmitted();
+                        if (tapCount == 0) {
+                          tapCount = tapCount + 1;
+                        } else if (tapCount == 1) {
+                          _onEnterPressed();
+                          tapCount = 0;
+                          textEditingController.clear();
+                        }
+                      },
+                      decoration: const InputDecoration(
+                          contentPadding:
+                              EdgeInsets.symmetric(vertical: 0, horizontal: 8),
+                          fillColor: Colors.white,
+                          filled: true,
+                          border: OutlineInputBorder(
+                              borderSide: BorderSide(color: greyLight)),
+                          enabledBorder: OutlineInputBorder(
+                              borderSide: BorderSide(color: greyLight)),
+                          hintText: 'Part Code/Name'),
+                    );
+                  },
+                  optionsViewBuilder: (context, onSelected, options) {
+                    return Align(
+                      alignment: Alignment.topLeft,
+                      child: Material(
+                        elevation: 20,
+                        child: SizedBox(
+                          height: 52.0 * options.length,
+                          width: constraints.biggest.width,
+                          child: ListView.builder(
+                            padding: EdgeInsets.zero,
+                            shrinkWrap: true,
+                            itemCount: options.length,
+                            itemBuilder: (context, index) {
+                              final item = options.elementAt(index);
+                              return InkWell(
+                                onTap: () {
+                                  onSelected(item);
+                                },
+                                child: Builder(builder: (BuildContext context) {
+                                  final bool highlight =
+                                      AutocompleteHighlightedOption.of(
+                                              context) ==
+                                          index;
+                                  if (highlight) {
+                                    SchedulerBinding.instance
+                                        .addPostFrameCallback(
+                                            (Duration timeStamp) {
+                                      Scrollable.ensureVisible(context,
+                                          alignment: 0.5);
+                                    });
+                                  }
+                                  return Container(
+                                    color: highlight
+                                        ? Theme.of(context).focusColor
+                                        : null,
+                                    padding: const EdgeInsets.all(16.0),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item.itemName,
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                          ),
+                                        ),
+                                        Text(
+                                          item.itemId,
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  optionsBuilder: (TextEditingValue expenseEditingTextValue) {
+                    if (expenseEditingTextValue.text == '') {
+                      return const Iterable<Item>.empty();
+                    }
+
+                    return _itemsList.where((option) {
+                      return option.itemId.toLowerCase().contains(
+                              expenseEditingTextValue.text.toLowerCase()) ||
+                          option.itemName.toLowerCase().contains(
+                              expenseEditingTextValue.text.toLowerCase());
+                    });
+                  },
+                  onSelected: (Item value) {
+                    _selectedItemToAdd = value;
+                  },
+                );
+              }),
+            ),
+          ),
+
+          //      SearchField<Item>(
+          //       suggestionAction: SuggestionAction.next,
+          //       enabled: true,
+          //       focusNode: _addItemFocusNode,
+          //       controller: _itemDetailsController,
+          //       autovalidateMode: AutovalidateMode.always,
+          //       searchInputDecoration: InputDecoration(
+          //         hintText: AppStrings.itemCodeName,
+          //         isDense: true,
+          //         fillColor: Colors.white,
+          //         filled: true,
+          //         focusColor: Colors.white,
+          //         prefixIcon: const Icon(Icons.search),
+          //         border: OutlineInputBorder(
+          //           borderRadius: BorderRadius.circular(
+          //             8,
+          //           ),
+          //         ),
+          //       ),
+          //       onSuggestionTap: (searchItem) {
+          //         _selectedItemToAdd = searchItem.item;
+          //       },
+          //       maxSuggestionsInViewPort: 7,
+          //       onSearchTextChanged: (searchEntry) {
+          //         return _itemsList
+          //             .where((element) =>
+          //                 element.itemName
+          //                     .toLowerCase()
+          //                     .contains(searchEntry) ||
+          //                 element.itemId
+          //                     .toLowerCase()
+          //                     .contains(searchEntry))
+          //             .map((e) => SearchFieldListItem<Item>(
+          //                   e.itemName,
+          //                   item: e,
+          //                   child: Padding(
+          //                     padding: const EdgeInsets.all(8.0),
+          //                     child: Column(
+          //                       mainAxisAlignment: MainAxisAlignment.center,
+          //                       crossAxisAlignment:
+          //                           CrossAxisAlignment.start,
+          //                       children: [
+          //                         Text(
+          //                           e.itemName,
+          //                           style: const TextStyle(
+          //                             fontSize: 15,
+          //                           ),
+          //                         ),
+          //                         Text(
+          //                           e.itemId,
+          //                           style: const TextStyle(
+          //                               fontWeight: FontWeight.bold),
+          //                         ),
+          //                       ],
+          //                     ),
+          //                   ),
+          //                 ))
+          //             .toList();
+          //       },
+          //       suggestionItemDecoration:
+          //           const BoxDecoration(color: greyLightest),
+          //       itemHeight: 72,
+          //       suggestions: _itemsList
+          //           .map(
+          //             (e) => SearchFieldListItem<Item>(
+          //               e.itemName,
+          //               item: e,
+          //               child: Padding(
+          //                 padding: const EdgeInsets.all(8.0),
+          //                 child: Column(
+          //                   mainAxisAlignment: MainAxisAlignment.center,
+          //                   crossAxisAlignment: CrossAxisAlignment.start,
+          //                   children: [
+          //                     Text(
+          //                       e.itemName,
+          //                       style: const TextStyle(
+          //                         fontSize: 15,
+          //                       ),
+          //                     ),
+          //                     Text(
+          //                       e.itemId,
+          //                       style: const TextStyle(
+          //                           fontWeight: FontWeight.bold),
+          //                     ),
+          //                   ],
+          //                 ),
+          //               ),
+          //             ),
+          //           )
+          //           .toList(),
+          //     ),
+          //   ),
+          // ),
+          MaterialButton(
+            padding: const EdgeInsets.all(16.0),
+            color: primaryColor,
+            onPressed: () {
+              if (_selectedItemToAdd != null) {
+                _billsBloc
+                    .add(AddNewItemToBillEvent(bill: _selectedBill!, items: [
+                  Item(
+                    itemId: _selectedItemToAdd!.itemId,
+                    itemName: _selectedItemToAdd!.itemName,
+                    mrp: _selectedItemToAdd!.mrp,
+                    qty: 1,
+                    gst: _selectedItemToAdd!.gst,
+                    discountPercentage: _selectedItemToAdd!.discountPercentage,
+                  )
+                ]));
+              }
+            },
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.add,
+                  color: secondaryColor,
+                ),
+                Text(
+                  'Add',
+                  style: TextStyle(color: secondaryColor),
+                ),
+              ],
+            ),
           )
         ],
       ),

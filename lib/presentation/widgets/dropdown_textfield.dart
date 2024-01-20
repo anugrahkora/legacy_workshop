@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:legacy_workshop/constants.dart';
 
 class AppDropdownInput<T> extends StatelessWidget {
-  final String hintText;
+  final String? hintText;
   final List<T> options;
   final FocusNode? focusNode;
   final T value;
@@ -11,7 +11,7 @@ class AppDropdownInput<T> extends StatelessWidget {
 
   const AppDropdownInput({
     super.key,
-    this.hintText = 'Please select an Option',
+    this.hintText,
     this.focusNode,
     this.options = const [],
     required this.getLabel,
@@ -30,8 +30,6 @@ class AppDropdownInput<T> extends StatelessWidget {
             contentPadding: const EdgeInsets.all(8),
             fillColor: bgColor,
             filled: true,
-            focusColor: Colors.amber,
-            
             hoverColor: Colors.blue,
             border: OutlineInputBorder(
                 borderSide: BorderSide.none,
@@ -42,6 +40,7 @@ class AppDropdownInput<T> extends StatelessWidget {
             child: DropdownButton<T>(
               focusNode: focusNode,
               value: value,
+              isExpanded: false,
               onChanged: onChanged,
               items: options.map((T value) {
                 return DropdownMenuItem<T>(
