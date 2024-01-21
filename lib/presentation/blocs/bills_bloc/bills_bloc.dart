@@ -2,12 +2,10 @@
 
 import 'dart:async';
 import 'dart:developer';
-import 'dart:io';
 
 import 'package:disks_desktop/disks_desktop.dart';
-import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
-import 'package:legacy_workshop/utils/date_helper.dart';
+import 'package:legacy_workshop/utils/print_helper.dart';
 // ignore: depend_on_referenced_packages
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -57,6 +55,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<OnDeleteItemEvent>(_deleteItem);
     on<CheckDefaultPrinterAvailable>(_checkDefaultPrinterAvailable);
     on<SetTransactionAsCompleteEvent>(_setTransactionAsComplete);
+    on<PrintOtherBillEvent>(_printOtherBill);
   }
   Employee? _billGeneratedBy;
   final repository = DisksRepository();
@@ -194,6 +193,11 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         paymentMode: event.bill.paymentMode,
         gstList: event.bill.gstList,
         transactionCompleted: event.bill.transactionCompleted,
+        partialPayments: event.bill.partialPayments,
+        balanceDue: event.bill.balanceDue,
+        paidAmount: event.bill.paidAmount,
+        discountPercentage: event.bill.discountPercentage,
+        isPartiallyPaid: event.bill.isPartiallyPaid,
       );
       final billToSave = Bills(
         bills: _bills,
@@ -334,7 +338,12 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       disks = await repository.query;
       final path = disks.last.mountpoints.first.path;
       await billsRepository.fetchBills(path).then((bills) async {
-        emit(BillsFetchedState(bills: bills));
+        List<Bill> fetchedBills = bills;
+        fetchedBills.sort(
+          (a, b) => b.invoiceDate.compareTo(a.invoiceDate),
+        );
+
+        emit(BillsFetchedState(bills: fetchedBills));
       });
     } catch (e) {
       emit(BillsErrorState("Failed To Fetch Transactions", ErrorType.error));
@@ -453,8 +462,6 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       PrintBillEvent event, Emitter<BillsState> emit) async {
     emit(PrintingLoadingState(true));
     try {
-      final font = await PdfGoogleFonts.robotoRegular();
-      final boldFont = await PdfGoogleFonts.robotoBlack();
       final repository = DisksRepository();
       List<Disk> disks = [];
       String fullPath = '';
@@ -468,319 +475,10 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
               printers.firstWhereOrNull((element) => element.name == dir);
           if (defaultPrinter != null) {
             final doc = pw.Document();
-            const width = 31.4 * PdfPageFormat.inch;
-            const height = 300.0 * PdfPageFormat.mm;
-            // const pageFormat = PdfPageFormat(width, height, marginAll: 20);
-
-            final textStyleHeadingBold = pw.TextStyle(
-              fontSize: 15.0,
-              font: boldFont,
-              fontWeight: pw.FontWeight.bold,
-              color: PdfColor.fromHex("#000000"),
+            final generatedPage = await generatePage(
+              _bills[_selectedBillIndex],
             );
-            final textStyleHeadingRegular = pw.TextStyle(
-              fontSize: 9.0,
-              font: font,
-              color: PdfColor.fromHex("#000000"),
-            );
-            final textStyleHeadingMedium = pw.TextStyle(
-              fontSize: 9.0,
-              font: font,
-              color: PdfColor.fromHex("#000000"),
-            );
-            final textStyleHeadingMediumBold = pw.TextStyle(
-              fontSize: 9.0,
-              font: boldFont,
-              color: PdfColor.fromHex("#000000"),
-            );
-            final textStyleHeadingSmall = pw.TextStyle(
-              fontSize: 7.0,
-              font: font,
-              color: PdfColor.fromHex("#000000"),
-            );
-            final textStyleHeadingSmallBold = pw.TextStyle(
-              fontSize: 7.0,
-              font: boldFont,
-              fontWeight: pw.FontWeight.bold,
-              color: PdfColor.fromHex("#000000"),
-            );
-            final textStyleMedium = pw.TextStyle(
-              font: font,
-              fontSize: 11.0,
-              color: PdfColor.fromHex("#000000"),
-            );
-            final spacerSmall = pw.SizedBox(height: height * 0.008);
-            final dividerThin = pw.Container(
-              color: PdfColor.fromHex("#000000"),
-              height: 1,
-              width: width,
-            );
-
-            buildRoundoff() {
-              return pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Text(
-                      'Round Off',
-                      style: textStyleHeadingSmall,
-                    ),
-                    pw.Text(
-                      _bills[_selectedBillIndex].roundoff ?? '0.00',
-                      style: textStyleHeadingSmall,
-                    ),
-                  ]);
-            }
-
-            buildGrandTotal() {
-              return pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Text(
-                      'Grand Total',
-                      style: textStyleHeadingMediumBold,
-                    ),
-                    pw.Text(
-                      _bills[_selectedBillIndex].grandTotal ?? '0.00',
-                      style: textStyleHeadingMediumBold,
-                    ),
-                  ]);
-            }
-
-            buildCashSplit() {
-              return pw.Column(children: [
-                pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text(
-                        'Cash',
-                        style: textStyleHeadingSmall,
-                      ),
-                      pw.Text(
-                        ':',
-                        style: textStyleHeadingSmall,
-                      ),
-                      pw.Text(
-                        _bills[_selectedBillIndex].cash ?? '0.00',
-                        style: textStyleHeadingSmall,
-                      ),
-                    ]),
-                pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text(
-                        'Tender Cash',
-                        style: textStyleHeadingSmall,
-                      ),
-                      pw.Text(
-                        ':',
-                        style: textStyleHeadingSmall,
-                      ),
-                      pw.Text(
-                        _bills[_selectedBillIndex].tenderCash ?? '0.00',
-                        style: textStyleHeadingSmall,
-                      ),
-                    ]),
-                pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text(
-                        'Balance',
-                        style: textStyleHeadingSmall,
-                      ),
-                      pw.Text(
-                        ':',
-                        style: textStyleHeadingSmall,
-                      ),
-                      pw.Text(
-                        _bills[_selectedBillIndex].balance ?? '0.00',
-                        style: textStyleHeadingSmall,
-                      ),
-                    ]),
-              ]);
-            }
-
-            buidNumberOfItems() {
-              return pw.Align(
-                alignment: pw.Alignment.centerLeft,
-                child: pw.Text(
-                    'No of Items : ${_bills[_selectedBillIndex].items!.length}',
-                    style: textStyleHeadingMedium,
-                    textAlign: pw.TextAlign.start),
-              );
-            }
-
-            buidFooterText() {
-              return pw.Text(BillConstants.footerText,
-                  style: textStyleHeadingMedium,
-                  textAlign: pw.TextAlign.center);
-            }
-
-            buildThankyouNote() {
-              return pw.Text(BillConstants.thankyouNote,
-                  style: textStyleHeadingMediumBold,
-                  textAlign: pw.TextAlign.center);
-            }
-
-            doc.addPage(pw.Page(
-              pageFormat: PdfPageFormat.roll80,
-              build: (context) {
-                return pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.center,
-                    children: [
-                      pw.SvgImage(
-                          height: height * 0.03, svg: BillConstants.logo),
-                      spacerSmall,
-                      pw.SvgImage(
-                          height: height * 0.03, svg: BillConstants.logoText),
-                      spacerSmall,
-                      pw.Text(BillConstants.address,
-                          style: textStyleHeadingRegular,
-                          textAlign: pw.TextAlign.center),
-                      pw.Text(BillConstants.place,
-                          style: textStyleHeadingRegular,
-                          textAlign: pw.TextAlign.center),
-                      pw.Text(BillConstants.phone,
-                          style: textStyleHeadingRegular,
-                          textAlign: pw.TextAlign.center),
-                      pw.Text(BillConstants.email,
-                          style: textStyleHeadingRegular,
-                          textAlign: pw.TextAlign.center),
-                      pw.Text(BillConstants.gstNumber,
-                          style: textStyleHeadingRegular,
-                          textAlign: pw.TextAlign.center),
-                      spacerSmall,
-                      pw.Row(
-                          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                          children: [
-                            pw.Text(
-                                "Bill :${_bills[_selectedBillIndex].invoiceId}",
-                                style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.center),
-                            pw.Text(
-                                "Date :${DateHelper.convertDateToString(_bills[_selectedBillIndex].invoiceDate)}",
-                                style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.center),
-                          ]),
-                      pw.Align(
-                        alignment: pw.Alignment.centerLeft,
-                        child: pw.Text(
-                            "To :${_bills[_selectedBillIndex].customerName}",
-                            style: textStyleHeadingSmall,
-                            textAlign: pw.TextAlign.start),
-                      ),
-                      pw.Align(
-                        alignment: pw.Alignment.centerLeft,
-                        child: pw.Text(
-                            "To :${_bills[_selectedBillIndex].customerMobile}",
-                            style: textStyleHeadingSmall,
-                            textAlign: pw.TextAlign.start),
-                      ),
-                      pw.Align(
-                        alignment: pw.Alignment.centerLeft,
-                        child: pw.Text(
-                            "Reg Number :${_bills[_selectedBillIndex].vehicleNumber}",
-                            style: textStyleHeadingSmall,
-                            textAlign: pw.TextAlign.start),
-                      ),
-                      dividerThin,
-                      pw.Table(columnWidths: {
-                        0: const pw.FlexColumnWidth(3),
-                        1: const pw.FlexColumnWidth(1),
-                        2: const pw.FlexColumnWidth(1),
-                        3: const pw.FlexColumnWidth(1),
-                        4: const pw.FlexColumnWidth(1),
-                      }, children: [
-                        pw.TableRow(
-                            decoration: const pw.BoxDecoration(
-                                border: pw.Border.symmetric(
-                                    horizontal: pw.BorderSide())),
-                            children: [
-                              pw.Text("Name",
-                                  style: textStyleHeadingSmallBold,
-                                  textAlign: pw.TextAlign.start),
-                              pw.Text("MRP",
-                                  style: textStyleHeadingSmallBold,
-                                  textAlign: pw.TextAlign.center),
-                              pw.Text("DISC%",
-                                  style: textStyleHeadingSmallBold,
-                                  textAlign: pw.TextAlign.center),
-                              pw.Text("RATE",
-                                  style: textStyleHeadingSmallBold,
-                                  textAlign: pw.TextAlign.center),
-                              pw.Text("QTY",
-                                  style: textStyleHeadingSmallBold,
-                                  textAlign: pw.TextAlign.center),
-                              pw.Text("TOTAL",
-                                  style: textStyleHeadingSmallBold,
-                                  textAlign: pw.TextAlign.end),
-                            ]),
-                        for (var i = 0;
-                            i < _bills[_selectedBillIndex].items!.length;
-                            i++)
-                          pw.TableRow(children: [
-                            pw.Expanded(
-                              flex: 2,
-                              child: pw.Text(
-                                  _bills[_selectedBillIndex]
-                                      .items![i]
-                                      .itemName
-                                      .toUpperCase(),
-                                  style: textStyleHeadingSmall,
-                                  maxLines: 10,
-                                  textAlign: pw.TextAlign.start),
-                            ),
-                            pw.Text(
-                                _bills[_selectedBillIndex].items![i].mrp ?? '0',
-                                style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.center),
-                            pw.Text(
-                                "${_bills[_selectedBillIndex].items![i].discountPercentage ?? '0'}%",
-                                style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.center),
-                            pw.Text(
-                                Utils.getItemDiscountedPrice(
-                                    _bills[_selectedBillIndex].items![i].mrp,
-                                    _bills[_selectedBillIndex]
-                                        .items![i]
-                                        .discountPercentage),
-                                style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.center),
-                            pw.Text(
-                                _bills[_selectedBillIndex]
-                                    .items![i]
-                                    .qty
-                                    .toString(),
-                                style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.center),
-                            pw.Text(
-                                Utils.getItemTotalWithDiscountPercentage(
-                                    Utils.parseStringFromInt(
-                                        _bills[_selectedBillIndex]
-                                            .items![i]
-                                            .qty),
-                                    _bills[_selectedBillIndex].items![i].mrp,
-                                    _bills[_selectedBillIndex]
-                                        .items![i]
-                                        .discountPercentage),
-                                style: textStyleHeadingSmall,
-                                textAlign: pw.TextAlign.end),
-                          ])
-                      ]),
-                      pw.Container(
-                        color: PdfColor.fromHex("#000000"),
-                        height: 1,
-                        width: width,
-                      ),
-                      buildRoundoff(),
-                      buildGrandTotal(),
-                      dividerThin,
-                      buildCashSplit(),
-                      buidNumberOfItems(),
-                      buidFooterText(),
-                      buildThankyouNote(),
-                    ]);
-              },
-            ));
+            doc.addPage(generatedPage);
 
             //  final Directory appDocDirFolder = Directory('$path/$appFolderName');
             // if (await appDocDirFolder.exists()) {
@@ -891,5 +589,63 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         transactionCompleted: true,
       );
     }
+  }
+
+  FutureOr<void> _printOtherBill(
+      PrintOtherBillEvent event, Emitter<BillsState> emit) async {
+    emit(PrintingLoadingState(true));
+    try {
+      final repository = DisksRepository();
+      List<Disk> disks = [];
+      String fullPath = '';
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+
+      await adminRepository.getDefaultPrinterDir(path).then((dir) async {
+        if (dir != null) {
+          List<Printer> printers = await Printing.listPrinters();
+          final defaultPrinter =
+              printers.firstWhereOrNull((element) => element.name == dir);
+          if (defaultPrinter != null) {
+            final doc = pw.Document();
+            final generatedPage = await generatePage(
+              event.bill,
+            );
+            doc.addPage(generatedPage);
+
+            //  final Directory appDocDirFolder = Directory('$path/$appFolderName');
+            // if (await appDocDirFolder.exists()) {
+            //   fullPath = appDocDirFolder.path;
+            // } else {
+            //   final Directory appDocDirNewFolder =
+            //       await appDocDirFolder.create(recursive: true);
+            //   fullPath = appDocDirNewFolder.path;
+            // }
+            // File file = File(
+            //     "$fullPath/$billsFile/${_bills[_selectedBillIndex].invoiceId}.pdf");
+
+            // await file.writeAsBytes(await doc.save());
+            final res = await Printing.directPrintPdf(
+              printer: defaultPrinter,
+              onLayout: (_) => doc.save(),
+              format: PdfPageFormat.roll80,
+              usePrinterSettings: true,
+            );
+
+            if (res) {
+              emit(PrintedSuccessState(
+                bill: event.bill,
+                bills: _bills,
+              ));
+            } else {
+              emit(BillsErrorState('Failed To Print', ErrorType.error));
+            }
+          }
+        } else {}
+      });
+    } catch (e) {
+      emit(BillsErrorState(e.toString(), ErrorType.error));
+    }
+    emit(PrintingLoadingState(false));
   }
 }

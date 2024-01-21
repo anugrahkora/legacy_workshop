@@ -72,7 +72,8 @@ class AppMessages {
 
 class AppLists {
   static const List<String> paymentMode = ['Cash', 'Card', 'Online'];
-  static const List<String> transactionTypes = ['Sales', 'Expenses', 'All'];
+  static const List<String> transactionTypes = ['Sales', 'Expenses', 'All',];
+  static const List<String> sortTypes = ['Newest First','Oldest First'];
   static const List<String> months = [
     'January',
     'February',

@@ -1,5 +1,7 @@
 // ignore_for_file: unused_field, prefer_final_fields
 
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -84,12 +86,25 @@ class _DashboadPageState extends State<DashboadPage> {
     double res = 0;
     for (var bill in bills) {
       if (bill.transactionCompleted &&
-          bill.transactionType == AppStrings.sales &&
+          (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
           bill.paymentMode == 'Cash' &&
-          bill.grandTotal != null) {
+          bill.paidAmount != null) {
         final amount = double.tryParse(bill.grandTotal!) ?? 0;
 
         res = res + amount;
+      } else if (bill.transactionCompleted &&
+          (bill.isPartiallyPaid != null && bill.isPartiallyPaid!) &&
+          bill.paidAmount != null &&
+          (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
+        for (var payments in bill.partialPayments!) {
+          if (payments.paymentMode == 'Cash') {
+            if (payments.amount != null) {
+              final amount = double.tryParse(payments.amount!) ?? 0;
+
+              res = res + amount;
+            }
+          }
+        }
       }
     }
     return res;
@@ -99,11 +114,26 @@ class _DashboadPageState extends State<DashboadPage> {
     double res = 0;
     for (var bill in bills) {
       if (bill.transactionCompleted &&
+          (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
           (bill.paymentMode == 'Card' || bill.paymentMode == 'Online') &&
-          bill.grandTotal != null) {
-        final amount = double.tryParse(bill.grandTotal!) ?? 0;
+          bill.paidAmount != null) {
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
 
         res = res + amount;
+      } else if (bill.transactionCompleted &&
+          (bill.isPartiallyPaid != null && bill.isPartiallyPaid!) &&
+          bill.paidAmount != null &&
+          (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
+        for (var payments in bill.partialPayments!) {
+          if (payments.paymentMode == 'Card' ||
+              payments.paymentMode == 'Online') {
+            if (payments.amount != null) {
+              final amount = double.tryParse(payments.amount!) ?? 0;
+
+              res = res + amount;
+            }
+          }
+        }
       }
     }
     return res;
@@ -134,13 +164,13 @@ class _DashboadPageState extends State<DashboadPage> {
     return res;
   }
 
-  double _getCashInHand(List<Bill> bills) {
+  double _getAllSalesCash(List<Bill> bills) {
     double res = 0;
     for (var bill in bills) {
       if (bill.transactionCompleted &&
-          bill.grandTotal != null &&
+          bill.paidAmount != null &&
           bill.transactionType == AppStrings.sales) {
-        final amount = double.tryParse(bill.grandTotal!) ?? 0;
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
 
         res = res + amount;
       }
@@ -179,7 +209,7 @@ class _DashboadPageState extends State<DashboadPage> {
     if (state is TransactionsFetchedState) {
       _transactionsList = state.bills;
       _transactionsFilteredList = _transactionsList;
-      _cashInHand = _getCashInHand(_transactionsList);
+      _cashInHand = _getAllSalesCash(_transactionsList);
       _expenses = _getExpenses(_transactionsList);
       _bankTransactionAmount = _getBankTransactions(_transactionsList);
       _cashTransactionAmount = _getCashTransactions(_transactionsList);
@@ -216,7 +246,7 @@ class _DashboadPageState extends State<DashboadPage> {
                     children: [
                       _buildProfit(),
                       _buildExpensesWidget(context),
-                      _buildPurchaseWidget(context),
+                      // _buildPurchaseWidget(context),
                     ],
                   ),
                   const SizedBox(
@@ -338,303 +368,6 @@ class _DashboadPageState extends State<DashboadPage> {
         ),
       ],
     ));
-  }
-
-  Container _searchBar() {
-    return Container(
-      padding: const EdgeInsets.all(16.0),
-      margin: const EdgeInsets.symmetric(horizontal: 8.0),
-      decoration: BoxDecoration(
-        color: secondaryColor,
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor.withOpacity(0.6),
-            offset: const Offset(16, 8),
-            blurRadius: 28,
-            spreadRadius: 10,
-          ),
-        ],
-        borderRadius: const BorderRadius.all(
-          Radius.circular(15),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Expanded(
-            child: TextFormField(
-              controller: _cashTransactionSearchController,
-              onChanged: _searchCashTransaction,
-              decoration: InputDecoration(
-                  hintText: 'Search Transactions',
-                  isDense: true,
-                  border: OutlineInputBorder(
-                    borderSide: BorderSide.none,
-                    borderRadius: BorderRadius.circular(24.0),
-                  ),
-                  fillColor: greyLightest,
-                  filled: true,
-                  suffixIcon: const Icon(
-                    Icons.search,
-                    color: greyLight,
-                  )),
-            ),
-          ),
-          _filterWidget(),
-          const SizedBox(
-            width: 8,
-          ),
-          _currentYearWidget(),
-          const SizedBox(
-            width: 8,
-          ),
-          _currentMonthWidget(),
-          const SizedBox(
-            width: 8,
-          ),
-          Container(
-            // width: MediaQuery.of(context).size.width * 0.2,
-            padding: const EdgeInsets.all(8.0),
-            decoration: const BoxDecoration(
-              color: greyLightest,
-              borderRadius: BorderRadius.all(
-                Radius.circular(32),
-              ),
-            ),
-            child: Row(
-              children: [
-                const SizedBox(
-                  width: 8,
-                ),
-                const Text(
-                  'From',
-                  style: TextStyle(color: greyDark),
-                ),
-                const SizedBox(
-                  width: 8,
-                ),
-                Text(
-                  "${_fromDate.day}/${_fromDate.month}/${_fromDate.year}",
-                  style: const TextStyle(
-                      color: greyDark, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(
-                  width: 8,
-                ),
-                const SizedBox(
-                  width: 8,
-                ),
-                const Text(
-                  'To',
-                  style: TextStyle(color: greyDark),
-                ),
-                const SizedBox(
-                  width: 8,
-                ),
-                Text(
-                  "${_toDate.day}/${_toDate.month}/${_toDate.year}",
-                  style: const TextStyle(
-                      color: greyDark, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(
-                  width: 8,
-                ),
-                CircleAvatar(
-                  radius: 12,
-                  backgroundColor: Colors.green.withOpacity(0.2),
-                  child: const Icon(
-                    Icons.done,
-                    color: Colors.green,
-                    size: 12,
-                  ),
-                )
-              ],
-            ),
-          ),
-          const SizedBox(
-            width: 8,
-          ),
-          _lifeTime(),
-        ],
-      ),
-    );
-  }
-
-  Widget _lifeTime() {
-    return GestureDetector(
-      onTap: () {
-        _isLifeTimeSelected = !_isLifeTimeSelected;
-
-        if (_isLifeTimeSelected) {
-          _isCurrentYearSelected = false;
-          _isCurrentMonthSelected = false;
-          _isDateRangeSelected = false;
-        }
-        setState(() {});
-      },
-      child: Container(
-        // width: MediaQuery.of(context).size.width * 0.2,
-        padding: const EdgeInsets.all(8.0),
-        decoration: const BoxDecoration(
-          color: greyLightest,
-          borderRadius: BorderRadius.all(
-            Radius.circular(32),
-          ),
-        ),
-        child: Row(
-          children: [
-            const SizedBox(
-              width: 8,
-            ),
-            const Text(
-              'Life Time',
-              style: TextStyle(color: greyDark),
-            ),
-            const SizedBox(
-              width: 8,
-            ),
-            if (_isLifeTimeSelected)
-              CircleAvatar(
-                radius: 12,
-                backgroundColor: Colors.green.withOpacity(0.2),
-                child: const Icon(
-                  Icons.done,
-                  color: Colors.green,
-                  size: 12,
-                ),
-              )
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _currentMonthWidget() {
-    return GestureDetector(
-      onTap: () {
-        _isCurrentMonthSelected = !_isCurrentMonthSelected;
-
-        if (_isCurrentMonthSelected) {
-          _isCurrentYearSelected = false;
-          _isDateRangeSelected = false;
-          _isLifeTimeSelected = false;
-        }
-        setState(() {});
-      },
-      child: Container(
-        // width: MediaQuery.of(context).size.width * 0.2,
-        padding: const EdgeInsets.all(8.0),
-        decoration: const BoxDecoration(
-          color: greyLightest,
-          borderRadius: BorderRadius.all(
-            Radius.circular(32),
-          ),
-        ),
-        child: Row(
-          children: [
-            const SizedBox(
-              width: 8,
-            ),
-            const Text(
-              'Current Month',
-              style: TextStyle(color: greyDark),
-            ),
-            const SizedBox(
-              width: 8,
-            ),
-            if (_isCurrentMonthSelected)
-              CircleAvatar(
-                radius: 12,
-                backgroundColor: Colors.green.withOpacity(0.2),
-                child: const Icon(
-                  Icons.done,
-                  color: Colors.green,
-                  size: 12,
-                ),
-              )
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _currentYearWidget() {
-    return GestureDetector(
-      onTap: () {
-        _isCurrentYearSelected = !_isCurrentYearSelected;
-
-        if (_isCurrentYearSelected) {
-          _isCurrentMonthSelected = false;
-          _isDateRangeSelected = false;
-          _isLifeTimeSelected = false;
-        }
-        setState(() {});
-      },
-      child: Container(
-        // width: MediaQuery.of(context).size.width * 0.2,
-        padding: const EdgeInsets.all(8.0),
-        decoration: const BoxDecoration(
-          color: greyLightest,
-          borderRadius: BorderRadius.all(
-            Radius.circular(32),
-          ),
-        ),
-        child: Row(
-          children: [
-            const SizedBox(
-              width: 8,
-            ),
-            const Text(
-              'Current Year',
-              style: TextStyle(color: greyDark),
-            ),
-            const SizedBox(
-              width: 8,
-            ),
-            if (_isCurrentYearSelected)
-              CircleAvatar(
-                radius: 12,
-                backgroundColor: Colors.green.withOpacity(0.2),
-                child: const Icon(
-                  Icons.done,
-                  color: Colors.green,
-                  size: 12,
-                ),
-              )
-          ],
-        ),
-      ),
-    );
-  }
-
-  Container _filterWidget() {
-    return Container(
-      // width: MediaQuery.of(context).size.width * 0.2,
-      padding: const EdgeInsets.all(8.0),
-
-      child: const Row(
-        children: [
-          SizedBox(
-            width: 8,
-          ),
-          Icon(
-            Icons.filter_alt_rounded,
-            color: greyDark,
-          ),
-          SizedBox(
-            width: 8,
-          ),
-          Text(
-            'Filter',
-            style: TextStyle(color: greyDark),
-          ),
-          SizedBox(
-            width: 8,
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildProfit() {
@@ -856,7 +589,8 @@ class _DashboadPageState extends State<DashboadPage> {
                       barrierDismissible: false,
                       context: context,
                       builder: (context) {
-                        String? selectedTransactionType;
+                        String selectedPaymentMode = 'Cash';
+                        String? selectedExpense;
 
                         DateTime date = DateTime.now();
                         TextEditingController amountController =
@@ -921,31 +655,45 @@ class _DashboadPageState extends State<DashboadPage> {
                                                   textEditingController,
                                                   focusNode,
                                                   onFieldSubmitted) {
-                                                return TextField(
-                                                  controller:
-                                                      textEditingController,
-                                                  focusNode: focusNode,
-                                                  onEditingComplete:
-                                                      onFieldSubmitted,
-                                                  decoration:
-                                                      const InputDecoration(
-                                                          contentPadding:
-                                                              EdgeInsets
-                                                                  .symmetric(
-                                                                      vertical:
-                                                                          0,
-                                                                      horizontal:
-                                                                          8),
-                                                          fillColor: bgColor,
-                                                          filled: true,
-                                                          border:
-                                                              OutlineInputBorder(
-                                                            borderSide:
-                                                                BorderSide.none,
-                                                          ),
-                                                          hintText:
-                                                              'Enter Expense'),
-                                                );
+                                                return TextFormField(
+                                                    controller:
+                                                        textEditingController,
+                                                    focusNode: focusNode,
+                                                    onEditingComplete: () {
+                                                      onFieldSubmitted();
+                                                      selectedExpense =
+                                                          textEditingController
+                                                              .text;
+                                                    },
+                                                    onChanged: (val) {
+                                                      selectedExpense = val;
+                                                    },
+                                                    decoration:
+                                                        const InputDecoration(
+                                                            contentPadding:
+                                                                EdgeInsets
+                                                                    .symmetric(
+                                                                        vertical:
+                                                                            0,
+                                                                        horizontal:
+                                                                            8),
+                                                            fillColor: bgColor,
+                                                            filled: true,
+                                                            border:
+                                                                OutlineInputBorder(
+                                                              borderSide:
+                                                                  BorderSide
+                                                                      .none,
+                                                            ),
+                                                            hintText:
+                                                                'Enter Expense'),
+                                                    validator: (val) {
+                                                      if (val == null ||
+                                                          val.isEmpty) {
+                                                        return 'Mandatory';
+                                                      }
+                                                      return null;
+                                                    });
                                               },
                                               optionsBuilder: (TextEditingValue
                                                   expenseEditingTextValue) {
@@ -1032,7 +780,9 @@ class _DashboadPageState extends State<DashboadPage> {
                                                   ),
                                                 );
                                               },
-                                              onSelected: (String value) {},
+                                              onSelected: (String value) {
+                                                selectedExpense = value;
+                                              },
                                             );
                                           }),
                                           const SizedBox(
@@ -1106,10 +856,10 @@ class _DashboadPageState extends State<DashboadPage> {
                                             focusNode: paymentTypeFocusNode,
                                             hintText: "Payment mode",
                                             options: AppLists.paymentMode,
-                                            value: selectedTransactionType,
+                                            value: selectedPaymentMode,
                                             onChanged: (String? value) {
                                               setState(() {
-                                                selectedTransactionType = value;
+                                                selectedPaymentMode = value!;
                                               });
                                               paymentTypeFocusNode.nextFocus();
                                             },
@@ -1167,22 +917,34 @@ class _DashboadPageState extends State<DashboadPage> {
                                                 ),
                                                 onPressed: () {
                                                   if (_addExpenseFormKey
-                                                      .currentState!
-                                                      .validate()) {
+                                                          .currentState!
+                                                          .validate() &&
+                                                      selectedExpense != null) {
                                                     final bill = Bill(
-                                                      invoiceDate: date,
-                                                      invoiceId: Utils
-                                                          .generateBillNumber(),
-                                                      billGeneratedBy: 'Admin',
-                                                      transactionCompleted:
-                                                          isPaid,
-                                                      paymentMode:
-                                                          selectedTransactionType,
-                                                      transactionType:
-                                                          AppStrings.expenses,
-                                                      grandTotal:
-                                                          amountController.text,
-                                                    );
+                                                        invoiceDate: date,
+                                                        invoiceId: Utils
+                                                            .generateBillNumber(),
+                                                        billGeneratedBy:
+                                                            'Admin',
+                                                        transactionCompleted:
+                                                            isPaid,
+                                                        paymentMode:
+                                                            selectedPaymentMode =
+                                                                'Cash',
+                                                        transactionType:
+                                                            AppStrings.expenses,
+                                                        grandTotal:
+                                                            amountController
+                                                                .text,
+                                                        items: [
+                                                          Item(
+                                                            itemId:
+                                                                selectedExpense!,
+                                                            itemName:
+                                                                selectedExpense!,
+                                                          )
+                                                        ]);
+
                                                     _dashBoardBloc.add(
                                                         CreateExpenseEvent(
                                                             bill: bill));
@@ -1223,43 +985,5 @@ class _DashboadPageState extends State<DashboadPage> {
             ],
           ),
         ));
-  }
-
-  Widget _getIcon(String? transactionType) {
-    if (transactionType == AppStrings.sales) {
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: CircleAvatar(
-          backgroundColor: Colors.greenAccent.withOpacity(0.2),
-          child: const Icon(
-            Icons.arrow_upward_rounded,
-            color: Colors.green,
-          ),
-        ),
-      );
-    } else if (transactionType == AppStrings.expenses) {
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: CircleAvatar(
-          backgroundColor: Colors.redAccent.withOpacity(0.5),
-          child: const Icon(
-            Icons.arrow_downward_rounded,
-            color: Colors.red,
-          ),
-        ),
-      );
-    } else {
-      return const SizedBox();
-    }
-  }
-
-  Color? _getColor(String? transactionType) {
-    if (transactionType == AppStrings.sales) {
-      return Colors.green;
-    } else if (transactionType == AppStrings.expenses) {
-      return Colors.purple;
-    } else {
-      return null;
-    }
   }
 }

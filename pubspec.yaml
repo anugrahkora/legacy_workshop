@@ -36,6 +36,7 @@ dependencies:
   drop_down_search_field: ^1.0.3
   custom_searchable_dropdown: ^2.1.1
   drop_down_list: ^0.0.6
+  collection: ^1.17.2
 
 dev_dependencies:
   flutter_test:

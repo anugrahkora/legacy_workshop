@@ -93,3 +93,9 @@ class SetTransactionAsCompleteEvent extends BillsEvent{
 
   SetTransactionAsCompleteEvent({required this.bill});
 }
+
+class PrintOtherBillEvent extends BillsEvent{
+  final Bill bill;
+
+  PrintOtherBillEvent({required this.bill});
+}

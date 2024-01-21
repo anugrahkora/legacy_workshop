@@ -61,6 +61,10 @@ class Bill {
   String? cash;
   String? balance;
   bool transactionCompleted;
+  List<PartialPayment>? partialPayments;
+    String? balanceDue;
+  String? paidAmount;
+  bool? isPartiallyPaid;
 
   Bill({
     this.userId,
@@ -89,6 +93,10 @@ class Bill {
     this.cash,
     this.balance,
     required this.transactionCompleted,
+    this.partialPayments,
+    this.balanceDue,
+    this.paidAmount,
+    this.isPartiallyPaid,
   });
 
   Bill copyWith({
@@ -118,6 +126,10 @@ class Bill {
     String? cash,
     String? balance,
     bool? transactionCompleted,
+     List<PartialPayment>? partialPayments,
+    String? balanceDue,
+    String? paidAmount,
+    bool? isPartiallyPaid,
   }) =>
       Bill(
         userId: userId ?? this.userId,
@@ -146,6 +158,10 @@ class Bill {
         cash: cash ?? this.cash,
         balance: balance ?? this.balance,
         transactionCompleted: transactionCompleted ?? this.transactionCompleted,
+          partialPayments: partialPayments ?? this.partialPayments,
+        balanceDue: balanceDue ?? this.balanceDue,
+        paidAmount: paidAmount ?? this.paidAmount,
+        isPartiallyPaid: isPartiallyPaid ?? this.isPartiallyPaid,
       );
 
   factory Bill.fromJson(Map<String, dynamic> json) => Bill(
@@ -180,6 +196,13 @@ class Bill {
         balance: json["balance"],
         time: json["time"],
         transactionCompleted: json['transactionCompleted'],
+         partialPayments: json["partialPayments"] == null
+            ? []
+            : List<PartialPayment>.from(json["partialPayments"]!
+                .map((x) => PartialPayment.fromJson(x))),
+        balanceDue: json["balanceDue"],
+        paidAmount: json["paidAmount"],
+         isPartiallyPaid: json["isPartiallyPaid"],
       );
 
   Map<String, dynamic> toJson() => {
@@ -214,5 +237,53 @@ class Bill {
         "balance": balance,
         "time": time,
         "transactionCompleted": transactionCompleted,
+        "partialPayments": partialPayments == null
+            ? []
+            : List<dynamic>.from(partialPayments!.map((x) => x.toJson())),
+        "balanceDue": balanceDue,
+        "paidAmount": paidAmount,
+        "isPartiallyPaid": isPartiallyPaid,
+      };
+
+      
+}
+class PartialPayment {
+  String? amount;
+  String? paymentMode;
+  bool? transactionCompleted;
+  String? balanceDue;
+
+  PartialPayment({
+    this.amount,
+    this.paymentMode,
+    this.transactionCompleted,
+    this.balanceDue,
+  });
+
+  PartialPayment copyWith({
+    String? amount,
+    String? paymentMode,
+    bool? transactionCompleted,
+    String? balanceDue,
+  }) =>
+      PartialPayment(
+        amount: amount ?? this.amount,
+        paymentMode: paymentMode ?? this.paymentMode,
+        transactionCompleted: transactionCompleted ?? this.transactionCompleted,
+        balanceDue: balanceDue ?? this.balanceDue,
+      );
+
+  factory PartialPayment.fromJson(Map<String, dynamic> json) => PartialPayment(
+        amount: json["amount"],
+        paymentMode: json["paymentMode"],
+        transactionCompleted: json["transactionCompleted"],
+        balanceDue: json["balanceDue"],
+      );
+
+  Map<String, dynamic> toJson() => {
+        "amount": amount,
+        "paymentMode": paymentMode,
+        "transactionCompleted": transactionCompleted,
+        "balanceDue": balanceDue,
       };
 }

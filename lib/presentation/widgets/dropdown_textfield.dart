@@ -27,7 +27,7 @@ class AppDropdownInput<T> extends StatelessWidget {
           decoration: InputDecoration(
             floatingLabelBehavior: FloatingLabelBehavior.never,
             labelText: hintText,
-            contentPadding: const EdgeInsets.all(8),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
             fillColor: bgColor,
             filled: true,
             hoverColor: Colors.blue,
@@ -41,6 +41,7 @@ class AppDropdownInput<T> extends StatelessWidget {
               focusNode: focusNode,
               value: value,
               isExpanded: false,
+              isDense: true,
               onChanged: onChanged,
               items: options.map((T value) {
                 return DropdownMenuItem<T>(

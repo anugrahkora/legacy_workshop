@@ -145,3 +145,10 @@ class DefaultPrinterStatusState extends BillsState {
 
   DefaultPrinterStatusState( this.isAvailable,this.name);
 }
+
+class PrintedSuccessState extends BillsState {
+  final Bill bill;
+  final List<Bill> bills;
+
+  PrintedSuccessState({required this.bill, required this.bills});
+}
