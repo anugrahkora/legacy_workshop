@@ -439,7 +439,337 @@ class _DashboadPageState extends State<DashboadPage> {
                 ],
               ),
               TextButton(
-                onPressed: () {},
+                onPressed: () {
+                  showDialog(
+                    barrierDismissible: false,
+                    context: context,
+                    builder: (context) {
+                      String selectedPaymentMode = 'Cash';
+                      String? selectedExpense;
+
+                      DateTime date = DateTime.now();
+                      TextEditingController amountController =
+                          TextEditingController();
+                      TextEditingController dateText = TextEditingController(
+                          text: DateHelper.convertDateToString(date));
+                      List<String> expenseList = [
+                        'Electricty',
+                        'Petrol',
+                        'Water',
+                        'Wifi',
+                        'Salary'
+                      ];
+                      bool _isAddCash = true;
+                      bool isLoading = false;
+                      FocusNode dateFocusNode = FocusNode();
+                      FocusNode amountFocusNode = FocusNode();
+                      FocusNode paymentTypeFocusNode = FocusNode();
+                      bool isPaid = false;
+                      return AlertDialog(
+                        content: StatefulBuilder(
+                          builder:
+                              (BuildContext context, StateSetter setState) {
+                            return BlocListener<DashBoardBloc, DashBoardState>(
+                              listener: (context, state) {
+                                if (state is ExpenseCreationLoadingState) {
+                                  isLoading = state.isLoading;
+                                }
+                                if (state is ExpenseCreatedState) {
+                                  context.pop();
+                                  SnackBarHelper.showSuccess(
+                                      context, 'Cash Adjusted');
+                                  _dashBoardBloc
+                                      .add(FetchTransactionsListEvent());
+                                }
+                              },
+                              child: Container(
+                                width: MediaQuery.of(context).size.width * 0.3,
+                                padding: const EdgeInsets.all(8),
+                                child: Form(
+                                  key: _addExpenseFormKey,
+                                  child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'Adjust Cash',
+                                          style: TextStyle(
+                                            color: Colors.purple,
+                                            fontSize: 21,
+                                          ),
+                                        ),
+                                        const SizedBox(
+                                          height: 16,
+                                        ),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceEvenly,
+                                          children: [
+                                            GestureDetector(
+                                              onTap: () {
+                                                _isAddCash = !_isAddCash;
+                                                setState(() {});
+                                              },
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                    milliseconds: 200),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 8,
+                                                        horizontal: 16),
+                                                child: Row(
+                                                  children: [
+                                                    Text(
+                                                      'Add Cash',
+                                                      style: TextStyle(
+                                                          color: _isAddCash
+                                                              ? null
+                                                              : greyDark),
+                                                    ),
+                                                    const SizedBox(
+                                                      width: 4,
+                                                    ),
+                                                    if (_isAddCash)
+                                                      CircleAvatar(
+                                                        backgroundColor: Colors
+                                                            .green.shade50,
+                                                        radius: 16,
+                                                        child: const Icon(
+                                                          Icons.done_rounded,
+                                                          color: Colors.green,
+                                                        ),
+                                                      )
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                            GestureDetector(
+                                              onTap: () {
+                                                _isAddCash = !_isAddCash;
+                                                setState(() {});
+                                              },
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                    milliseconds: 200),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 8,
+                                                        horizontal: 16),
+                                                child: Row(
+                                                  children: [
+                                                    Text(
+                                                      'Reduce Cash',
+                                                      style: TextStyle(
+                                                          color: !_isAddCash
+                                                              ? null
+                                                              : greyDark),
+                                                    ),
+                                                    const SizedBox(
+                                                      width: 4,
+                                                    ),
+                                                    if (!_isAddCash)
+                                                      CircleAvatar(
+                                                        backgroundColor: Colors
+                                                            .green.shade50,
+                                                        radius: 16,
+                                                        child: const Icon(
+                                                          Icons.done_rounded,
+                                                          color: Colors.green,
+                                                        ),
+                                                      )
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(
+                                          height: 16,
+                                        ),
+                                        textFormField(
+                                            focusNode: amountFocusNode,
+                                            controller: amountController,
+                                            fillColor: bgColor,
+                                            isFilled: true,
+                                            maxLines: 1,
+                                            minLines: 1,
+                                            hintText: "Amount",
+                                            inputFormatters: [
+                                              FilteringTextInputFormatter.allow(
+                                                  RegExp(r'^\d+\.?\d{0,2}')),
+                                            ],
+                                            onChanged: (val) {},
+                                            onEditingComplete: () {
+                                              amountFocusNode.nextFocus();
+                                            },
+                                            validator: (val) {
+                                              if (val == null || val.isEmpty) {
+                                                return 'Mandatory';
+                                              }
+                                              return null;
+                                            }),
+                                        const SizedBox(
+                                          height: 16,
+                                        ),
+                                        TextFormField(
+                                          focusNode: dateFocusNode,
+                                          controller: dateText,
+                                          onTap: () async {
+                                            FocusScope.of(context)
+                                                .requestFocus(FocusNode());
+
+                                            date = await showDatePicker(
+                                                    context: context,
+                                                    initialDate: DateTime.now(),
+                                                    firstDate: DateTime(1900),
+                                                    lastDate: DateTime(2100)) ??
+                                                DateTime.now();
+
+                                            dateText.text =
+                                                DateHelper.convertDateToString(
+                                                    date);
+                                          },
+                                          onEditingComplete: () {
+                                            dateFocusNode.nextFocus();
+                                          },
+                                          decoration: const InputDecoration(
+                                              contentPadding:
+                                                  EdgeInsets.symmetric(
+                                                      vertical: 0,
+                                                      horizontal: 8),
+                                              fillColor: bgColor,
+                                              filled: true,
+                                              border: OutlineInputBorder(
+                                                borderSide: BorderSide.none,
+                                              ),
+                                              hintText: 'Date'),
+                                        ),
+                                        const SizedBox(
+                                          height: 16,
+                                        ),
+                                        AppDropdownInput<String?>(
+                                          focusNode: paymentTypeFocusNode,
+                                          hintText: "Payment mode",
+                                          options: AppLists.paymentMode,
+                                          value: selectedPaymentMode,
+                                          onChanged: (String? value) {
+                                            setState(() {
+                                              selectedPaymentMode = value!;
+                                            });
+                                            paymentTypeFocusNode.nextFocus();
+                                          },
+                                          getLabel: (String? value) =>
+                                              value ?? "",
+                                        ),
+                                        const SizedBox(
+                                          height: 16,
+                                        ),
+                                        CheckboxListTile(
+                                            title: const Text('Paid'),
+                                            value: isPaid,
+                                            activeColor: Colors.purple,
+                                            onChanged: (val) {
+                                              isPaid = val!;
+                                              setState(
+                                                () {},
+                                              );
+                                            }),
+                                        const SizedBox(
+                                          height: 16,
+                                        ),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceEvenly,
+                                          children: [
+                                            TextButton(
+                                              onPressed: () {
+                                                context.pop();
+                                              },
+                                              child: const Padding(
+                                                padding: EdgeInsets.symmetric(
+                                                    horizontal: 16),
+                                                child: Text(
+                                                  AppStrings.cancel,
+                                                  style: TextStyle(
+                                                      color: greyLight),
+                                                ),
+                                              ),
+                                            ),
+                                            TextButton(
+                                              style: ButtonStyle(
+                                                backgroundColor:
+                                                    MaterialStateProperty.all<
+                                                        Color>(Colors.purple),
+                                                shape:
+                                                    MaterialStateProperty.all<
+                                                        RoundedRectangleBorder>(
+                                                  RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            18.0),
+                                                  ),
+                                                ),
+                                              ),
+                                              onPressed: () {
+                                                if (_addExpenseFormKey
+                                                        .currentState!
+                                                        .validate() &&
+                                                    selectedExpense != null) {
+                                                  final bill = Bill(
+                                                      invoiceDate: date,
+                                                      invoiceId: Utils
+                                                          .generateBillNumber(),
+                                                      billGeneratedBy: 'Admin',
+                                                      transactionCompleted:
+                                                          isPaid,
+                                                      paymentMode:
+                                                          selectedPaymentMode =
+                                                              'Cash',
+                                                      transactionType:
+                                                          AppStrings.expenses,
+                                                      grandTotal:
+                                                          amountController.text,
+                                                      items: [
+                                                        Item(
+                                                          itemId:
+                                                              selectedExpense!,
+                                                          itemName:
+                                                              selectedExpense!,
+                                                        )
+                                                      ]);
+
+                                                  _dashBoardBloc.add(
+                                                      CreateExpenseEvent(
+                                                          bill: bill));
+                                                }
+                                              },
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 16),
+                                                child: isLoading
+                                                    ? const CircularProgressIndicator()
+                                                    : const Text(
+                                                        AppStrings.save,
+                                                        style: TextStyle(
+                                                            color:
+                                                                Colors.white),
+                                                      ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ]),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  );
+                },
                 child: const Text(
                   'Adjust',
                 ),
