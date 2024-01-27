@@ -114,22 +114,39 @@ class _PartsPageState extends State<PartsPage> {
     super.initState();
   }
 
-  void _setSelectedItem(Item item) {
+  void _setSelectedItem(Item? item) {
     _selectedItem = item;
-    _itemIdEditTextController.text = item.itemId;
-    _itemNameEditTextController.text = item.itemName;
-    _taxableEditTextController.text = Utils.parseString(item.gst);
-    _mrpEditTextController.text = Utils.parseString(item.mrp);
-    _mopEditTextController.text = Utils.parseString(item.mop);
-    _marginEditTextController.text = Utils.parseString(item.margin);
-    _descriptionEditTextController.text = Utils.parseString(item.description);
-    _stockEditTextController.text = Utils.parseStringFromInt(item.stock);
-    _hsnEditTextController.text = Utils.parseString(item.hsnCode);
-    _discountEditPercentageTextController.text =
-        Utils.parseString(item.discountPercentage);
-    _brandEditTextController.text = Utils.parseString(item.brand);
-    _categoryEditTextController.text = Utils.parseString(item.category);
-    _locationEditTextController.text = Utils.parseString(item.location);
+    if (item != null) {
+      _itemIdEditTextController.text = item.itemId;
+      _itemNameEditTextController.text = item.itemName;
+      _taxableEditTextController.text = Utils.parseString(item.gst);
+      _mrpEditTextController.text = Utils.parseString(item.mrp);
+      _mopEditTextController.text = Utils.parseString(item.mop);
+      _marginEditTextController.text = Utils.parseString(item.margin);
+      _descriptionEditTextController.text = Utils.parseString(item.description);
+      _stockEditTextController.text = Utils.parseStringFromInt(item.stock);
+      _hsnEditTextController.text = Utils.parseString(item.hsnCode);
+      _discountEditPercentageTextController.text =
+          Utils.parseString(item.discountPercentage);
+      _brandEditTextController.text = Utils.parseString(item.brand);
+      _categoryEditTextController.text = Utils.parseString(item.category);
+      _locationEditTextController.text = Utils.parseString(item.location);
+    } else {
+      _itemIdEditTextController.clear();
+      _itemNameEditTextController.clear();
+      _taxableEditTextController.clear();
+      _mrpEditTextController.clear();
+      _mopEditTextController.clear();
+      _marginEditTextController.clear();
+      _descriptionEditTextController.clear();
+      _stockEditTextController.clear();
+      _hsnEditTextController.clear();
+      _discountEditPercentageTextController.clear();
+      _brandEditTextController.clear();
+      _categoryEditTextController.clear();
+      _locationEditTextController.clear();
+    }
+
     setState(() {});
   }
 
@@ -239,6 +256,8 @@ class _PartsPageState extends State<PartsPage> {
       _allItemsCount = _itemList.length;
       if (_itemList.isNotEmpty) {
         _setSelectedItem(_itemList.first);
+      } else {
+        _setSelectedItem(null);
       }
       _lowStockItemCount = _getLowStockItemsCount(_itemList);
 
@@ -266,6 +285,8 @@ class _PartsPageState extends State<PartsPage> {
       _itemFilteredList = _itemList;
       if (_itemList.isNotEmpty) {
         _setSelectedItem(_itemList.first);
+      } else {
+        _setSelectedItem(null);
       }
     }
   }

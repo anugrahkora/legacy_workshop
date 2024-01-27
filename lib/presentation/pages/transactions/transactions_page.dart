@@ -72,11 +72,17 @@ class _TransactionsPageState extends State<TransactionsPage> {
     _billsFilteredList = _billsList
         .where((bill) =>
             DateHelper.convertDateToString(bill.invoiceDate).startsWith(val) ||
-            DateHelper.convertDateToString(bill.invoiceDate).contains(val) ||
             bill.invoiceId.startsWith(val) ||
-            bill.invoiceId.contains(val) ||
-            bill.billGeneratedBy.startsWith(val) ||
-            bill.billGeneratedBy.contains(val))
+            bill.billGeneratedBy.toLowerCase().startsWith(val.toLowerCase()) ||
+            (bill.vehicleNumber != null &&
+                bill.vehicleNumber!.startsWith(val)) ||
+            (bill.customerName != null &&
+                bill.customerName!
+                    .toLowerCase()
+                    .startsWith(val.toLowerCase())) ||
+            (bill.customerMobile != null &&
+                bill.customerMobile!.startsWith(val)) ||
+            (bill.grandTotal != null && bill.grandTotal!.startsWith(val)))
         .toList();
     setState(() {});
   }
@@ -90,32 +96,52 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return res.toStringAsFixed(2);
   }
 
-  Widget _getIcon(String? transactionType) {
+  Widget _getIcon(String? transactionType, String? itemId) {
     if (transactionType == AppStrings.sales) {
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: CircleAvatar(
-          backgroundColor: Colors.greenAccent.withOpacity(0.2),
-          child: const Icon(
-            Icons.arrow_upward_rounded,
-            color: Colors.green,
-          ),
-        ),
+      return _buildIcon(
+        icon: Icons.arrow_upward_rounded,
+        backgroundColor: Colors.greenAccent.withOpacity(0.2),
+        color: Colors.green,
       );
     } else if (transactionType == AppStrings.expenses) {
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: CircleAvatar(
-          backgroundColor: Colors.redAccent.withOpacity(0.2),
-          child: const Icon(
-            Icons.arrow_downward_rounded,
-            color: Colors.red,
-          ),
-        ),
+      return _buildIcon(
+        icon: Icons.arrow_downward_rounded,
+        backgroundColor: Colors.redAccent.withOpacity(0.2),
+        color: Colors.red,
       );
-    } else {
-      return const SizedBox();
+    } else if (transactionType == AppStrings.cashAdjustment) {
+      if (itemId == AppStrings.cashAdded) {
+        return _buildIcon(
+          icon: Icons.arrow_upward_rounded,
+          backgroundColor: Colors.greenAccent.withOpacity(0.2),
+          color: Colors.green,
+        );
+      } else if (itemId == AppStrings.cashReduced) {
+        return _buildIcon(
+          icon: Icons.arrow_downward_rounded,
+          backgroundColor: Colors.redAccent.withOpacity(0.2),
+          color: Colors.red,
+        );
+      }
     }
+    return const SizedBox();
+  }
+
+  Widget _buildIcon({
+    IconData? icon,
+    Color? backgroundColor,
+    Color? color,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: CircleAvatar(
+        backgroundColor: backgroundColor,
+        child: Icon(
+          icon,
+          color: color,
+        ),
+      ),
+    );
   }
 
   void _filterTransactions() {
@@ -227,7 +253,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
       _billsFilteredList = _billsList;
       if (_billsList.isNotEmpty) {
-        _selectedBill = _billsList.first;
+        // _selectedBill = _billsList.first;
       }
       _filterTransactions();
     }
@@ -348,92 +374,153 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return CardWidget(
       child: Container(
         constraints: const BoxConstraints.expand(),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(4.0),
-                child: Text(
-                  "Invoice Details",
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              Container(
-                color: greyLightest,
-                padding: const EdgeInsets.all(8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildHeadingText(
-                          label: 'Invoice No',
-                          value: Utils.parseString(_selectedBill?.invoiceId),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      children: [
-                        _buildHeadingText(
-                          label: 'Invoice Date',
-                          value: DateHelper.convertDateToString(
-                              _selectedBill?.invoiceDate),
-                        ),
-                        _buildHeadingText(
-                          label: 'Billed By',
-                          value:
-                              Utils.parseString(_selectedBill?.billGeneratedBy),
-                        ),
-                      ],
-                    )
-                  ],
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.all(8.0),
-                child: Text(
-                  'Billed Items',
-                  style: TextStyle(fontSize: 17),
-                ),
-              ),
-              Row(
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: DataTable(
-                      columns: const [
-                        DataColumn(
-                          label: Text(''),
-                        ),
-                        DataColumn(
-                          label: Text('Name of Expense'),
-                        ),
-                        DataColumn(
-                          label: Text('Total Amount'),
-                        ),
-                      ],
-                      rows: List.generate(
-                          _selectedBill?.items?.length ?? 0,
-                          (index) => DataRow(cells: [
-                                DataCell(Text((index + 1).toString())),
-                                DataCell(Text(Utils.parseString(
-                                    _selectedBill?.items?[index].itemName))),
-                                DataCell(Text(Utils.parseString(
-                                    _selectedBill?.grandTotal))),
-                              ])),
+                  const Padding(
+                    padding: EdgeInsets.all(4.0),
+                    child: Text(
+                      "Invoice Details",
+                      style: TextStyle(fontWeight: FontWeight.bold),
                     ),
+                  ),
+                  Container(
+                    color: greyLightest,
+                    padding: const EdgeInsets.all(8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildHeadingText(
+                              label: 'Invoice No',
+                              value:
+                                  Utils.parseString(_selectedBill?.invoiceId),
+                            ),
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          children: [
+                            _buildHeadingText(
+                              label: 'Invoice Date',
+                              value: DateHelper.convertDateToString(
+                                  _selectedBill?.invoiceDate),
+                            ),
+                            _buildHeadingText(
+                              label: 'Billed By',
+                              value: Utils.parseString(
+                                  _selectedBill?.billGeneratedBy),
+                            ),
+                          ],
+                        )
+                      ],
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.all(8.0),
+                    child: Text(
+                      'Billed Items',
+                      style: TextStyle(fontSize: 17),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DataTable(
+                          columns: const [
+                            DataColumn(
+                              label: Text(''),
+                            ),
+                            DataColumn(
+                              label: Text('Name of Expense'),
+                            ),
+                            DataColumn(
+                              label: Text('Total Amount'),
+                            ),
+                          ],
+                          rows: List.generate(
+                              _selectedBill?.items?.length ?? 0,
+                              (index) => DataRow(cells: [
+                                    DataCell(Text((index + 1).toString())),
+                                    DataCell(Text(Utils.parseString(
+                                        _selectedBill
+                                            ?.items?[index].itemName))),
+                                    DataCell(Text(Utils.parseString(
+                                        _selectedBill?.grandTotal))),
+                                  ])),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(
+                    height: 56,
                   ),
                 ],
               ),
-              const SizedBox(
-                height: 56,
+            ),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: CardWidget(
+                color: primaryColor.withOpacity(0.1),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    const SizedBox(
+                      width: 16,
+                    ),
+                    if (_selectedBill != null &&
+                        !_selectedBill!.transactionCompleted)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 8, horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.shade200,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: const Text(
+                          'Due',
+                          style: TextStyle(
+                              color: Colors.white, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    const SizedBox(
+                      width: 16,
+                    ),
+                    Row(
+                      children: [
+                        const Text(
+                          'Total:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: primaryColor,
+                            fontSize: 17,
+                          ),
+                        ),
+                        const SizedBox(
+                          width: 8,
+                        ),
+                        Text(
+                          "$currency${Utils.parseString(_selectedBill?.grandTotal)}",
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: primaryColor,
+                            fontSize: 17,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -450,7 +537,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.all(4.0),
+                    padding: const EdgeInsets.all(8.0),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -458,22 +545,47 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           "Invoice Details",
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
+                        const Spacer(),
                         TextButton(
-                            onPressed: () {
-                              if (_selectedBill != null) {
-                                _billsBloc.add(
-                                    PrintOtherBillEvent(bill: _selectedBill!));
-                              }
-                            },
-                            child: const Row(
-                              children: [
-                                Text('Print'),
-                                SizedBox(
-                                  width: 8,
-                                ),
-                                Icon(Icons.print),
-                              ],
-                            ))
+                          onPressed: () {
+                            if (_selectedBill != null) {
+                              _billsBloc.add(
+                                  PrintOtherBillEvent(bill: _selectedBill!));
+                            }
+                          },
+                          child: const Row(
+                            children: [
+                              Text(
+                                'Edit',
+                                style: TextStyle(color: secondaryColor2),
+                              ),
+                              SizedBox(
+                                width: 8,
+                              ),
+                              Icon(
+                                Icons.edit_document,
+                                color: secondaryColor2,
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            if (_selectedBill != null) {
+                              _billsBloc.add(
+                                  PrintOtherBillEvent(bill: _selectedBill!));
+                            }
+                          },
+                          child: const Row(
+                            children: [
+                              Text('Print'),
+                              SizedBox(
+                                width: 8,
+                              ),
+                              Icon(Icons.print),
+                            ],
+                          ),
+                        )
                       ],
                     ),
                   ),
@@ -1024,7 +1136,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             width: 8,
           ),
           SizedBox(
-            width: MediaQuery.of(context).size.width * 0.08,
+            width: MediaQuery.of(context).size.width * 0.12,
             child: AppDropdownInput<String>(
               getLabel: (value) => value,
               options: AppLists.transactionTypes,
@@ -1193,22 +1305,37 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
-  String _getLabel(String? transactionType, String? customerName) {
+  String _getLabel(
+      String? transactionType, String? customerName, String? itemId) {
     String label = '';
     if (transactionType == AppStrings.sales) {
       label = '${AppStrings.sales} - ${Utils.parseString(customerName)}';
     } else if (transactionType == AppStrings.expenses) {
       label = AppStrings.expenses;
+    } else if (transactionType == AppStrings.cashAdjustment) {
+      if (itemId != null) {
+        if (itemId == AppStrings.cashAdded) {
+          label = AppStrings.cashAdded;
+        } else if (itemId == AppStrings.cashReduced) {
+          label = AppStrings.cashReduced;
+        }
+      }
     }
 
     return label;
   }
 
-  Color? _getColor(String? transactionType) {
+  Color? _getColor(String? transactionType, String? itemId) {
     if (transactionType == AppStrings.sales) {
       return Colors.green;
     } else if (transactionType == AppStrings.expenses) {
       return Colors.red;
+    } else if (transactionType == AppStrings.cashAdjustment) {
+      if (itemId == AppStrings.cashAdded) {
+        return Colors.green;
+      } else {
+        return Colors.red;
+      }
     } else {
       return null;
     }
@@ -1276,7 +1403,17 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _getIcon(
-                                  _billsFilteredList[index].transactionType),
+                                _billsFilteredList[index].transactionType,
+                                (_billsFilteredList[index].items != null &&
+                                        _billsFilteredList[index]
+                                            .items!
+                                            .isNotEmpty)
+                                    ? _billsFilteredList[index]
+                                        .items
+                                        ?.first
+                                        .itemId
+                                    : null,
+                              ),
                               Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -1285,10 +1422,21 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                           0.08,
                                       child: Text(
                                         _getLabel(
-                                            _billsFilteredList[index]
-                                                .transactionType,
-                                            _billsFilteredList[index]
-                                                .customerName),
+                                          _billsFilteredList[index]
+                                              .transactionType,
+                                          _billsFilteredList[index]
+                                              .customerName,
+                                          (_billsFilteredList[index].items !=
+                                                      null &&
+                                                  _billsFilteredList[index]
+                                                      .items!
+                                                      .isNotEmpty)
+                                              ? _billsFilteredList[index]
+                                                  .items
+                                                  ?.first
+                                                  .itemId
+                                              : null,
+                                        ),
                                       ),
                                     ),
                                     Text(
@@ -1300,16 +1448,53 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                     ),
                                   ]),
                               const Spacer(),
-                              SizedBox(
-                                width: MediaQuery.of(context).size.width * 0.06,
-                                child: Text(
-                                  "$currency ${Utils.parseString(_billsFilteredList[index].grandTotal)}",
-                                  textAlign: TextAlign.end,
-                                  style: TextStyle(
-                                      fontSize: 15,
-                                      color: _getColor(_billsFilteredList[index]
-                                          .transactionType)),
-                                ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  SizedBox(
+                                    width: MediaQuery.of(context).size.width *
+                                        0.06,
+                                    child: Text(
+                                      "$currency ${Utils.parseString(_billsFilteredList[index].grandTotal)}",
+                                      textAlign: TextAlign.end,
+                                      style: TextStyle(
+                                          fontSize: 15,
+                                          color: _getColor(
+                                            _billsFilteredList[index]
+                                                .transactionType,
+                                            (_billsFilteredList[index].items !=
+                                                        null &&
+                                                    _billsFilteredList[index]
+                                                        .items!
+                                                        .isNotEmpty)
+                                                ? _billsFilteredList[index]
+                                                    .items
+                                                    ?.first
+                                                    .itemId
+                                                : null,
+                                          )),
+                                    ),
+                                  ),
+                                  if (!_billsFilteredList[index]
+                                      .transactionCompleted)
+                                    Text(
+                                      'Due',
+                                      style: TextStyle(
+                                          color: Colors.redAccent.shade200,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                  if ((double.tryParse(_billsFilteredList[index]
+                                                  .balanceDue ??
+                                              '0') ??
+                                          0) >
+                                      0)
+                                    const Text(
+                                      'Pending',
+                                      style: TextStyle(
+                                          color: Colors.green,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                ],
                               ),
                             ],
                           ),

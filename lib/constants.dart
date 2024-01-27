@@ -14,6 +14,9 @@ const secondaryColor2 = Color.fromARGB(255, 251, 112, 158);
 const secondaryColor3 = Color.fromARGB(255, 1, 58, 119);
 const secondaryColor4 = Color.fromARGB(255, 107, 1, 119);
 const greyLightest = Color.fromARGB(255, 245, 245, 245);
+const appGrey = Color.fromARGB(255, 61, 61, 61);
+const appRed = Color.fromARGB(255, 179, 9, 0);
+const appGreyLight = Color.fromARGB(255, 240, 240, 240);
 
 const greyLight = Color.fromARGB(255, 202, 202, 202);
 const greyDark = Color.fromARGB(255, 126, 126, 126);
@@ -53,7 +56,12 @@ class AppStrings {
   static const print = 'Print';
   static const sales = 'Sales';
   static const expenses = 'Expenses';
+  static const cashAdjustment = 'Cash Adjustment';
   static const all = 'All';
+  static const cashAdded = 'Cash Added';
+  static const cashReduced = 'Cash Reduced';
+  static const failedToFetchDefaultDirectory =
+      'Failed to fetch default directory';
 }
 
 // Dont change indexes
@@ -70,10 +78,20 @@ class AppMessages {
   ];
 }
 
+class ErrorMessages {
+  static const requiredField = 'Required Field';
+  static const passwordsDontMatch = 'Passwords Doesn\'t match';
+}
+
 class AppLists {
   static const List<String> paymentMode = ['Cash', 'Card', 'Online'];
-  static const List<String> transactionTypes = ['Sales', 'Expenses', 'All',];
-  static const List<String> sortTypes = ['Newest First','Oldest First'];
+  static const List<String> transactionTypes = [
+    'Sales',
+    'Expenses',
+    'Cash Adjustment',
+    'All',
+  ];
+  static const List<String> sortTypes = ['Newest First', 'Oldest First'];
   static const List<String> months = [
     'January',
     'February',
@@ -92,11 +110,12 @@ class AppLists {
 
 class BillConstants {
   static const billHeader = 'TOSI CUSTOM GARAGE';
-  static const place = 'Thaliparamba';
-  static const address = 'Apt. 250 262 Leigh Trail, Adamshaven, NJ 56271-5127';
-  static const phone = '91210232320';
-  static const email = 'test@email.com';
-  static const gstNumber = '123WER424331231231';
+  static const place = 'Taliparamba, Kannur';
+  static const pin = '670141';
+  static const address = 'XVIII/237B Tosi Spares, Chinmaya road, Thrichambalam';
+  static const phone = '9656265545';
+  static const email = 'Tosicustomgarage@gmail.com';
+  static const gstNumber = '';
   static const logo = '''
 <svg width="1199" height="893" viewBox="0 0 1199 893" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M2.4742 25.9183C-4.38351 14.5199 3.82594 0 17.1283 0H1181.19C1194.37 0 1202.6 14.2809 1195.99 25.6821L1144.97 113.634C1141.91 118.909 1136.28 122.156 1130.18 122.156H70.0435C64.0437 122.156 58.4826 119.011 55.3895 113.87L2.4742 25.9183Z" fill="#B30900"/>

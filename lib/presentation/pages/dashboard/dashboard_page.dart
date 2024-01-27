@@ -39,6 +39,7 @@ class _DashboadPageState extends State<DashboadPage> {
   int _lowStockLimit = 10;
   int _lowStockItemCount = 0;
   double _stockValue = 0;
+  double _salesCash = 0;
   double _cashInHand = 0;
   double _expenses = 0;
   DateTime _fromDate = DateTime.now();
@@ -54,6 +55,10 @@ class _DashboadPageState extends State<DashboadPage> {
   Bill? _selectedTransaction;
   double _cashTransactionAmount = 0;
   double _bankTransactionAmount = 0;
+  double _profit = 0;
+  double _pendingAmount = 0;
+  double _payableAmount = 0;
+  double _paidExpense = 0;
 
   @override
   void initState() {
@@ -69,7 +74,7 @@ class _DashboadPageState extends State<DashboadPage> {
     setState(() {});
   }
 
-  double _getExpenses(List<Bill> bills) {
+  double _getAllExpenses(List<Bill> bills) {
     double res = 0;
     for (var bill in bills) {
       if (bill.transactionType == AppStrings.expenses &&
@@ -82,14 +87,29 @@ class _DashboadPageState extends State<DashboadPage> {
     return res;
   }
 
+  double _getPaidExpenses(List<Bill> bills) {
+    double res = 0;
+    for (var bill in bills) {
+      if (bill.transactionType == AppStrings.expenses &&
+          bill.transactionCompleted &&
+          bill.grandTotal != null) {
+        final amount = double.tryParse(bill.grandTotal!) ?? 0;
+
+        res = res + amount;
+      }
+    }
+    return res;
+  }
+
   double _getCashTransactions(List<Bill> bills) {
     double res = 0;
+    double expenses = 0;
     for (var bill in bills) {
       if (bill.transactionCompleted &&
           (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
           bill.paymentMode == 'Cash' &&
           bill.paidAmount != null) {
-        final amount = double.tryParse(bill.grandTotal!) ?? 0;
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
 
         res = res + amount;
       } else if (bill.transactionCompleted &&
@@ -105,6 +125,67 @@ class _DashboadPageState extends State<DashboadPage> {
             }
           }
         }
+      } else if (bill.transactionType == AppStrings.expenses &&
+          bill.transactionCompleted &&
+          bill.grandTotal != null &&
+          (bill.paymentMode == 'Cash')) {
+        expenses = expenses + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
+      }
+    }
+    return res - expenses;
+  }
+
+  double _getProfit(List<Bill> bills) {
+    double res = 0;
+    for (var bill in bills) {
+      if (bill.transactionCompleted &&
+          bill.transactionType == AppStrings.sales &&
+          bill.items != null &&
+          bill.items!.isNotEmpty) {
+        for (var item in bill.items!) {
+          if (item.mop != null &&
+              item.mrp != null &&
+              item.discountPercentage != null) {
+            final purchasePrice = double.tryParse(item.mop!) ?? 0;
+            final salePrice = double.tryParse(item.mrp!) ?? 0;
+            final discount = double.tryParse(item.discountPercentage!) ?? 0;
+            final discountedPrice =
+                (salePrice - (salePrice * (discount / 100)));
+            final profit = (discountedPrice - purchasePrice);
+
+            res = res + profit;
+          }
+        }
+      }
+      final roundOff = double.tryParse(bill.roundoff ?? '0') ?? 0;
+
+      res = res - roundOff;
+      
+    }
+
+    return res;
+  }
+
+  double _getPendingAmount(List<Bill> bills) {
+    double res = 0;
+    for (var bill in bills) {
+      if (bill.transactionCompleted &&
+          bill.balance != null &&
+          (double.tryParse(bill.balance!) ?? 0).isNegative &&
+          bill.balanceDue != null &&
+          (double.tryParse(bill.balanceDue!) ?? 0) > 0) {
+        res = res + (double.tryParse(bill.balanceDue!) ?? 0);
+      }
+    }
+    return res;
+  }
+
+  double _getPayableAmount(List<Bill> bills) {
+    double res = 0;
+    for (var bill in bills) {
+      if (bill.transactionType == AppStrings.expenses &&
+          !bill.transactionCompleted) {
+        res = res + (double.tryParse(bill.grandTotal!) ?? 0);
       }
     }
     return res;
@@ -112,15 +193,18 @@ class _DashboadPageState extends State<DashboadPage> {
 
   double _getBankTransactions(List<Bill> bills) {
     double res = 0;
+    double expenses = 0;
     for (var bill in bills) {
-      if (bill.transactionCompleted &&
+      if (bill.transactionType == AppStrings.sales &&
+          bill.transactionCompleted &&
           (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
           (bill.paymentMode == 'Card' || bill.paymentMode == 'Online') &&
           bill.paidAmount != null) {
         final amount = double.tryParse(bill.paidAmount!) ?? 0;
 
         res = res + amount;
-      } else if (bill.transactionCompleted &&
+      } else if (bill.transactionType == AppStrings.sales &&
+          bill.transactionCompleted &&
           (bill.isPartiallyPaid != null && bill.isPartiallyPaid!) &&
           bill.paidAmount != null &&
           (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
@@ -134,9 +218,14 @@ class _DashboadPageState extends State<DashboadPage> {
             }
           }
         }
+      } else if (bill.transactionType == AppStrings.expenses &&
+          bill.transactionCompleted &&
+          bill.grandTotal != null &&
+          (bill.paymentMode == 'Card' || bill.paymentMode == 'Online')) {
+        expenses = expenses + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
       }
     }
-    return res;
+    return res - expenses;
   }
 
   int _getLowStockItemsCount(List<Item> items) {
@@ -209,10 +298,15 @@ class _DashboadPageState extends State<DashboadPage> {
     if (state is TransactionsFetchedState) {
       _transactionsList = state.bills;
       _transactionsFilteredList = _transactionsList;
-      _cashInHand = _getAllSalesCash(_transactionsList);
-      _expenses = _getExpenses(_transactionsList);
+      _salesCash = _getAllSalesCash(_transactionsList);
+      _expenses = _getAllExpenses(_transactionsList);
       _bankTransactionAmount = _getBankTransactions(_transactionsList);
       _cashTransactionAmount = _getCashTransactions(_transactionsList);
+      _profit = _getProfit(_transactionsList);
+      _pendingAmount = _getPendingAmount(_transactionsList);
+      _payableAmount = _getPayableAmount(_transactionsList);
+      _paidExpense = _getPaidExpenses(_transactionsList);
+      _cashInHand = _salesCash - _paidExpense;
     }
   }
 
@@ -252,6 +346,10 @@ class _DashboadPageState extends State<DashboadPage> {
                   const SizedBox(
                     height: 16,
                   ),
+                  _buildPendingBills(),
+                  const SizedBox(
+                    height: 16,
+                  ),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -277,7 +375,99 @@ class _DashboadPageState extends State<DashboadPage> {
     );
   }
 
-  CardWidget _buildInventory() {
+  Widget _buildPendingBills() {
+    return CardWidget(
+        child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Pending Bills',
+          style: TextStyle(color: greyDark),
+        ),
+        const SizedBox(
+          height: 8,
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16.0),
+              width: MediaQuery.of(context).size.width * 0.13,
+              decoration: BoxDecoration(
+                color: Colors.greenAccent.withOpacity(0.3),
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(8),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Receivable'),
+                      Text(
+                        "$currency${_pendingAmount.toStringAsFixed(2)}",
+                        style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green),
+                      ),
+                    ],
+                  ),
+                  const Icon(
+                    Icons.south_west,
+                    color: Colors.green,
+                  )
+                ],
+              ),
+            ),
+            const SizedBox(
+              width: 8,
+            ),
+            Container(
+              padding: const EdgeInsets.all(16.0),
+              width: MediaQuery.of(context).size.width * 0.13,
+              decoration: BoxDecoration(
+                color: Colors.redAccent.withOpacity(0.3),
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(8),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Payable'),
+                      Text(
+                        "$currency${_payableAmount.toStringAsFixed(2)}",
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Icon(
+                    Icons.north_east,
+                    color: Colors.red,
+                  )
+                ],
+              ),
+            ),
+            const SizedBox(
+              width: 8,
+            ),
+          ],
+        ),
+      ],
+    ));
+  }
+
+  Widget _buildInventory() {
     return CardWidget(
         child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,7 +581,7 @@ class _DashboadPageState extends State<DashboadPage> {
                     ),
                   ),
                   Text(
-                    '$currency $_cashInHand',
+                    '$currency ${_profit.toStringAsFixed(2)}',
                     style: const TextStyle(
                         color: Colors.green,
                         fontSize: 27,
@@ -445,7 +635,6 @@ class _DashboadPageState extends State<DashboadPage> {
                     context: context,
                     builder: (context) {
                       String selectedPaymentMode = 'Cash';
-                      String? selectedExpense;
 
                       DateTime date = DateTime.now();
                       TextEditingController amountController =
@@ -459,7 +648,7 @@ class _DashboadPageState extends State<DashboadPage> {
                         'Wifi',
                         'Salary'
                       ];
-                      bool _isAddCash = true;
+                      bool isAddCash = true;
                       bool isLoading = false;
                       FocusNode dateFocusNode = FocusNode();
                       FocusNode amountFocusNode = FocusNode();
@@ -471,10 +660,10 @@ class _DashboadPageState extends State<DashboadPage> {
                               (BuildContext context, StateSetter setState) {
                             return BlocListener<DashBoardBloc, DashBoardState>(
                               listener: (context, state) {
-                                if (state is ExpenseCreationLoadingState) {
+                                if (state is CashAdjustmentLoadingState) {
                                   isLoading = state.isLoading;
                                 }
-                                if (state is ExpenseCreatedState) {
+                                if (state is CashAdjustmentCreatedState) {
                                   context.pop();
                                   SnackBarHelper.showSuccess(
                                       context, 'Cash Adjusted');
@@ -495,7 +684,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                         const Text(
                                           'Adjust Cash',
                                           style: TextStyle(
-                                            color: Colors.purple,
+                                            color: primaryColor,
                                             fontSize: 21,
                                           ),
                                         ),
@@ -508,7 +697,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                           children: [
                                             GestureDetector(
                                               onTap: () {
-                                                _isAddCash = !_isAddCash;
+                                                isAddCash = !isAddCash;
                                                 setState(() {});
                                               },
                                               child: AnimatedContainer(
@@ -523,14 +712,14 @@ class _DashboadPageState extends State<DashboadPage> {
                                                     Text(
                                                       'Add Cash',
                                                       style: TextStyle(
-                                                          color: _isAddCash
+                                                          color: isAddCash
                                                               ? null
                                                               : greyDark),
                                                     ),
                                                     const SizedBox(
                                                       width: 4,
                                                     ),
-                                                    if (_isAddCash)
+                                                    if (isAddCash)
                                                       CircleAvatar(
                                                         backgroundColor: Colors
                                                             .green.shade50,
@@ -546,7 +735,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                             ),
                                             GestureDetector(
                                               onTap: () {
-                                                _isAddCash = !_isAddCash;
+                                                isAddCash = !isAddCash;
                                                 setState(() {});
                                               },
                                               child: AnimatedContainer(
@@ -561,14 +750,14 @@ class _DashboadPageState extends State<DashboadPage> {
                                                     Text(
                                                       'Reduce Cash',
                                                       style: TextStyle(
-                                                          color: !_isAddCash
+                                                          color: !isAddCash
                                                               ? null
                                                               : greyDark),
                                                     ),
                                                     const SizedBox(
                                                       width: 4,
                                                     ),
-                                                    if (!_isAddCash)
+                                                    if (!isAddCash)
                                                       CircleAvatar(
                                                         backgroundColor: Colors
                                                             .green.shade50,
@@ -665,19 +854,6 @@ class _DashboadPageState extends State<DashboadPage> {
                                         const SizedBox(
                                           height: 16,
                                         ),
-                                        CheckboxListTile(
-                                            title: const Text('Paid'),
-                                            value: isPaid,
-                                            activeColor: Colors.purple,
-                                            onChanged: (val) {
-                                              isPaid = val!;
-                                              setState(
-                                                () {},
-                                              );
-                                            }),
-                                        const SizedBox(
-                                          height: 16,
-                                        ),
                                         Row(
                                           mainAxisAlignment:
                                               MainAxisAlignment.spaceEvenly,
@@ -700,7 +876,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                               style: ButtonStyle(
                                                 backgroundColor:
                                                     MaterialStateProperty.all<
-                                                        Color>(Colors.purple),
+                                                        Color>(primaryColor),
                                                 shape:
                                                     MaterialStateProperty.all<
                                                         RoundedRectangleBorder>(
@@ -713,9 +889,8 @@ class _DashboadPageState extends State<DashboadPage> {
                                               ),
                                               onPressed: () {
                                                 if (_addExpenseFormKey
-                                                        .currentState!
-                                                        .validate() &&
-                                                    selectedExpense != null) {
+                                                    .currentState!
+                                                    .validate()) {
                                                   final bill = Bill(
                                                       invoiceDate: date,
                                                       invoiceId: Utils
@@ -724,23 +899,31 @@ class _DashboadPageState extends State<DashboadPage> {
                                                       transactionCompleted:
                                                           isPaid,
                                                       paymentMode:
-                                                          selectedPaymentMode =
-                                                              'Cash',
+                                                          selectedPaymentMode,
                                                       transactionType:
-                                                          AppStrings.expenses,
+                                                          AppStrings
+                                                              .cashAdjustment,
                                                       grandTotal:
                                                           amountController.text,
                                                       items: [
                                                         Item(
-                                                          itemId:
-                                                              selectedExpense!,
-                                                          itemName:
-                                                              selectedExpense!,
+                                                          itemId: isAddCash
+                                                              ? AppStrings
+                                                                  .cashAdded
+                                                              : AppStrings
+                                                                  .cashReduced,
+                                                          itemName: isAddCash
+                                                              ? AppStrings
+                                                                  .cashAdded
+                                                              : AppStrings
+                                                                  .cashReduced,
                                                         )
                                                       ]);
 
+                                                  // log(bill.toJson().toString());
+
                                                   _dashBoardBloc.add(
-                                                      CreateExpenseEvent(
+                                                      AdjustCashEvent(
                                                           bill: bill));
                                                 }
                                               },
@@ -751,7 +934,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                                 child: isLoading
                                                     ? const CircularProgressIndicator()
                                                     : const Text(
-                                                        AppStrings.save,
+                                                        'Adjust',
                                                         style: TextStyle(
                                                             color:
                                                                 Colors.white),
@@ -1259,8 +1442,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                                         transactionCompleted:
                                                             isPaid,
                                                         paymentMode:
-                                                            selectedPaymentMode =
-                                                                'Cash',
+                                                            selectedPaymentMode,
                                                         transactionType:
                                                             AppStrings.expenses,
                                                         grandTotal:

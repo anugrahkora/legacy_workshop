@@ -7,7 +7,6 @@ import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_events.dart'
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_states.dart';
 
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
-import 'package:legacy_workshop/presentation/widgets/primary_card.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
@@ -446,40 +445,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       itemBuilder: (BuildContext context, int index) {
                         return GestureDetector(
                           onTap: () {
-                            showDialog(
-                              context: context,
-                              builder: (_) => AlertDialog(
-                                scrollable: true,
-                                title: const Text('Change Primary Directory'),
-                                content: Form(
-                                    key: _formKey,
-                                    child: Column(
-                                      children: [
-                                        const Text(
-                                            'Enter Admin Password To Proceed'),
-                                        const SizedBox(
-                                          height: 8,
-                                        ),
-                                        textFormField(
-                                            controller:
-                                                _adminPasswordController,
-                                            hintText: AppStrings.adminPassword,
-                                            onChanged: (password) {},
-                                            validator: (val) {
-                                              if (!_ifAdminPassword) {
-                                                return 'Wrong Password';
-                                              }
-                                              return null;
-                                            }),
-                                      ],
-                                    )),
-                                actions: [
-                                  TextButton(
-                                      onPressed: () {},
-                                      child: const Text('Save'))
-                                ],
-                              ),
-                            );
+                            showCheckPasswordDialog(context);
                           },
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.center,
@@ -538,6 +504,45 @@ class _SettingsPageState extends State<SettingsPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<bool?> showCheckPasswordDialog(BuildContext context) {
+    return showDialog<bool>(
+      context: context,
+      builder: (_) => StatefulBuilder(builder: (context, setState) {
+        return AlertDialog(
+          scrollable: true,
+          title: const Text('Enter Admin Password'),
+          content: Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  const Text('Enter Admin Password To Proceed'),
+                  const SizedBox(
+                    height: 8,
+                  ),
+                  textFormField(
+                      controller: _adminPasswordController,
+                      hintText: AppStrings.adminPassword,
+                      onChanged: (password) {},
+                      validator: (val) {
+                        if (!_ifAdminPassword) {
+                          return 'Wrong Password';
+                        }
+                        return null;
+                      }),
+                ],
+              )),
+          actions: [
+            TextButton(
+                onPressed: () {
+                  // Navigator.pop(context, false);
+                },
+                child: const Text('Confirm'))
+          ],
+        );
+      }),
     );
   }
 }

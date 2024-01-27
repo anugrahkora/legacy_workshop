@@ -62,7 +62,7 @@ class Bill {
   String? balance;
   bool transactionCompleted;
   List<PartialPayment>? partialPayments;
-    String? balanceDue;
+  String? balanceDue;
   String? paidAmount;
   bool? isPartiallyPaid;
 
@@ -126,7 +126,7 @@ class Bill {
     String? cash,
     String? balance,
     bool? transactionCompleted,
-     List<PartialPayment>? partialPayments,
+    List<PartialPayment>? partialPayments,
     String? balanceDue,
     String? paidAmount,
     bool? isPartiallyPaid,
@@ -158,7 +158,7 @@ class Bill {
         cash: cash ?? this.cash,
         balance: balance ?? this.balance,
         transactionCompleted: transactionCompleted ?? this.transactionCompleted,
-          partialPayments: partialPayments ?? this.partialPayments,
+        partialPayments: partialPayments ?? this.partialPayments,
         balanceDue: balanceDue ?? this.balanceDue,
         paidAmount: paidAmount ?? this.paidAmount,
         isPartiallyPaid: isPartiallyPaid ?? this.isPartiallyPaid,
@@ -196,21 +196,22 @@ class Bill {
         balance: json["balance"],
         time: json["time"],
         transactionCompleted: json['transactionCompleted'],
-         partialPayments: json["partialPayments"] == null
+        partialPayments: json["partialPayments"] == null
             ? []
             : List<PartialPayment>.from(json["partialPayments"]!
                 .map((x) => PartialPayment.fromJson(x))),
         balanceDue: json["balanceDue"],
         paidAmount: json["paidAmount"],
-         isPartiallyPaid: json["isPartiallyPaid"],
+        isPartiallyPaid: json["isPartiallyPaid"],
       );
 
   Map<String, dynamic> toJson() => {
         "userId": userId,
         "clientId": clientId,
         "odometerReading": odometerReading,
-        "invoiceDate":
-            "${invoiceDate.year.toString().padLeft(4, '0')}-${invoiceDate.month.toString().padLeft(2, '0')}-${invoiceDate.day.toString().padLeft(2, '0')}",
+        "invoiceDate": invoiceDate.toIso8601String(),
+        // "invoiceDate":
+        //     "${invoiceDate.year.toString().padLeft(4, '0')}-${invoiceDate.month.toString().padLeft(2, '0')}-${invoiceDate.day.toString().padLeft(2, '0')}",
         "invoiceId": invoiceId,
         "vat": vat,
         "paid": paid,
@@ -244,9 +245,8 @@ class Bill {
         "paidAmount": paidAmount,
         "isPartiallyPaid": isPartiallyPaid,
       };
-
-      
 }
+
 class PartialPayment {
   String? amount;
   String? paymentMode;

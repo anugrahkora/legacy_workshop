@@ -27,7 +27,7 @@ class AppDropdownInput<T> extends StatelessWidget {
           decoration: InputDecoration(
             floatingLabelBehavior: FloatingLabelBehavior.never,
             labelText: hintText,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            contentPadding: const EdgeInsets.only(left: 4),
             fillColor: bgColor,
             filled: true,
             hoverColor: Colors.blue,

@@ -38,3 +38,10 @@ class ExpenseCreationLoadingState extends DashBoardState {
 
   ExpenseCreationLoadingState(this.isLoading);
 }
+class CashAdjustmentLoadingState extends DashBoardState {
+  final bool isLoading;
+
+  CashAdjustmentLoadingState(this.isLoading);
+}
+
+class CashAdjustmentCreatedState extends DashBoardState {}

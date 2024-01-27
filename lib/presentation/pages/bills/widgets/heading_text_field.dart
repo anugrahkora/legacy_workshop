@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:legacy_workshop/constants.dart';
 
 Row headingTextField(
@@ -8,7 +9,10 @@ Row headingTextField(
     required TextEditingController controller,
     Function(String)? onChanged,
     bool isReadOnly = false,
-    Function()? onEditingComplete}) {
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    Function()? onEditingComplete,
+    
+    List<TextInputFormatter>? inputFormatters}) {
   return Row(
     children: [
       const SizedBox(
@@ -30,6 +34,8 @@ Row headingTextField(
             readOnly: isReadOnly,
             controller: controller,
             onChanged: onChanged,
+            textCapitalization: textCapitalization,
+            inputFormatters: inputFormatters,
             onEditingComplete: onEditingComplete,
             decoration: InputDecoration(
                 contentPadding:

@@ -64,9 +64,8 @@ class BillsApiImpl extends BillsApi {
           final jsonData = json.decode(await file.readAsString());
 
           res = Bills.fromJson(jsonData).bills ?? [];
-
         } else {
-          throw Exception(AppStrings.noData);
+          res = [];
         }
       } else {
         throw Exception(AppStrings.noData);

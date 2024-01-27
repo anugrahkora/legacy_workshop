@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:legacy_workshop/constants.dart';
 
 TextFormField textFormField(
     {FocusNode? focusNode,
@@ -28,14 +27,14 @@ TextFormField textFormField(
     minLines: minLines,
     maxLines: maxLines,
     onTap: onTap,
-    
+    textInputAction: TextInputAction.next,
     onEditingComplete: onEditingComplete,
     decoration: InputDecoration(
       hintText: hintText,
       suffixIcon: suffixIcon,
       fillColor: fillColor,
       filled: isFilled,
-     border: OutlineInputBorder(
+      border: OutlineInputBorder(
           borderSide: BorderSide.none,
           borderRadius: BorderRadius.circular(5.0)),
       // enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),

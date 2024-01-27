@@ -1,6 +1,6 @@
 String baseUrl = '';
 String basePort = '';
-const encryptKey = "apachertr310";
+const productKey = "rr310";
 const appFolderName = 'legacy_garage';
 const employeesFile = 'employees.json';
 const partsFile = 'parts.json';

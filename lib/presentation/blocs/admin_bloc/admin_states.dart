@@ -115,3 +115,9 @@ class DefaultPrinterFetchedState extends AdminState{
 
   DefaultPrinterFetchedState({required this.dir});
 }
+
+class AdminPasswordUpdateLoadingState extends AdminState {
+  final bool isLoading;
+
+  AdminPasswordUpdateLoadingState(this.isLoading);
+}

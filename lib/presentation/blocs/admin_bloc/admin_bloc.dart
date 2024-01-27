@@ -70,10 +70,47 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
   }
 
   FutureOr<void> _updateAdminPassword(
-      UpdateAdminPasswordEvent event, Emitter<AdminState> emit) {}
+      UpdateAdminPasswordEvent event, Emitter<AdminState> emit) async {
+    try {
+      emit(AdminPasswordUpdateLoadingState(true));
+      final repository = DisksRepository();
+      List<Disk> disks = [];
+
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+      await adminRepository
+          .updateAdminPassword(event.password, path)
+          .then((success) async {
+        if (success) {
+          await Future.delayed(const Duration(seconds: 1));
+          emit(AdminPasswordUpdatedState());
+        }
+      });
+    } catch (e) {
+      emit(AdminErrorState(e.toString()));
+    }
+    emit(AdminPasswordUpdateLoadingState(false));
+  }
 
   FutureOr<void> _getAdminPassword(
-      GetAdminPasswordEvent event, Emitter<AdminState> emit) {}
+      GetAdminPasswordEvent event, Emitter<AdminState> emit) async {
+    try {
+      emit(AdminLoadingState(true));
+      final repository = DisksRepository();
+      List<Disk> disks = [];
+
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+      await adminRepository.getAdminPassword(path).then((password) {
+        if (password != null) {
+          emit(AdminPasswordFetchState(adminPassword: password));
+        }
+      });
+    } catch (e) {
+      emit(AdminErrorState(e.toString()));
+    }
+    emit(AdminLoadingState(false));
+  }
 
   _checkConfigFileExists(
     CheckConfigFileExistsEvent event,
@@ -220,15 +257,13 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     Emitter<AdminState> emit,
   ) async {
     emit(ConfigureLoadingState(true));
-     final repository = DisksRepository();
+    final repository = DisksRepository();
     List<Disk> disks = [];
 
     disks = await repository.query;
     final path = disks.last.mountpoints.first.path;
     try {
-      await adminRepository
-          .setConfig(event.config, path)
-          .then((success) async {
+      await adminRepository.setConfig(event.config, path).then((success) async {
         if (success) {
           await Future.delayed(const Duration(seconds: 1));
           emit(ConfigurationSetState());
@@ -247,20 +282,19 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     emit(ConfigureLoadingState(false));
   }
 
-  FutureOr<void> _defaultPrimaryDirFetched(GetDefaultPrimaryDirEvent event, Emitter<AdminState> emit,) async{
-
+  FutureOr<void> _defaultPrimaryDirFetched(
+    GetDefaultPrimaryDirEvent event,
+    Emitter<AdminState> emit,
+  ) async {
     emit(AdminLoadingState(true));
     try {
-        final repository = DisksRepository();
+      final repository = DisksRepository();
       List<Disk> disks = [];
 
       disks = await repository.query;
       final path = disks.last.mountpoints.first.path;
-      await adminRepository
-          .getDefaultPrimaryDir(path)
-          .then((dir) async {
-        if (dir!=null) {
-          
+      await adminRepository.getDefaultPrimaryDir(path).then((dir) async {
+        if (dir != null) {
           emit(DefaultPrimaryDirFetchedState(dir: dir));
         } else {
           emit(
@@ -277,19 +311,19 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     emit(AdminLoadingState(false));
   }
 
-  FutureOr<void> _defaultBackupDirFetched(GetDefaultBackupDirEvent event, Emitter<AdminState> emit,) async{
-      emit(AdminLoadingState(true));
+  FutureOr<void> _defaultBackupDirFetched(
+    GetDefaultBackupDirEvent event,
+    Emitter<AdminState> emit,
+  ) async {
+    emit(AdminLoadingState(true));
     try {
-        final repository = DisksRepository();
+      final repository = DisksRepository();
       List<Disk> disks = [];
 
       disks = await repository.query;
       final path = disks.last.mountpoints.first.path;
-      await adminRepository
-          .getDefaultBackupDir(path)
-          .then((dir) async {
-        if (dir!=null) {
-          
+      await adminRepository.getDefaultBackupDir(path).then((dir) async {
+        if (dir != null) {
           emit(DefaultBackupDirFetchedState(dir: dir));
         } else {
           emit(
@@ -306,8 +340,11 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     emit(AdminLoadingState(false));
   }
 
-  FutureOr<void> _defaultPrinterFetched(GetDefaultPrinterEvent event, Emitter<AdminState> emit,)async {
-     try {
+  FutureOr<void> _defaultPrinterFetched(
+    GetDefaultPrinterEvent event,
+    Emitter<AdminState> emit,
+  ) async {
+    try {
       final repository = DisksRepository();
       List<Disk> disks = [];
 
@@ -323,7 +360,6 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
         }
       });
     } catch (e) {
-   
       emit(
         AdminErrorState('Failed'),
       );

@@ -92,7 +92,7 @@ class Transaction {
   Map<String, dynamic> toJson() => {
         "description": description,
         "date":
-            "${date!.year.toString().padLeft(4, '0')}-${date!.month.toString().padLeft(2, '0')}-${date!.day.toString().padLeft(2, '0')}",
+           date!=null? date!.toIso8601String(): null,
         "amount": amount,
         "invoiceId": invoiceId,
         "transactionId": transactionId,

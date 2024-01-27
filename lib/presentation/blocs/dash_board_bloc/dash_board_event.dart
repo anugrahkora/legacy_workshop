@@ -13,3 +13,8 @@ class CreateExpenseEvent extends DashBoardEvent{
 
   CreateExpenseEvent({required this.bill});
 }
+class AdjustCashEvent extends DashBoardEvent{
+  final Bill bill;
+
+  AdjustCashEvent({required this.bill});
+}

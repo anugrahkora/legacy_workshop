@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
+import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/print_helper.dart';
 // ignore: depend_on_referenced_packages
 import 'package:pdf/pdf.dart';
@@ -67,6 +68,15 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
 
   int get selectedBill => _selectedBillIndex;
   List<Bill> get bills => _bills;
+
+  Future<String?> _fetchPrimaryDirectory() async {
+    final repository = DisksRepository();
+    List<Disk> disks = [];
+
+    disks = await repository.query;
+    final path = disks.last.mountpoints.first.path;
+    return await adminRepository.getDefaultPrimaryDir(path);
+  }
 
   FutureOr<void> _initialiseBills(
       InitialiseBillsEvent event, Emitter<BillsState> emit) async {
@@ -220,21 +230,26 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   ) async {
     emit(ItemListLoadingState(true));
     try {
-      const path = 'path';
-      await partsRepository.getItems(path).then((items) {
-        final filteredItems = items.where(
-          (item) {
-            final stock = item.stock ?? 0;
-            return stock > 0;
-          },
-        ).toList();
-        filteredItems.where(
-          (item) {
-            return true;
-          },
-        );
-        emit(ItemListFetchedState(items: filteredItems));
-      });
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await partsRepository.getItems(path).then((items) {
+          final filteredItems = items.where(
+            (item) {
+              final stock = item.stock ?? 0;
+              return stock > 0;
+            },
+          ).toList();
+          filteredItems.where(
+            (item) {
+              return true;
+            },
+          );
+          emit(ItemListFetchedState(items: filteredItems));
+        });
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
     } catch (e) {
       emit(BillsErrorState(e.toString(), ErrorType.error));
     }
@@ -248,35 +263,36 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     bool res = true;
     try {
       emit(BillsSavingLoadingState(true));
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
-      if (_bills[_selectedBillIndex].items != null &&
-          _bills[_selectedBillIndex].items!.isEmpty) {
-        emit(BillsErrorState("No Items Added", ErrorType.info));
-      } else {
-        await billsRepository
-            .saveBill(_bills[_selectedBillIndex], path)
-            .then((success) async {
-          if (success) {
-            for (Item item in _bills[_selectedBillIndex].items!) {
-              if (item.qty != null) {
-                bool decremented =
-                    await partsRepository.decrementItemQuantityFromStock(
-                        path, item.itemId, item.qty!);
-                if (!decremented) {
-                  res = false;
-                  break;
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        if (_bills[_selectedBillIndex].items != null &&
+            _bills[_selectedBillIndex].items!.isEmpty) {
+          emit(BillsErrorState("No Items Added", ErrorType.info));
+        } else {
+          await billsRepository
+              .saveBill(_bills[_selectedBillIndex], path)
+              .then((success) async {
+            if (success) {
+              for (Item item in _bills[_selectedBillIndex].items!) {
+                if (item.qty != null) {
+                  bool decremented =
+                      await partsRepository.decrementItemQuantityFromStock(
+                          path, item.itemId, item.qty!);
+                  if (!decremented) {
+                    res = false;
+                    break;
+                  }
                 }
               }
-            }
 
-            if (res) {
-              emit(BillsSavedState());
-            } else {
-              emit(BillsErrorState("Failed To Save Bill", ErrorType.error));
+              if (res) {
+                emit(BillsSavedState());
+              } else {
+                emit(BillsErrorState("Failed To Save Bill", ErrorType.error));
+              }
             }
-          }
-        });
+          });
+        }
       }
     } catch (e) {
       emit(BillsErrorState("Failed To Save Bill", ErrorType.error));
@@ -337,17 +353,22 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   ) async {
     try {
       emit(BillsLoadingState(true));
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
-      await billsRepository.fetchBills(path).then((bills) async {
-        List<Bill> fetchedBills = bills;
-        fetchedBills.sort(
-          (a, b) => b.invoiceDate.compareTo(a.invoiceDate),
-        );
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository.fetchBills(path).then((bills) async {
+          List<Bill> fetchedBills = bills;
+          fetchedBills.sort(
+            (a, b) => b.invoiceDate.compareTo(a.invoiceDate),
+          );
 
-        emit(BillsFetchedState(bills: fetchedBills));
-      });
+          emit(BillsFetchedState(bills: fetchedBills));
+        });
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
     } catch (e) {
+      log(e.toString());
       emit(BillsErrorState("Failed To Fetch Transactions", ErrorType.error));
     }
     emit(BillsLoadingState(false));
@@ -359,26 +380,30 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   ) async {
     try {
       emit(BillsLoadingState(true));
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
-      await employeeRepository.fetchEmployee(path).then((value) {
-        List<Employee> employees = value;
-        employees.add(
-          Employee(employeeId: '0', employeeName: 'ADMIN'),
-        );
-        final employee = prefsRepo.getBillGenerator();
-        if (employee != null) {
-          emit(
-            EmployeeFetchedState(
-                employees: employees, defaultEmployee: employee),
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await employeeRepository.fetchEmployee(path).then((value) {
+          List<Employee> employees = value;
+          employees.add(
+            Employee(employeeId: '0', employeeName: 'ADMIN'),
           );
-        } else {
-          emit(
-            EmployeeFetchedState(
-                employees: employees, defaultEmployee: employees.first),
-          );
-        }
-      });
+          final employee = prefsRepo.getBillGenerator();
+          if (employee != null) {
+            emit(
+              EmployeeFetchedState(
+                  employees: employees, defaultEmployee: employee),
+            );
+          } else {
+            emit(
+              EmployeeFetchedState(
+                  employees: employees, defaultEmployee: employees.first),
+            );
+          }
+        });
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
     } catch (e) {
       emit(BillsErrorState("Failed To Fetch Employees", ErrorType.error));
     }
@@ -468,56 +493,64 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       List<Disk> disks = [];
       String fullPath = '';
       disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final configPath = disks.last.mountpoints.first.path;
 
-      await adminRepository.getDefaultPrinterDir(path).then((dir) async {
+      await adminRepository.getDefaultPrinterDir(configPath).then((dir) async {
         if (dir != null) {
           List<Printer> printers = await Printing.listPrinters();
           final defaultPrinter =
               printers.firstWhereOrNull((element) => element.name == dir);
           if (defaultPrinter != null) {
-            final doc = pw.Document();
-            final generatedPage = await generatePage(
-              _bills[_selectedBillIndex],
-            );
-            doc.addPage(generatedPage);
+            final path = await _fetchPrimaryDirectory();
+            if (path != null) {
+              final doc = pw.Document();
+              final generatedPage = await generatePage(
+                _bills[_selectedBillIndex],
+              );
+              doc.addPage(generatedPage);
 
-            final Directory appDocDirFolder =
-                Directory('$path/$appFolderName/$billsFile');
-            if (await appDocDirFolder.exists()) {
-              fullPath = appDocDirFolder.path;
-            } else {
-              final Directory appDocDirNewFolder =
-                  await appDocDirFolder.create(recursive: true);
-              fullPath = appDocDirNewFolder.path;
-            }
-            File file =
-                File("$fullPath/${_bills[_selectedBillIndex].invoiceId}.pdf");
+              final Directory appDocDirFolder = Directory(
+                  '$path/$appFolderName/$billsFile/${DateHelper.convertDateToString(_bills[_selectedBillIndex].invoiceDate)}');
+              if (await appDocDirFolder.exists()) {
+                fullPath = appDocDirFolder.path;
+              } else {
+                final Directory appDocDirNewFolder =
+                    await appDocDirFolder.create(recursive: true);
+                fullPath = appDocDirNewFolder.path;
+              }
+              File file =
+                  File("$fullPath/${_bills[_selectedBillIndex].invoiceId}.pdf");
 
-            await file.writeAsBytes(await doc.save());
-            final res = await Printing.directPrintPdf(
-              printer: defaultPrinter,
-              onLayout: (_) => doc.save(),
-              format: PdfPageFormat.roll80,
-              usePrinterSettings: true,
-            );
-
-            if (res) {
-              _bills[_selectedBillIndex] = _bills[_selectedBillIndex].copyWith(
-                transactionCompleted: true,
+              await file.writeAsBytes(await doc.save());
+              final res = await Printing.directPrintPdf(
+                printer: defaultPrinter,
+                onLayout: (_) => doc.save(),
+                format: PdfPageFormat.roll80,
+                usePrinterSettings: true,
               );
 
-              emit(BillPrintedSuccessState(
-                bill: _bills[_selectedBillIndex],
-                bills: _bills,
-              ));
+              if (res) {
+                _bills[_selectedBillIndex] =
+                    _bills[_selectedBillIndex].copyWith(
+                  transactionCompleted: true,
+                );
+
+                emit(BillPrintedSuccessState(
+                  bill: _bills[_selectedBillIndex],
+                  bills: _bills,
+                ));
+              } else {
+                emit(BillsErrorState('Failed To Print', ErrorType.error));
+              }
             } else {
-              emit(BillsErrorState('Failed To Print', ErrorType.error));
+              emit(BillsErrorState(
+                  AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
             }
           }
         } else {}
       });
     } catch (e) {
+      log(e.toString());
       emit(BillsErrorState(e.toString(), ErrorType.error));
     }
     emit(PrintingLoadingState(false));
@@ -602,47 +635,53 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       List<Disk> disks = [];
       String fullPath = '';
       disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final configPath = disks.last.mountpoints.first.path;
 
-      await adminRepository.getDefaultPrinterDir(path).then((dir) async {
+      await adminRepository.getDefaultPrinterDir(configPath).then((dir) async {
         if (dir != null) {
           List<Printer> printers = await Printing.listPrinters();
           final defaultPrinter =
               printers.firstWhereOrNull((element) => element.name == dir);
           if (defaultPrinter != null) {
-            final doc = pw.Document();
-            final generatedPage = await generatePage(
-              event.bill,
-            );
-            doc.addPage(generatedPage);
+            final path = await _fetchPrimaryDirectory();
+            if (path != null) {
+              final doc = pw.Document();
+              final generatedPage = await generatePage(
+                event.bill,
+              );
+              doc.addPage(generatedPage);
 
-            final Directory appDocDirFolder =
-                Directory('$path/$appFolderName/$billsFile');
-            if (await appDocDirFolder.exists()) {
-              fullPath = appDocDirFolder.path;
+              final Directory appDocDirFolder =
+                  Directory('$path/$appFolderName/$billsFile');
+              if (await appDocDirFolder.exists()) {
+                fullPath = appDocDirFolder.path;
+              } else {
+                final Directory appDocDirNewFolder =
+                    await appDocDirFolder.create(recursive: true);
+                fullPath = appDocDirNewFolder.path;
+              }
+              File file =
+                  File("$fullPath/${_bills[_selectedBillIndex].invoiceId}.pdf");
+
+              await file.writeAsBytes(await doc.save());
+              final res = await Printing.directPrintPdf(
+                printer: defaultPrinter,
+                onLayout: (_) => doc.save(),
+                format: PdfPageFormat.roll80,
+                usePrinterSettings: true,
+              );
+
+              if (res) {
+                emit(PrintedSuccessState(
+                  bill: event.bill,
+                  bills: _bills,
+                ));
+              } else {
+                emit(BillsErrorState('Failed To Print', ErrorType.error));
+              }
             } else {
-              final Directory appDocDirNewFolder =
-                  await appDocDirFolder.create(recursive: true);
-              fullPath = appDocDirNewFolder.path;
-            }
-            File file =
-                File("$fullPath/${_bills[_selectedBillIndex].invoiceId}.pdf");
-
-            await file.writeAsBytes(await doc.save());
-            final res = await Printing.directPrintPdf(
-              printer: defaultPrinter,
-              onLayout: (_) => doc.save(),
-              format: PdfPageFormat.roll80,
-              usePrinterSettings: true,
-            );
-
-            if (res) {
-              emit(PrintedSuccessState(
-                bill: event.bill,
-                bills: _bills,
-              ));
-            } else {
-              emit(BillsErrorState('Failed To Print', ErrorType.error));
+              emit(BillsErrorState(
+                  AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
             }
           }
         } else {}

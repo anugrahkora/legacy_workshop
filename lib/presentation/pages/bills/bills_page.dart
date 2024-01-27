@@ -19,6 +19,7 @@ import 'package:legacy_workshop/presentation/pages/bills/widgets/table_text_fiel
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
 import 'package:legacy_workshop/presentation/widgets/primary_card.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
+import 'package:legacy_workshop/utils/input_helper.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
 import 'package:legacy_workshop/utils/utils.dart';
@@ -615,7 +616,7 @@ class _BillsPageState extends State<BillsPage> {
       isPartiallyPaid: _partialPayment,
       partialPayments: _partialPayments,
     );
-    log(billToSave.toJson().toString());
+    // log(billToSave.toJson().toString());
 
     _billsBloc.add(SaveBillDataEvent(
       bill: billToSave,
@@ -644,6 +645,7 @@ class _BillsPageState extends State<BillsPage> {
             itemName: items[index].itemName,
             qty: items[index].qty,
             mrp: items[index].mrp,
+            mop: items[index].mop,
             discountPercentage: items[index].discountPercentage,
           ),
         );
@@ -661,6 +663,7 @@ class _BillsPageState extends State<BillsPage> {
           itemName: _selectedItemToAdd!.itemName,
           mrp: _selectedItemToAdd!.mrp,
           qty: 1,
+          mop: _selectedItemToAdd!.mop,
           gst: _selectedItemToAdd!.gst,
           discountPercentage: _selectedItemToAdd!.discountPercentage,
         )
@@ -1880,99 +1883,7 @@ class _BillsPageState extends State<BillsPage> {
             ),
           ),
 
-          //      SearchField<Item>(
-          //       suggestionAction: SuggestionAction.next,
-          //       enabled: true,
-          //       focusNode: _addItemFocusNode,
-          //       controller: _itemDetailsController,
-          //       autovalidateMode: AutovalidateMode.always,
-          //       searchInputDecoration: InputDecoration(
-          //         hintText: AppStrings.itemCodeName,
-          //         isDense: true,
-          //         fillColor: Colors.white,
-          //         filled: true,
-          //         focusColor: Colors.white,
-          //         prefixIcon: const Icon(Icons.search),
-          //         border: OutlineInputBorder(
-          //           borderRadius: BorderRadius.circular(
-          //             8,
-          //           ),
-          //         ),
-          //       ),
-          //       onSuggestionTap: (searchItem) {
-          //         _selectedItemToAdd = searchItem.item;
-          //       },
-          //       maxSuggestionsInViewPort: 7,
-          //       onSearchTextChanged: (searchEntry) {
-          //         return _itemsList
-          //             .where((element) =>
-          //                 element.itemName
-          //                     .toLowerCase()
-          //                     .contains(searchEntry) ||
-          //                 element.itemId
-          //                     .toLowerCase()
-          //                     .contains(searchEntry))
-          //             .map((e) => SearchFieldListItem<Item>(
-          //                   e.itemName,
-          //                   item: e,
-          //                   child: Padding(
-          //                     padding: const EdgeInsets.all(8.0),
-          //                     child: Column(
-          //                       mainAxisAlignment: MainAxisAlignment.center,
-          //                       crossAxisAlignment:
-          //                           CrossAxisAlignment.start,
-          //                       children: [
-          //                         Text(
-          //                           e.itemName,
-          //                           style: const TextStyle(
-          //                             fontSize: 15,
-          //                           ),
-          //                         ),
-          //                         Text(
-          //                           e.itemId,
-          //                           style: const TextStyle(
-          //                               fontWeight: FontWeight.bold),
-          //                         ),
-          //                       ],
-          //                     ),
-          //                   ),
-          //                 ))
-          //             .toList();
-          //       },
-          //       suggestionItemDecoration:
-          //           const BoxDecoration(color: greyLightest),
-          //       itemHeight: 72,
-          //       suggestions: _itemsList
-          //           .map(
-          //             (e) => SearchFieldListItem<Item>(
-          //               e.itemName,
-          //               item: e,
-          //               child: Padding(
-          //                 padding: const EdgeInsets.all(8.0),
-          //                 child: Column(
-          //                   mainAxisAlignment: MainAxisAlignment.center,
-          //                   crossAxisAlignment: CrossAxisAlignment.start,
-          //                   children: [
-          //                     Text(
-          //                       e.itemName,
-          //                       style: const TextStyle(
-          //                         fontSize: 15,
-          //                       ),
-          //                     ),
-          //                     Text(
-          //                       e.itemId,
-          //                       style: const TextStyle(
-          //                           fontWeight: FontWeight.bold),
-          //                     ),
-          //                   ],
-          //                 ),
-          //               ),
-          //             ),
-          //           )
-          //           .toList(),
-          //     ),
-          //   ),
-          // ),
+          
           MaterialButton(
             padding: const EdgeInsets.all(16.0),
             color: primaryColor,
@@ -2217,8 +2128,12 @@ class _BillsPageState extends State<BillsPage> {
                   focusNode: _vehicleNumberFocus,
                   label: 'Vehicle',
                   hintText: 'Reg Number',
+                  textCapitalization: TextCapitalization.characters,
                   controller: vehicleNumber,
                   onChanged: onVehicleNumberChanged,
+                  inputFormatters: [
+                    UpperCaseTextFormatter(),
+                  ],
                   onEditingComplete: () {
                     FocusScope.of(context).requestFocus(_odometerFocus);
                   }),
