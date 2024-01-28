@@ -52,3 +52,20 @@ class SetConfigEvent extends AdminEvents{
 class GetDefaultPrimaryDirEvent extends AdminEvents{}
 class GetDefaultBackupDirEvent extends AdminEvents{}
 class GetDefaultPrinterEvent extends AdminEvents{}
+
+
+class UpdatePrimaryDirectoryEvent extends AdminEvents {
+  final String dir;
+
+  UpdatePrimaryDirectoryEvent({required this.dir});
+}
+class UpdateBackupDirectoryEvent extends AdminEvents {
+  final String dir;
+
+  UpdateBackupDirectoryEvent({required this.dir});
+}
+class UpdateDefaultPrinterEvent extends AdminEvents {
+  final String dir;
+
+  UpdateDefaultPrinterEvent({required this.dir});
+}

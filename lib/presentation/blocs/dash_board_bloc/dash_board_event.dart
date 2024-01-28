@@ -1,4 +1,5 @@
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/employee_entity.dart';
 
 abstract class DashBoardEvent {}
 
@@ -17,4 +18,14 @@ class AdjustCashEvent extends DashBoardEvent{
   final Bill bill;
 
   AdjustCashEvent({required this.bill});
+}
+
+class FetchEmployeesEvent extends DashBoardEvent{
+
+}
+
+class CreateNewEmployeeEvent extends DashBoardEvent {
+  final Employee newEmployee;
+
+  CreateNewEmployeeEvent({required this.newEmployee});
 }

@@ -121,3 +121,13 @@ class AdminPasswordUpdateLoadingState extends AdminState {
 
   AdminPasswordUpdateLoadingState(this.isLoading);
 }
+
+class PrimaryDirUpdatedState extends AdminState{
+  
+}
+class BackupDirUpdatedState extends AdminState{
+
+}
+class DefaultPrinterUpdatedState extends AdminState{
+
+}

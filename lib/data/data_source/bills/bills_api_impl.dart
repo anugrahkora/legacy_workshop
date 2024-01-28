@@ -1,8 +1,5 @@
 import 'dart:convert';
-import 'dart:developer';
 import 'dart:io';
-
-import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/api/bills_api/bills_api.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
@@ -68,7 +65,7 @@ class BillsApiImpl extends BillsApi {
           res = [];
         }
       } else {
-        throw Exception(AppStrings.noData);
+        res = [];
       }
       return res;
     } catch (e) {

@@ -2,12 +2,14 @@
 
 import 'dart:developer';
 
+import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/employee_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_event.dart';
@@ -19,6 +21,7 @@ import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
 import 'package:legacy_workshop/utils/utils.dart';
+import 'package:uuid/uuid.dart';
 
 class DashboadPage extends StatefulWidget {
   const DashboadPage({super.key});
@@ -35,11 +38,14 @@ class _DashboadPageState extends State<DashboadPage> {
   final _addExpenseFormKey = GlobalKey<FormState>();
   bool _isLoading = false;
   List<Item> _itemList = [];
+  var uuid = const Uuid();
   List<Item> _itemFilteredList = [];
   int _lowStockLimit = 10;
   int _lowStockItemCount = 0;
   double _stockValue = 0;
   double _salesCash = 0;
+  double _cashAdded = 0;
+  double _cashReduced = 0;
   double _cashInHand = 0;
   double _expenses = 0;
   DateTime _fromDate = DateTime.now();
@@ -59,12 +65,16 @@ class _DashboadPageState extends State<DashboadPage> {
   double _pendingAmount = 0;
   double _payableAmount = 0;
   double _paidExpense = 0;
+  List<Employee> _employeeList = [];
+  final _newEmployeeIdController = TextEditingController();
+  final _newEmployeeNameController = TextEditingController();
 
   @override
   void initState() {
     _dashBoardBloc = BlocProvider.of<DashBoardBloc>(context);
     _dashBoardBloc.add(FetchPartsListEvent());
     _dashBoardBloc.add(FetchTransactionsListEvent());
+    _dashBoardBloc.add(FetchEmployeesEvent());
 
     super.initState();
   }
@@ -160,7 +170,6 @@ class _DashboadPageState extends State<DashboadPage> {
       final roundOff = double.tryParse(bill.roundoff ?? '0') ?? 0;
 
       res = res - roundOff;
-      
     }
 
     return res;
@@ -253,18 +262,74 @@ class _DashboadPageState extends State<DashboadPage> {
     return res;
   }
 
-  double _getAllSalesCash(List<Bill> bills) {
-    double res = 0;
+  void _getAllSalesCash(List<Bill> bills) {
+    double salesCash = 0;
+    double cashAdded = 0;
+    double cashReduced = 0;
     for (var bill in bills) {
       if (bill.transactionCompleted &&
           bill.paidAmount != null &&
           bill.transactionType == AppStrings.sales) {
         final amount = double.tryParse(bill.paidAmount!) ?? 0;
 
-        res = res + amount;
+        salesCash = salesCash + amount;
+      } else if (bill.transactionCompleted &&
+          bill.paidAmount != null &&
+          bill.transactionType == AppStrings.cashAdjustment &&
+          bill.items != null &&
+          bill.items!.isNotEmpty &&
+          bill.items!.first.itemId == AppStrings.cashAdded) {
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+
+        cashAdded = cashAdded + amount;
+      } else if (bill.transactionCompleted &&
+          bill.paidAmount != null &&
+          bill.transactionType == AppStrings.cashAdjustment &&
+          bill.items != null &&
+          bill.items!.isNotEmpty &&
+          bill.items!.first.itemId == AppStrings.cashReduced) {
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+
+        cashReduced = cashReduced + amount;
       }
     }
-    return res;
+    _salesCash = salesCash;
+    _cashAdded = cashAdded;
+    _cashReduced = cashReduced;
+  }
+
+  double _getCashAdded(List<Bill> bills) {
+    double cashAdded = 0;
+    for (var bill in bills) {
+      if (bill.transactionCompleted &&
+          bill.paidAmount != null &&
+          bill.transactionType == AppStrings.cashAdjustment &&
+          bill.items != null &&
+          bill.items!.isNotEmpty &&
+          bill.items!.first.itemId == AppStrings.cashAdded) {
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+
+        cashAdded = cashAdded + amount;
+      }
+    }
+    return cashAdded;
+  }
+
+  double _getCashReduced(List<Bill> bills) {
+    double cashReduced = 0;
+    for (var bill in bills) {
+      if (bill.transactionCompleted &&
+          bill.paidAmount != null &&
+          bill.transactionType == AppStrings.cashAdjustment &&
+          bill.items != null &&
+          bill.items!.isNotEmpty &&
+          bill.items!.first.itemId == AppStrings.cashReduced) {
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+
+        cashReduced = cashReduced + amount;
+      }
+    }
+    return cashReduced;
   }
 
   void _searchCashTransaction(String val) {
@@ -298,7 +363,8 @@ class _DashboadPageState extends State<DashboadPage> {
     if (state is TransactionsFetchedState) {
       _transactionsList = state.bills;
       _transactionsFilteredList = _transactionsList;
-      _salesCash = _getAllSalesCash(_transactionsList);
+      _getAllSalesCash(_transactionsList);
+
       _expenses = _getAllExpenses(_transactionsList);
       _bankTransactionAmount = _getBankTransactions(_transactionsList);
       _cashTransactionAmount = _getCashTransactions(_transactionsList);
@@ -306,7 +372,16 @@ class _DashboadPageState extends State<DashboadPage> {
       _pendingAmount = _getPendingAmount(_transactionsList);
       _payableAmount = _getPayableAmount(_transactionsList);
       _paidExpense = _getPaidExpenses(_transactionsList);
-      _cashInHand = _salesCash - _paidExpense;
+      _cashInHand = (_salesCash + _cashAdded) - (_paidExpense + _cashReduced);
+    }
+    if (state is EmployeesListFetchedState) {
+      _employeeList = state.employees;
+    }
+    if (state is NewEmployeeCreatedState) {
+      context.pop();
+      _newEmployeeIdController.clear();
+      _newEmployeeNameController.clear();
+      SnackBarHelper.showSuccess(context, "New Employee Created");
     }
   }
 
@@ -333,39 +408,215 @@ class _DashboadPageState extends State<DashboadPage> {
             replacement: const CircularProgressIndicator(),
             child: Padding(
               padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      _buildProfit(),
-                      _buildExpensesWidget(context),
-                      // _buildPurchaseWidget(context),
-                    ],
-                  ),
-                  const SizedBox(
-                    height: 16,
-                  ),
-                  _buildPendingBills(),
-                  const SizedBox(
-                    height: 16,
-                  ),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
+                  Expanded(
+                    flex: 4,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildCashInHand(),
+                        Row(
+                          children: [
+                            _buildProfit(),
+                            _buildExpensesWidget(context),
+                            // _buildPurchaseWidget(context),
+                          ],
+                        ),
+                        const SizedBox(
+                          height: 16,
+                        ),
+                        _buildPendingBills(),
+                        const SizedBox(
+                          height: 16,
+                        ),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _buildCashInHand(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(
+                          height: 16,
+                        ),
+                        // _searchBar(),
+                        // Expanded(
+                        //   child: _cashTransactionSection(context),
+                        // ),
+                        _buildInventory()
                       ],
                     ),
                   ),
-                  const SizedBox(
-                    height: 16,
-                  ),
-                  // _searchBar(),
-                  // Expanded(
-                  //   child: _cashTransactionSection(context),
-                  // ),
-                  _buildInventory()
+                  Expanded(
+                    flex: 1,
+                    child: CardWidget(
+                        child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              "Staff List",
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, color: greyDark),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                color: greyLightest,
+                              ),
+                              child: Text(
+                                _employeeList.length.toString(),
+                                style: const TextStyle(color: greyDark),
+                              ),
+                            ),
+                          ],
+                        ),
+                        ListView.builder(
+                          itemCount: _employeeList.length,
+                          physics: const NeverScrollableScrollPhysics(),
+                          shrinkWrap: true,
+                          itemBuilder: (BuildContext context, int index) {
+                            return Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                children: [
+                                  const CircleAvatar(
+                                    backgroundColor: greyLightest,
+                                    child: Icon(
+                                      Icons.person,
+                                      color: greyLight,
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    width: 8,
+                                  ),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _employeeList[index].employeeName,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 17),
+                                      ),
+                                      Text(
+                                        "#${_employeeList[index].employeeId}",
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(
+                          height: 32,
+                        ),
+                        InkWell(
+                          onTap: () {
+                            showDialog(
+                              barrierDismissible: false,
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                scrollable: true,
+                                title: const Text('Enter Staff Details'),
+                                content: Form(
+                                    child: Column(
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: textFormField(
+                                            controller:
+                                                _newEmployeeIdController,
+                                            hintText: 'Staff ID',
+                                            fillColor: appGreyLight,
+                                            isFilled: true,
+                                            onChanged: (id) {},
+                                          ),
+                                        ),
+                                        TextButton(
+                                            onPressed: () {
+                                              _newEmployeeIdController.text =
+                                                  uuid
+                                                      .v1()
+                                                      .substring(0, 5)
+                                                      .replaceAll('-', '')
+                                                      .toUpperCase();
+                                            },
+                                            child: const Text('Auto'))
+                                      ],
+                                    ),
+                                    const SizedBox(
+                                      height: 8,
+                                    ),
+                                    textFormField(
+                                      controller: _newEmployeeNameController,
+                                      hintText: 'Staff Name',
+                                      fillColor: appGreyLight,
+                                      isFilled: true,
+                                      onChanged: (name) {},
+                                    ),
+                                  ],
+                                )),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () {
+                                        _newEmployeeIdController.clear();
+                                        _newEmployeeNameController.clear();
+                                        context.pop();
+                                      },
+                                      child: const Text('Cancel',
+                                          style: TextStyle(color: greyLight))),
+                                  TextButton(
+                                      onPressed: () {
+                                        _dashBoardBloc.add(CreateNewEmployeeEvent(
+                                            newEmployee: Employee(
+                                                employeeId:
+                                                    _newEmployeeIdController
+                                                        .text,
+                                                employeeName:
+                                                    _newEmployeeNameController
+                                                        .text)));
+                                      },
+                                      child: const Text('Add')),
+                                ],
+                              ),
+                            );
+                          },
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: DottedBorder(
+                                    borderType: BorderType.RRect,
+                                    color: primaryColor,
+                                    dashPattern: const [5, 5],
+                                    radius: const Radius.circular(8),
+                                    padding: const EdgeInsets.all(8),
+                                    child: const Row(
+                                      children: [
+                                        Icon(
+                                          Icons.add,
+                                          color: primaryColor,
+                                        ),
+                                        Text(
+                                          'Add Staff',
+                                          style: TextStyle(color: primaryColor),
+                                        ),
+                                      ],
+                                    )),
+                              ),
+                            ],
+                          ),
+                        )
+                      ],
+                    )),
+                  )
                 ],
               ),
             ),
@@ -897,12 +1148,14 @@ class _DashboadPageState extends State<DashboadPage> {
                                                           .generateBillNumber(),
                                                       billGeneratedBy: 'Admin',
                                                       transactionCompleted:
-                                                          isPaid,
+                                                          true,
                                                       paymentMode:
                                                           selectedPaymentMode,
                                                       transactionType:
                                                           AppStrings
                                                               .cashAdjustment,
+                                                      paidAmount:
+                                                          amountController.text,
                                                       grandTotal:
                                                           amountController.text,
                                                       items: [

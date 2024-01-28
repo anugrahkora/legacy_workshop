@@ -1,3 +1,4 @@
+
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -71,6 +72,15 @@ class _SettingsPageState extends State<SettingsPage> {
     if (state is DefaultPrinterFetchedState) {
       _selectedPrinter = _printersList
           .firstWhereOrNull((element) => element.name == state.dir);
+    }
+    if (state is PrimaryDirUpdatedState) {
+      SnackBarHelper.showSuccess(context, "Primary Directory Has Been Updated");
+    }
+    if (state is BackupDirUpdatedState) {
+      SnackBarHelper.showSuccess(context, "Backup Directory Has Been Updated");
+    }
+    if (state is DefaultPrinterUpdatedState) {
+      SnackBarHelper.showSuccess(context, "Default Printer Has Been Updated");
     }
   }
 
@@ -179,41 +189,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       physics: const NeverScrollableScrollPhysics(),
                       itemBuilder: (BuildContext context, int index) {
                         return GestureDetector(
-                          onTap: () {
-                            showDialog(
-                              context: context,
-                              builder: (_) => AlertDialog(
-                                scrollable: true,
-                                title: const Text('Change Backup Directory'),
-                                content: Form(
-                                    key: _formKey,
-                                    child: Column(
-                                      children: [
-                                        const Text(
-                                            'Enter Admin Password To Proceed'),
-                                        const SizedBox(
-                                          height: 8,
-                                        ),
-                                        textFormField(
-                                            controller:
-                                                _adminPasswordController,
-                                            hintText: AppStrings.adminPassword,
-                                            onChanged: (password) {},
-                                            validator: (val) {
-                                              if (!_ifAdminPassword) {
-                                                return 'Wrong Password';
-                                              }
-                                              return null;
-                                            }),
-                                      ],
-                                    )),
-                                actions: [
-                                  TextButton(
-                                      onPressed: () {},
-                                      child: const Text('Save'))
-                                ],
-                              ),
-                            );
+                          onTap: () async {
+                            final valid =
+                                await showCheckPasswordDialog(context) ?? false;
+                            if (valid) {
+                              _adminBloc.add(UpdateBackupDirectoryEvent(
+                                  dir: _dirList[index].path));
+                            }
                           },
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.center,
@@ -315,41 +297,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       physics: const NeverScrollableScrollPhysics(),
                       itemBuilder: (BuildContext context, int index) {
                         return GestureDetector(
-                          onTap: () {
-                            showDialog(
-                              context: context,
-                              builder: (_) => AlertDialog(
-                                scrollable: true,
-                                title: const Text('Change Printer'),
-                                content: Form(
-                                    key: _formKey,
-                                    child: Column(
-                                      children: [
-                                        const Text(
-                                            'Enter Admin Password To Proceed'),
-                                        const SizedBox(
-                                          height: 8,
-                                        ),
-                                        textFormField(
-                                            controller:
-                                                _adminPasswordController,
-                                            hintText: AppStrings.adminPassword,
-                                            onChanged: (password) {},
-                                            validator: (val) {
-                                              if (!_ifAdminPassword) {
-                                                return 'Wrong Password';
-                                              }
-                                              return null;
-                                            }),
-                                      ],
-                                    )),
-                                actions: [
-                                  TextButton(
-                                      onPressed: () {},
-                                      child: const Text('Save'))
-                                ],
-                              ),
-                            );
+                          onTap: () async {
+                            final valid =
+                                await showCheckPasswordDialog(context) ?? false;
+                            if (valid) {
+                              _adminBloc.add(UpdateDefaultPrinterEvent(
+                                  dir: _printersList[index].name));
+                            }
                           },
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.center,
@@ -444,8 +398,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       physics: const NeverScrollableScrollPhysics(),
                       itemBuilder: (BuildContext context, int index) {
                         return GestureDetector(
-                          onTap: () {
-                            showCheckPasswordDialog(context);
+                          onTap: () async {
+                            final valid =
+                                await showCheckPasswordDialog(context) ?? false;
+                            if (valid) {
+                              _adminBloc.add(UpdatePrimaryDirectoryEvent(
+                                  dir: _dirList[index].path));
+                            }
                           },
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.center,
@@ -508,39 +467,95 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<bool?> showCheckPasswordDialog(BuildContext context) {
+    _adminBloc.add(GetAdminPasswordEvent());
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+    String? adminPassword;
     return showDialog<bool>(
+      barrierDismissible: false,
       context: context,
       builder: (_) => StatefulBuilder(builder: (context, setState) {
-        return AlertDialog(
-          scrollable: true,
-          title: const Text('Enter Admin Password'),
-          content: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  const Text('Enter Admin Password To Proceed'),
-                  const SizedBox(
-                    height: 8,
-                  ),
-                  textFormField(
-                      controller: _adminPasswordController,
-                      hintText: AppStrings.adminPassword,
-                      onChanged: (password) {},
-                      validator: (val) {
-                        if (!_ifAdminPassword) {
-                          return 'Wrong Password';
-                        }
-                        return null;
-                      }),
-                ],
-              )),
-          actions: [
-            TextButton(
-                onPressed: () {
-                  // Navigator.pop(context, false);
-                },
-                child: const Text('Confirm'))
-          ],
+        return BlocConsumer<AdminBloc, AdminState>(
+          listener: (context, state) {
+            if (state is AdminLoadingState) {
+              loading = state.isLoading;
+            }
+            if (state is AdminPasswordFetchState) {
+              adminPassword = state.adminPassword;
+            }
+            setState(() {});
+          },
+          builder: (context, state) {
+            return AlertDialog(
+              scrollable: true,
+              title: const Text(
+                'Enter Admin Password',
+              ),
+              content: loading
+                  ? const CircularProgressIndicator()
+                  : Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Enter Password To Proceed',
+                            style: TextStyle(color: greyDark),
+                          ),
+                          const SizedBox(
+                            height: 8,
+                          ),
+                          textFormField(
+                              autofocus: true,
+                              controller: adminPasswordController,
+                              hintText: AppStrings.adminPassword,
+                              obscureText: true,
+                              fillColor: appGreyLight,
+                              isFilled: true,
+                              onChanged: (password) {},
+                              validator: (val) {
+                                if (val == null || val.isEmpty) {
+                                  return ErrorMessages.requiredField;
+                                }
+
+                                return null;
+                              }),
+                          if (invalidState) ...[
+                            const Text(
+                              ErrorMessages.wrongPassword,
+                              style: TextStyle(color: Colors.red),
+                            ),
+                          ]
+                        ],
+                      )),
+              actions: [
+                TextButton(
+                    onPressed: () {
+                      Navigator.pop(context, false);
+                    },
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(color: greyLight),
+                    )),
+                TextButton(
+                    onPressed: () {
+                      if (adminPassword != null &&
+                          adminPasswordController.text.trim() ==
+                              adminPassword) {
+                        Navigator.pop(context, true);
+                      } else {
+                        invalidState = true;
+                        setState(() {});
+                      }
+                    },
+                    child: const Text(
+                      'Confirm',
+                    )),
+              ],
+            );
+          },
         );
       }),
     );

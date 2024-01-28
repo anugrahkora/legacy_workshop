@@ -66,6 +66,7 @@ class _BillsPageState extends State<BillsPage> {
     'MRP',
     'Discount %',
     'Item Total',
+    ''
   ];
   List<PartialPayment> _partialPayments = [];
   Item? _selectedItemToAdd;
@@ -546,21 +547,21 @@ class _BillsPageState extends State<BillsPage> {
                     // _saveBill();
                   },
                 ),
-                // TableCell(
-                //     child: Padding(
-                //   padding: const EdgeInsets.symmetric(vertical: 8),
-                //   child: IconButton(
-                //     icon: const Icon(
-                //       Icons.close,
-                //       color: greyLight,
-                //     ),
-                //     onPressed: () {
-                //       _billsBloc.add(OnDeleteItemEvent(
-                //         item: bill.items![index],
-                //       ));
-                //     },
-                //   ),
-                // ))
+                TableCell(
+                    child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: IconButton(
+                    icon: const Icon(
+                      Icons.close,
+                      color: greyLight,
+                    ),
+                    onPressed: () {
+                      _billsBloc.add(OnDeleteItemEvent(
+                        item: _bills[billIndex].items![index],
+                      ));
+                    },
+                  ),
+                ))
               ]);
         });
       } else {
@@ -615,12 +616,32 @@ class _BillsPageState extends State<BillsPage> {
       paidAmount: _calculatePaidAmount(_tenderCashController.text.trim()),
       isPartiallyPaid: _partialPayment,
       partialPayments: _partialPayments,
+      discount: _calculateTotalDiscount(_bills[_selectedBillIndex].items),
     );
     // log(billToSave.toJson().toString());
 
     _billsBloc.add(SaveBillDataEvent(
       bill: billToSave,
     ));
+  }
+
+  String _calculateTotalDiscount(List<Item>? items) {
+    double discount = 0;
+    if (items != null) {
+      for (var item in items) {
+        final actualPrice = double.tryParse(item.mrp ?? '0') ?? 0;
+
+        final discountedPrice = double.tryParse(Utils.getItemDiscountedPrice(
+                item.mrp, item.discountPercentage)) ??
+            0;
+        if (actualPrice > discountedPrice) {
+          final diff = actualPrice - discountedPrice;
+
+          discount = discount + diff;
+        }
+      }
+    }
+    return discount.toStringAsFixed(2);
   }
 
   String _calculatePaidAmount(String amount) {
@@ -646,6 +667,7 @@ class _BillsPageState extends State<BillsPage> {
             qty: items[index].qty,
             mrp: items[index].mrp,
             mop: items[index].mop,
+            hsnCode: items[index].hsnCode,
             discountPercentage: items[index].discountPercentage,
           ),
         );
@@ -666,6 +688,7 @@ class _BillsPageState extends State<BillsPage> {
           mop: _selectedItemToAdd!.mop,
           gst: _selectedItemToAdd!.gst,
           discountPercentage: _selectedItemToAdd!.discountPercentage,
+          hsnCode: _selectedItemToAdd!.hsnCode,
         )
       ]));
     } else {
@@ -715,6 +738,8 @@ class _BillsPageState extends State<BillsPage> {
       _selectedBillIndex = state.newBillIndex;
       _bills = state.bills;
       _billsBloc.add(ChangeSelectedBillIndex(index: _selectedBillIndex));
+      _clearValues();
+      _grandTotalController.clear();
       _generateTabs();
       _generateTabView();
     }
@@ -723,6 +748,7 @@ class _BillsPageState extends State<BillsPage> {
 
       if (_bills.isNotEmpty) {
         _selectedBill = _bills.first;
+        // log(_selectedBill!.toJson().toString());
         _grandTotalController.text =
             Utils.parseString(_selectedBill?.grandTotal);
         _tenderCashController.text =
@@ -861,6 +887,7 @@ class _BillsPageState extends State<BillsPage> {
 
   void _clearValues() {
     _cashController.clear();
+
     _tenderCashController.clear();
     _balanceController.clear();
     _balanceDueController.clear();
@@ -1442,27 +1469,6 @@ class _BillsPageState extends State<BillsPage> {
                       const SizedBox(
                         height: 8,
                       ),
-                      // Row(
-                      //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      //   children: [
-                      //     const SizedBox(child: Text("Balance")),
-                      //     const Spacer(),
-                      //     Expanded(
-                      //       child: TextFormField(
-                      //         readOnly: true,
-                      //         textAlign: TextAlign.end,
-                      //         controller: _balanceController,
-                      //         style: const TextStyle(
-                      //             color: secondaryColor1,
-                      //             fontWeight: FontWeight.bold,
-                      //             fontSize: 21),
-                      //         decoration: const InputDecoration(
-                      //             hintText: '0', border: InputBorder.none),
-                      //         onChanged: null,
-                      //       ),
-                      //     ),
-                      //   ],
-                      // ),
                     ],
                   ),
                 ),
@@ -1882,8 +1888,6 @@ class _BillsPageState extends State<BillsPage> {
               }),
             ),
           ),
-
-          
           MaterialButton(
             padding: const EdgeInsets.all(16.0),
             color: primaryColor,

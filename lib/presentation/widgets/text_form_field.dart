@@ -1,23 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-TextFormField textFormField(
-    {FocusNode? focusNode,
-    bool autofocus = false,
-    TextEditingController? controller,
-    Function(String)? onChanged,
-    Function()? onEditingComplete,
-    String? hintText,
-    Function()? onTap,
-    Color? borderColor,
-    Color? fillColor,
-    bool? isFilled,
-    int? minLines,
-    int? maxLines,
-    Widget? suffixIcon,
-    AutovalidateMode? autovalidateMode,
-    String? Function(String?)? validator,
-    List<TextInputFormatter>? inputFormatters}) {
+TextFormField textFormField({
+  FocusNode? focusNode,
+  bool autofocus = false,
+  TextEditingController? controller,
+  Function(String)? onChanged,
+  Function()? onEditingComplete,
+  String? hintText,
+  Function()? onTap,
+  Color? borderColor,
+  Color? fillColor,
+  bool? isFilled,
+  int minLines=1,
+  int maxLines=1,
+  Widget? suffixIcon,
+  AutovalidateMode? autovalidateMode,
+  String? Function(String?)? validator,
+  List<TextInputFormatter>? inputFormatters,
+  bool obscureText = false,
+}) {
   return TextFormField(
     autovalidateMode: autovalidateMode,
     autofocus: autofocus,
@@ -27,6 +29,7 @@ TextFormField textFormField(
     minLines: minLines,
     maxLines: maxLines,
     onTap: onTap,
+    obscureText: obscureText,
     textInputAction: TextInputAction.next,
     onEditingComplete: onEditingComplete,
     decoration: InputDecoration(

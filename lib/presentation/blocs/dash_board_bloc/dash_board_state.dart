@@ -1,4 +1,5 @@
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/employee_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 
 abstract class DashBoardState {}
@@ -45,3 +46,13 @@ class CashAdjustmentLoadingState extends DashBoardState {
 }
 
 class CashAdjustmentCreatedState extends DashBoardState {}
+
+class EmployeesListFetchedState extends DashBoardState{
+  final List<Employee> employees;
+
+  EmployeesListFetchedState({required this.employees});
+}
+
+class NewEmployeeCreatedState extends DashBoardState{
+  
+}

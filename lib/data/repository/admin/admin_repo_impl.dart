@@ -1,4 +1,3 @@
-import 'package:http/retry.dart';
 import 'package:legacy_workshop/domain/api/admin_api/admin_api.dart';
 import 'package:legacy_workshop/domain/entities/config_entity.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
@@ -60,6 +59,21 @@ class AdminRepositoryImpl extends AdminRepository{
   @override
   Future<bool> setConfig(Config config, String path) {
    return adminApi.setConfig(config, path);
+  }
+  
+  @override
+  Future<bool> updateBackupDir(String dir, String path) {
+   return adminApi.updateBackupDir(dir, path);
+  }
+  
+  @override
+  Future<bool> updateDefaultPrinterDir(String printer, String path) {
+   return adminApi.updateDefaultPrinterDir(printer, path);
+  }
+  
+  @override
+  Future<bool> updatePrimaryDir(String dir, String path) {
+    return adminApi.updatePrimaryDir(dir, path);
   }
 
 }

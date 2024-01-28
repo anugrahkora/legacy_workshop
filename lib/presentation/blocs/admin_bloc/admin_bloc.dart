@@ -39,6 +39,9 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     on<GetDefaultPrimaryDirEvent>(_defaultPrimaryDirFetched);
     on<GetDefaultBackupDirEvent>(_defaultBackupDirFetched);
     on<GetDefaultPrinterEvent>(_defaultPrinterFetched);
+    on<UpdatePrimaryDirectoryEvent>(_updatePrimaryDir);
+    on<UpdateBackupDirectoryEvent>(_updateBackupDir);
+    on<UpdateDefaultPrinterEvent>(_updateDefaultPrinter);
   }
 
   FutureOr<void> _createAdminPassword(
@@ -360,6 +363,102 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
         }
       });
     } catch (e) {
+      emit(
+        AdminErrorState('Failed'),
+      );
+    }
+    emit(AdminLoadingState(false));
+  }
+
+  FutureOr<void> _updatePrimaryDir(
+    UpdatePrimaryDirectoryEvent event,
+    Emitter<AdminState> emit,
+  ) async {
+    emit(AdminLoadingState(true));
+    final repository = DisksRepository();
+    List<Disk> disks = [];
+
+    disks = await repository.query;
+    final path = disks.last.mountpoints.first.path;
+    try {
+      await adminRepository
+          .updatePrimaryDir(event.dir, path)
+          .then((success) async {
+        if (success) {
+          await Future.delayed(const Duration(seconds: 1));
+          add(GetDrivesListEvent());
+          add(GetDefaultPrimaryDirEvent());
+          emit(PrimaryDirUpdatedState());
+        } else {
+          emit(
+            AdminErrorState('Failed to Update Primary Dir'),
+          );
+        }
+      });
+    } catch (e) {
+      log(e.toString());
+      emit(
+        AdminErrorState('Failed'),
+      );
+    }
+    emit(AdminLoadingState(false));
+  }
+
+  FutureOr<void> _updateBackupDir(UpdateBackupDirectoryEvent event, Emitter<AdminState> emit,)async {
+    emit(AdminLoadingState(true));
+    final repository = DisksRepository();
+    List<Disk> disks = [];
+
+    disks = await repository.query;
+    final path = disks.last.mountpoints.first.path;
+    try {
+      await adminRepository
+          .updateBackupDir(event.dir, path)
+          .then((success) async {
+        if (success) {
+          await Future.delayed(const Duration(seconds: 1));
+          add(GetDrivesListEvent());
+          add(GetDefaultBackupDirEvent());
+          emit(BackupDirUpdatedState());
+        } else {
+          emit(
+            AdminErrorState('Failed to Update Backup Dir'),
+          );
+        }
+      });
+    } catch (e) {
+      log(e.toString());
+      emit(
+        AdminErrorState('Failed'),
+      );
+    }
+    emit(AdminLoadingState(false));
+  }
+
+  FutureOr<void> _updateDefaultPrinter(UpdateDefaultPrinterEvent event, Emitter<AdminState> emit)async {
+     emit(AdminLoadingState(true));
+    final repository = DisksRepository();
+    List<Disk> disks = [];
+
+    disks = await repository.query;
+    final path = disks.last.mountpoints.first.path;
+    try {
+      await adminRepository
+          .updateDefaultPrinterDir(event.dir, path)
+          .then((success) async {
+        if (success) {
+          await Future.delayed(const Duration(seconds: 1));
+          add(GetDrivesListEvent());
+          add(GetDefaultBackupDirEvent());
+          emit(DefaultPrinterUpdatedState());
+        } else {
+          emit(
+            AdminErrorState('Failed to Update Default Printer'),
+          );
+        }
+      });
+    } catch (e) {
+      log(e.toString());
       emit(
         AdminErrorState('Failed'),
       );

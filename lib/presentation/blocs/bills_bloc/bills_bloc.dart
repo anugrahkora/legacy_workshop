@@ -93,6 +93,11 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
           items: [],
           billGeneratedBy: employee?.employeeName ?? '',
           transactionCompleted: false,
+          grandTotal: null,
+          cash: null,
+          balance: null,
+          balanceDue: null,
+          isPartiallyPaid: false,
         ),
       ];
     }
@@ -182,35 +187,35 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
 
     if (!index.isNegative) {
       _bills[index] = _bills[index].copyWith(
-        userId: event.bill.userId,
-        clientId: event.bill.clientId,
-        invoiceDate: event.bill.invoiceDate,
-        billGeneratedBy: _billGeneratedBy?.employeeName,
-        invoiceId: event.bill.invoiceId,
-        paid: event.bill.paid,
-        subTotal: event.bill.subTotal,
-        comment: event.bill.comment,
-        transactionType: event.bill.transactionType,
-        items: event.bill.items,
-        customerMobile: event.bill.customerMobile,
-        customerName: event.bill.customerName,
-        vehicleNumber: event.bill.vehicleNumber,
-        odometerReading: event.bill.odometerReading,
-        time: event.bill.time,
-        roundoff: event.bill.roundoff,
-        grandTotal: event.bill.grandTotal,
-        cash: event.bill.cash,
-        tenderCash: event.bill.tenderCash,
-        balance: event.bill.balance,
-        paymentMode: event.bill.paymentMode,
-        gstList: event.bill.gstList,
-        transactionCompleted: event.bill.transactionCompleted,
-        partialPayments: event.bill.partialPayments,
-        balanceDue: event.bill.balanceDue,
-        paidAmount: event.bill.paidAmount,
-        discountPercentage: event.bill.discountPercentage,
-        isPartiallyPaid: event.bill.isPartiallyPaid,
-      );
+          userId: event.bill.userId,
+          clientId: event.bill.clientId,
+          invoiceDate: event.bill.invoiceDate,
+          billGeneratedBy: event.bill.billGeneratedBy,
+          invoiceId: event.bill.invoiceId,
+          paid: event.bill.paid,
+          subTotal: event.bill.subTotal,
+          comment: event.bill.comment,
+          transactionType: event.bill.transactionType,
+          items: event.bill.items,
+          customerMobile: event.bill.customerMobile,
+          customerName: event.bill.customerName,
+          vehicleNumber: event.bill.vehicleNumber,
+          odometerReading: event.bill.odometerReading,
+          time: event.bill.time,
+          roundoff: event.bill.roundoff,
+          grandTotal: event.bill.grandTotal,
+          cash: event.bill.cash,
+          tenderCash: event.bill.tenderCash,
+          balance: event.bill.balance,
+          paymentMode: event.bill.paymentMode,
+          gstList: event.bill.gstList,
+          transactionCompleted: event.bill.transactionCompleted,
+          partialPayments: event.bill.partialPayments,
+          balanceDue: event.bill.balanceDue,
+          paidAmount: event.bill.paidAmount,
+          discountPercentage: event.bill.discountPercentage,
+          isPartiallyPaid: event.bill.isPartiallyPaid,
+          discount: event.bill.discount);
       final billToSave = Bills(
         bills: _bills,
       );
@@ -311,11 +316,17 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       if (cleared) {
         if (_bills.length > 1) {
           int index = 0;
+          final indexToRemove = _selectedBillIndex;
+
           if (_selectedBillIndex == (bills.length - 1)) {
             index = _selectedBillIndex - 1;
             _selectedBillIndex = index;
+          } else if (_selectedBillIndex > 0 &&
+              _selectedBillIndex < (bills.length - 1)) {
+            index = _selectedBillIndex - 1;
+            _selectedBillIndex = index;
           }
-          _bills.removeAt(_selectedBillIndex);
+          _bills.removeAt(indexToRemove);
           emit(
             BillClearedState(
               bills: _bills,
@@ -329,6 +340,11 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             invoiceDate: DateTime.now(),
             billGeneratedBy: employee?.employeeName ?? '',
             transactionCompleted: false,
+            grandTotal: null,
+            cash: null,
+            balance: null,
+            balanceDue: null,
+            isPartiallyPaid: false,
           );
           emit(
             BillClearedState(

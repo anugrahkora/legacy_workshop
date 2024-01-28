@@ -398,4 +398,105 @@ class AdminApiImpl extends AdminApi {
     }
     return res;
   }
+  
+  @override
+  Future<bool> updateBackupDir(String dir, String path) async{
+    String fullPath = '';
+    bool res = false;
+
+    final Directory appDocDirFolder = Directory('$path/$appFolderName');
+    if (await appDocDirFolder.exists()) {
+      fullPath = appDocDirFolder.path;
+    } else {
+      final Directory appDocDirNewFolder =
+          await appDocDirFolder.create(recursive: true);
+      fullPath = appDocDirNewFolder.path;
+    }
+
+    File file = File("$fullPath/$configFile");
+
+    if (file.existsSync()) {
+      final jsonData = json.decode(await file.readAsString());
+      Config config = Config.fromJson(jsonData);
+
+      config = config.copyWith(defaultBackupDir: dir);
+      await file.writeAsString(
+        json.encode(
+          config.toJson(),
+        ),
+      );
+      res = true;
+    } else {
+      res = false;
+    }
+    return res;
+  }
+  
+  @override
+  Future<bool> updateDefaultPrinterDir(String printer, String path) async{
+     String fullPath = '';
+    bool res = false;
+
+    final Directory appDocDirFolder = Directory('$path/$appFolderName');
+    if (await appDocDirFolder.exists()) {
+      fullPath = appDocDirFolder.path;
+    } else {
+      final Directory appDocDirNewFolder =
+          await appDocDirFolder.create(recursive: true);
+      fullPath = appDocDirNewFolder.path;
+    }
+
+    File file = File("$fullPath/$configFile");
+
+    if (file.existsSync()) {
+      final jsonData = json.decode(await file.readAsString());
+      Config config = Config.fromJson(jsonData);
+
+      config = config.copyWith(defaultPrinter: printer);
+      await file.writeAsString(
+        json.encode(
+          config.toJson(),
+        ),
+      );
+      res = true;
+    } else {
+      res = false;
+    }
+    return res;
+  }
+  
+  @override
+  Future<bool> updatePrimaryDir(String dir, String path) async{
+    String fullPath = '';
+    bool res = false;
+
+    final Directory appDocDirFolder = Directory('$path/$appFolderName');
+    if (await appDocDirFolder.exists()) {
+      fullPath = appDocDirFolder.path;
+    } else {
+      final Directory appDocDirNewFolder =
+          await appDocDirFolder.create(recursive: true);
+      fullPath = appDocDirNewFolder.path;
+    }
+
+    File file = File("$fullPath/$configFile");
+
+    if (file.existsSync()) {
+      final jsonData = json.decode(await file.readAsString());
+      Config config = Config.fromJson(jsonData);
+
+      config = config.copyWith(
+        defaultPrimaryDir: dir
+      );
+      await file.writeAsString(
+        json.encode(
+          config.toJson(),
+        ),
+      );
+      res = true;
+    } else {
+      res = false;
+    }
+    return res;
+  }
 }

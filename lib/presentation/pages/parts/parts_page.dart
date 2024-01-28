@@ -1588,7 +1588,7 @@ class _PartsPageState extends State<PartsPage> {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                           color: _selectedItem == _itemFilteredList[index]
-                              ? primaryColor
+                              ? primaryColor.withOpacity(0.1)
                               : null,
                           borderRadius: BorderRadius.circular(5)),
                       child: Column(
@@ -1596,21 +1596,13 @@ class _PartsPageState extends State<PartsPage> {
                           children: [
                             Text(
                               _itemFilteredList[index].itemName,
-                              style: TextStyle(
-                                color: _selectedItem == _itemFilteredList[index]
-                                    ? Colors.white
-                                    : null,
+                              style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
                               ),
                             ),
                             Text(
                               _itemFilteredList[index].itemId,
-                              style: TextStyle(
-                                color: _selectedItem == _itemFilteredList[index]
-                                    ? Colors.white
-                                    : null,
-                              ),
                             ),
                           ]),
                     ),

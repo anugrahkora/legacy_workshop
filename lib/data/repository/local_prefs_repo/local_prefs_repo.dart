@@ -42,6 +42,7 @@ class LocalPrefsRepoImpl implements PrefsRepo {
           .indexWhere((savedBill) => savedBill.invoiceId == bill.invoiceId);
       if (!index.isNegative) {
         bills.removeAt(index);
+
         return await appPrefs.setJson(billsKey, Bills(bills: bills).toJson());
       }
     }
