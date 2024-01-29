@@ -29,3 +29,10 @@ class CreateNewEmployeeEvent extends DashBoardEvent {
 
   CreateNewEmployeeEvent({required this.newEmployee});
 }
+
+class GenerateSalesReportEvent extends DashBoardEvent{
+  final List<Bill> bills;
+  final DateTime date;
+
+  GenerateSalesReportEvent({required this.bills,required this.date});
+}

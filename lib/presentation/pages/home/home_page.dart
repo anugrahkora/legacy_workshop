@@ -14,6 +14,7 @@ import 'package:legacy_workshop/presentation/pages/stock/stock_page.dart';
 import 'package:legacy_workshop/presentation/pages/transactions/transactions_page.dart';
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
+import 'package:legacy_workshop/utils/svg_helper.dart';
 import 'package:side_navigation/side_navigation.dart';
 
 class HomePage extends StatefulWidget {
@@ -75,20 +76,18 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         SideNavigationBar(
                           initiallyExpanded: false,
-                          header: const SideNavigationBarHeader(
-                              image: SizedBox(),
-                              title: Text(
-                                'Legacy Garage',
-                                style: TextStyle(
-                                    color: primaryColor,
-                                    fontSize: 21.0,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                              subtitle: SizedBox()),
+                          header: SideNavigationBarHeader(
+                              image: SvgHelper.asset(
+                                  'assets/icons/LOGO_WITHOUT_BG.svg',
+                                  height: 32),
+                              title: SvgHelper.asset(
+                                  'assets/icons/tosi_spares_text.svg',
+                                  height: 32),
+                              subtitle: const SizedBox()),
                           selectedIndex: selectedIndex,
                           items: const [
                             SideNavigationBarItem(
-                              icon: Icons.assignment,
+                              icon: Icons.receipt,
                               label: 'Bills',
                             ),
                             SideNavigationBarItem(
@@ -109,7 +108,7 @@ class _HomePageState extends State<HomePage> {
                             //   label: 'Cash Counter',
                             // ),
                             SideNavigationBarItem(
-                              icon: Icons.file_copy,
+                              icon: Icons.receipt_long,
                               label: 'Transactions',
                             ),
                             SideNavigationBarItem(

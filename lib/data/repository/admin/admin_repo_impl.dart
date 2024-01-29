@@ -75,5 +75,16 @@ class AdminRepositoryImpl extends AdminRepository{
   Future<bool> updatePrimaryDir(String dir, String path) {
     return adminApi.updatePrimaryDir(dir, path);
   }
+  
+  @override
+  Future<String> generateGSTReport(List<int> bytes, String fileName, String path) {
+    // TODO: implement generateGSTReport
+    throw UnimplementedError();
+  }
+  
+  @override
+  Future<String> generateSalesReport(List<int> bytes, String fileName, String path) {
+    return adminApi.generateSalesReport(bytes, fileName, path);
+  }
 
 }

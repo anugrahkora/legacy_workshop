@@ -47,7 +47,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   bool _isCurrentMonthSelected = false;
   bool _isDateRangeSelected = false;
   bool _isLifeTimeSelected = false;
-  bool _isTodaySelected = true;
+  bool _isTodaySelected = false;
   String _filterTransactionType = AppStrings.all;
   String _sortBy = 'Newest First';
   bool _isFromDateHovering = false;

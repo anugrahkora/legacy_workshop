@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +11,9 @@ import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repos
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_event.dart';
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_state.dart';
+import 'package:legacy_workshop/utils/date_helper.dart';
+import 'package:legacy_workshop/utils/report_helpers.dart';
+import 'package:syncfusion_flutter_xlsio/xlsio.dart';
 
 class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
   final PartsRepository partsRepository;
@@ -31,6 +35,7 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     on<AdjustCashEvent>(_adjustCash);
     on<FetchEmployeesEvent>(_fetchEmployees);
     on<CreateNewEmployeeEvent>(_createEmployee);
+    on<GenerateSalesReportEvent>(_generateSalesReport);
   }
 
   Future<String?> _fetchPrimaryDirectory() async {
@@ -171,5 +176,30 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
       emit(DashBoardErrorState(e.toString()));
     }
     emit(DashBoardLoadingState(false));
+  }
+
+  FutureOr<void> _generateSalesReport(
+      GenerateSalesReportEvent event, Emitter<DashBoardState> emit) async {
+    emit(SalesReportGenerationLoadingState(true));
+
+    try {
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        final bytes = generateSalesReport(event.bills, event.date);
+
+        await adminRepository
+            .generateSalesReport(
+          bytes,
+          "${DateHelper.convertDateToString(event.date)}${event.date.hour}-${event.date.minute}-${event.date.second}",
+          path,
+        )
+            .then((savedPath) {
+          emit(SalesReportCreatedState(dir: savedPath));
+        });
+      }
+    } catch (e) {
+      emit(DashBoardErrorState(e.toString()));
+    }
+    emit(SalesReportGenerationLoadingState(false));
   }
 }

@@ -56,6 +56,7 @@ class _DashboadPageState extends State<DashboadPage> {
   bool _isCurrentMonthSelected = false;
   bool _isDateRangeSelected = false;
   bool _isLifeTimeSelected = false;
+  bool _salesReportGenerationLoading = false;
   List<Bill> _transactionsList = [];
   List<Bill> _transactionsFilteredList = [];
   Bill? _selectedTransaction;
@@ -383,6 +384,13 @@ class _DashboadPageState extends State<DashboadPage> {
       _newEmployeeNameController.clear();
       SnackBarHelper.showSuccess(context, "New Employee Created");
     }
+    if (state is SalesReportGenerationLoadingState) {
+      _salesReportGenerationLoading = state.isLoading;
+    }
+    if (state is SalesReportCreatedState) {
+      log(state.dir);
+      SnackBarHelper.showSuccess(context, "Sales Report saved at ${state.dir}");
+    }
   }
 
   @override
@@ -447,6 +455,53 @@ class _DashboadPageState extends State<DashboadPage> {
                         _buildInventory()
                       ],
                     ),
+                  ),
+                  Expanded(
+                    flex: 1,
+                    child: CardWidget(
+                        child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Reports",
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, color: greyDark),
+                        ),
+                        const SizedBox(
+                          height: 32,
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Sales Report'),
+                            TextButton(
+                                style: ButtonStyle(
+                                  backgroundColor: MaterialStatePropertyAll(
+                                    Colors.blueAccent.withOpacity(0.1),
+                                  ),
+                                ),
+                                onPressed: () {
+                                  if (_salesReportGenerationLoading) {
+                                    return;
+                                  } else {
+                                    _dashBoardBloc.add(GenerateSalesReportEvent(
+                                        bills: _transactionsList,
+                                        date: DateTime.now()));
+                                  }
+                                },
+                                child: _salesReportGenerationLoading
+                                    ? const CircularProgressIndicator()
+                                    : const Text(
+                                        AppStrings.generate,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.normal,
+                                          color: Colors.blueAccent,
+                                        ),
+                                      ))
+                          ],
+                        ),
+                      ],
+                    )),
                   ),
                   Expanded(
                     flex: 1,

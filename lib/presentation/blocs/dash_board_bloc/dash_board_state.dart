@@ -56,3 +56,14 @@ class EmployeesListFetchedState extends DashBoardState{
 class NewEmployeeCreatedState extends DashBoardState{
   
 }
+
+class SalesReportGenerationLoadingState extends DashBoardState {
+  final bool isLoading;
+
+  SalesReportGenerationLoadingState(this.isLoading);
+}
+class SalesReportCreatedState extends DashBoardState {
+  final String dir;
+
+  SalesReportCreatedState({required this.dir});
+}

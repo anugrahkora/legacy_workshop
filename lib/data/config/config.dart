@@ -2,6 +2,7 @@ String baseUrl = '';
 String basePort = '';
 const productKey = "rr310";
 const appFolderName = 'legacy_garage';
+const reportsFolderName = 'reports';
 const employeesFile = 'employees.json';
 const partsFile = 'parts.json';
 const transactionsFile = 'transactions.json';

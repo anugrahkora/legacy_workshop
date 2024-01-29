@@ -62,6 +62,7 @@ class AppStrings {
   static const cashReduced = 'Cash Reduced';
   static const failedToFetchDefaultDirectory =
       'Failed to fetch default directory';
+      static const generate='Generate';
 }
 
 // Dont change indexes

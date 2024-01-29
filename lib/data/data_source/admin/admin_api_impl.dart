@@ -398,9 +398,9 @@ class AdminApiImpl extends AdminApi {
     }
     return res;
   }
-  
+
   @override
-  Future<bool> updateBackupDir(String dir, String path) async{
+  Future<bool> updateBackupDir(String dir, String path) async {
     String fullPath = '';
     bool res = false;
 
@@ -431,10 +431,10 @@ class AdminApiImpl extends AdminApi {
     }
     return res;
   }
-  
+
   @override
-  Future<bool> updateDefaultPrinterDir(String printer, String path) async{
-     String fullPath = '';
+  Future<bool> updateDefaultPrinterDir(String printer, String path) async {
+    String fullPath = '';
     bool res = false;
 
     final Directory appDocDirFolder = Directory('$path/$appFolderName');
@@ -464,9 +464,9 @@ class AdminApiImpl extends AdminApi {
     }
     return res;
   }
-  
+
   @override
-  Future<bool> updatePrimaryDir(String dir, String path) async{
+  Future<bool> updatePrimaryDir(String dir, String path) async {
     String fullPath = '';
     bool res = false;
 
@@ -485,9 +485,7 @@ class AdminApiImpl extends AdminApi {
       final jsonData = json.decode(await file.readAsString());
       Config config = Config.fromJson(jsonData);
 
-      config = config.copyWith(
-        defaultPrimaryDir: dir
-      );
+      config = config.copyWith(defaultPrimaryDir: dir);
       await file.writeAsString(
         json.encode(
           config.toJson(),
@@ -498,5 +496,34 @@ class AdminApiImpl extends AdminApi {
       res = false;
     }
     return res;
+  }
+
+  @override
+  Future<String> generateGSTReport(
+      List<int> bytes, String fileName, String path) {
+    // TODO: implement generateGSTReport
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String> generateSalesReport(
+      List<int> bytes, String fileName, String path) async {
+    String fullPath = '';
+
+    final Directory appDocDirFolder =
+        Directory('$path/$appFolderName/$reportsFolderName');
+    if (await appDocDirFolder.exists()) {
+      fullPath = appDocDirFolder.path;
+    } else {
+      final Directory appDocDirNewFolder =
+          await appDocDirFolder.create(recursive: true);
+      fullPath = appDocDirNewFolder.path;
+    }
+
+    File file = File("$fullPath/sales_report_$fileName.xlsx");
+
+    final report = await file.writeAsBytes(bytes);
+
+    return report.path;
   }
 }
