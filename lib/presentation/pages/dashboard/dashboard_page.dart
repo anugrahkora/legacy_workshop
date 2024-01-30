@@ -456,53 +456,53 @@ class _DashboadPageState extends State<DashboadPage> {
                       ],
                     ),
                   ),
-                  Expanded(
-                    flex: 1,
-                    child: CardWidget(
-                        child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Reports",
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, color: greyDark),
-                        ),
-                        const SizedBox(
-                          height: 32,
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('Sales Report'),
-                            TextButton(
-                                style: ButtonStyle(
-                                  backgroundColor: MaterialStatePropertyAll(
-                                    Colors.blueAccent.withOpacity(0.1),
-                                  ),
+                  CardWidget(
+                      child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Reports",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, color: greyDark),
+                      ),
+                      const SizedBox(
+                        height: 32,
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Sales Report'),
+                          const SizedBox(
+                            width: 32,
+                          ),
+                          TextButton(
+                              style: ButtonStyle(
+                                backgroundColor: MaterialStatePropertyAll(
+                                  Colors.blueAccent.withOpacity(0.1),
                                 ),
-                                onPressed: () {
-                                  if (_salesReportGenerationLoading) {
-                                    return;
-                                  } else {
-                                    _dashBoardBloc.add(GenerateSalesReportEvent(
-                                        bills: _transactionsList,
-                                        date: DateTime.now()));
-                                  }
-                                },
-                                child: _salesReportGenerationLoading
-                                    ? const CircularProgressIndicator()
-                                    : const Text(
-                                        AppStrings.generate,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.normal,
-                                          color: Colors.blueAccent,
-                                        ),
-                                      ))
-                          ],
-                        ),
-                      ],
-                    )),
-                  ),
+                              ),
+                              onPressed: () {
+                                if (_salesReportGenerationLoading) {
+                                  return;
+                                } else {
+                                  _dashBoardBloc.add(GenerateSalesReportEvent(
+                                      bills: _transactionsList,
+                                      date: DateTime.now()));
+                                }
+                              },
+                              child: _salesReportGenerationLoading
+                                  ? const CircularProgressIndicator()
+                                  : const Text(
+                                      AppStrings.generate,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.normal,
+                                        color: Colors.blueAccent,
+                                      ),
+                                    ))
+                        ],
+                      ),
+                    ],
+                  )),
                   Expanded(
                     flex: 1,
                     child: CardWidget(

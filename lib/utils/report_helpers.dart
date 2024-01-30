@@ -1,25 +1,48 @@
+import 'dart:developer';
+
+import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
+import 'package:legacy_workshop/utils/utils.dart';
 import 'package:syncfusion_flutter_xlsio/xlsio.dart';
 
 List<int> generateSalesReport(List<Bill> bills, DateTime date) {
   final Workbook workbook = Workbook();
   final Worksheet saleReportSheet = workbook.worksheets[0];
+  final Style boldStyle = workbook.styles.add('Style1');
+  final Style numberStyle = workbook.styles.add('Style2');
+  numberStyle.hAlign = HAlignType.right;
+  numberStyle.bold = true;
+  boldStyle.bold = true;
+  boldStyle.hAlign = HAlignType.center;
+  boldStyle.wrapText = true;
   saleReportSheet
       .getRangeByName('A1')
       .setText('Generated on ${DateHelper.convertDateToString(date)}');
-  final List<ExcelDataRow> dataRows = _buildReportDataRows();
+  saleReportSheet.getRangeByName('A1').cellStyle = boldStyle;
+
+  final List<ExcelDataRow> dataRows = _buildSalesReportDataRows(bills);
+  int columnLength = dataRows.length;
+  final footerIndex = (columnLength + 5).toString();
+  final totalAmount = _calculateTotalAmount(bills);
+  final receivedAmount = _calculateReceivedAmount(bills);
+  final balanceAmount = _calculateBalanceAmount(bills);
   saleReportSheet.importData(dataRows, 3, 1);
-  // saleReportSheet.getRangeByName('A3').setText('Date');
-  // saleReportSheet.getRangeByName('B3').setText('Invoice No');
-  // saleReportSheet.getRangeByName('C3').setText('Customer Name');
-  // saleReportSheet.getRangeByName('D3').setText('Phone No');
-  // saleReportSheet.getRangeByName('E3').setText('Total Amount');
-  // saleReportSheet.getRangeByName('F3').setText('Payment Type');
-  // saleReportSheet.getRangeByName('G3').setText('Received Amount');
-  // saleReportSheet.getRangeByName('H3').setText('Balance Amount');
-  // final ExcelTable table1 = saleReportSheet.tableCollection
-  //     .create('Table1', saleReportSheet.getRangeByName('A3:H3'));
+  saleReportSheet.getRangeByName('A3:I3').cellStyle = boldStyle;
+  saleReportSheet.getRangeByName('A3:I3').columnWidth = 21;
+  saleReportSheet.getRangeByName('E$footerIndex').setText('Total');
+  saleReportSheet
+      .getRangeByName('F$footerIndex')
+      .setText(totalAmount.toStringAsFixed(2));
+  saleReportSheet
+      .getRangeByName('H$footerIndex')
+      .setText(receivedAmount.toStringAsFixed(2));
+  saleReportSheet
+      .getRangeByName('I$footerIndex')
+      .setText(balanceAmount.toStringAsFixed(2));
+  saleReportSheet.getRangeByName('A$footerIndex:I$footerIndex').cellStyle =
+      numberStyle;
+
   final List<int> bytes = workbook.saveAsStream();
 
   workbook.dispose();
@@ -27,36 +50,97 @@ List<int> generateSalesReport(List<Bill> bills, DateTime date) {
   return bytes;
 }
 
-List<ExcelDataRow> _buildReportDataRows() {
+List<ExcelDataRow> _buildSalesReportDataRows(List<Bill> bills) {
   List<ExcelDataRow> excelDataRows = <ExcelDataRow>[];
-  final List<_Report> reports = _getSalesReports();
+  final List<SalesReport> reports = _getSalesReports(bills);
 
-  excelDataRows = reports.map<ExcelDataRow>((_Report dataRow) {
-    return ExcelDataRow(cells: <ExcelDataCell>[
-      ExcelDataCell(columnHeader: 'Sales Person', value: dataRow.salesPerson),
-      ExcelDataCell(
-          columnHeader: 'Sales Jan to June', value: dataRow.salesJanJune),
-      ExcelDataCell(
-          columnHeader: 'Sales July to Dec', value: dataRow.salesJulyDec),
-    ]);
+  excelDataRows = reports.map<ExcelDataRow>((SalesReport dataRow) {
+    return ExcelDataRow(
+      cells: <ExcelDataCell>[
+        ExcelDataCell(columnHeader: 'Date', value: dataRow.invoiceDate),
+        ExcelDataCell(columnHeader: 'Invoice No', value: dataRow.invoiceNo),
+        ExcelDataCell(
+            columnHeader: 'Customer Name', value: dataRow.customerName),
+        ExcelDataCell(columnHeader: 'Phone No', value: dataRow.customerNo),
+        ExcelDataCell(
+            columnHeader: 'Transaction Type', value: dataRow.transactionType),
+        ExcelDataCell(columnHeader: 'Total Amount', value: dataRow.totalAmount),
+        ExcelDataCell(columnHeader: 'Payment Type', value: dataRow.paymentType),
+        ExcelDataCell(
+            columnHeader: 'Received Amount', value: dataRow.receivedAmount),
+        ExcelDataCell(
+            columnHeader: 'Balance Amount', value: dataRow.balanceAmount),
+      ],
+    );
   }).toList();
 
   return excelDataRows;
 }
 
-List<_Report> _getSalesReports() {
-  final List<_Report> reports = <_Report>[];
-  reports.add(_Report('Andy Bernard', 45000, 58000));
-  reports.add(_Report('Jim Halpert', 34000, 65000));
-  reports.add(_Report('Karen Fillippelli', 75000, 64000));
-  reports.add(_Report('Phyllis Lapin', 56500, 33600));
-  reports.add(_Report('Stanley Hudson', 46500, 52000));
+double _calculateTotalAmount(List<Bill> bills) {
+  double totalAmount = 0;
+  for (var bill in bills) {
+    totalAmount = totalAmount + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
+  }
+  return totalAmount;
+}
+
+double _calculateBalanceAmount(List<Bill> bills) {
+  double balanceAmount = 0;
+  for (var bill in bills) {
+    balanceAmount =
+        balanceAmount + (double.tryParse(bill.balanceDue ?? '0') ?? 0);
+  }
+  return balanceAmount;
+}
+
+double _calculateReceivedAmount(List<Bill> bills) {
+  double receivedAmount = 0;
+  for (var bill in bills) {
+    receivedAmount =
+        receivedAmount + (double.tryParse(bill.paidAmount ?? '0') ?? 0);
+  }
+  return receivedAmount;
+}
+
+List<SalesReport> _getSalesReports(List<Bill> bills) {
+  final List<SalesReport> reports = <SalesReport>[];
+  for (var bill in bills) {
+    final salesReportToAdd = SalesReport(
+        invoiceDate: DateHelper.convertDateToString(bill.invoiceDate),
+        invoiceNo: bill.invoiceId,
+        customerName: Utils.parseString(bill.customerName),
+        customerNo: Utils.parseString(bill.customerMobile),
+        transactionType: AppStrings.sales,
+        totalAmount: Utils.parseString(bill.grandTotal),
+        paymentType: Utils.parseString(bill.paymentMode),
+        receivedAmount: Utils.parseString(bill.paidAmount),
+        balanceAmount: Utils.parseString(bill.balanceDue));
+    reports.add(salesReportToAdd);
+  }
+
   return reports;
 }
 
-class _Report {
-  _Report(this.salesPerson, this.salesJanJune, this.salesJulyDec);
-  late String salesPerson;
-  late int salesJanJune;
-  late int salesJulyDec;
+class SalesReport {
+  final String invoiceDate;
+  final String invoiceNo;
+  final String customerName;
+  final String customerNo;
+  final String transactionType;
+  final String totalAmount;
+  final String paymentType;
+  final String receivedAmount;
+  final String balanceAmount;
+  SalesReport({
+    required this.invoiceDate,
+    required this.invoiceNo,
+    required this.customerName,
+    required this.customerNo,
+    required this.transactionType,
+    required this.totalAmount,
+    required this.paymentType,
+    required this.receivedAmount,
+    required this.balanceAmount,
+  });
 }
