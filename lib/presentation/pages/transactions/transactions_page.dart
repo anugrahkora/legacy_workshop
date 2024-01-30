@@ -14,6 +14,7 @@ import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
+import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
@@ -549,8 +550,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         TextButton(
                           onPressed: () {
                             if (_selectedBill != null) {
-                              _billsBloc.add(
-                                  PrintOtherBillEvent(bill: _selectedBill!));
+                            context.pushNamed(AppRoutes.editBill,
+                            argument: {
+                              'bill': _selectedBill,
+                            }
+                            );
                             }
                           },
                           child: const Row(

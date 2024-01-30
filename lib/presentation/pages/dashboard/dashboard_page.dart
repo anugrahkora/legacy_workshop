@@ -420,89 +420,48 @@ class _DashboadPageState extends State<DashboadPage> {
                 children: [
                   Expanded(
                     flex: 4,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            _buildProfit(),
-                            _buildExpensesWidget(context),
-                            // _buildPurchaseWidget(context),
-                          ],
-                        ),
-                        const SizedBox(
-                          height: 16,
-                        ),
-                        _buildPendingBills(),
-                        const SizedBox(
-                          height: 16,
-                        ),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              _buildCashInHand(),
+                              _buildProfit(),
+                              _buildExpensesWidget(context),
+                              // _buildPurchaseWidget(context),
                             ],
                           ),
-                        ),
-                        const SizedBox(
-                          height: 16,
-                        ),
-                        // _searchBar(),
-                        // Expanded(
-                        //   child: _cashTransactionSection(context),
-                        // ),
-                        _buildInventory()
-                      ],
-                    ),
-                  ),
-                  CardWidget(
-                      child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Reports",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, color: greyDark),
-                      ),
-                      const SizedBox(
-                        height: 32,
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Sales Report'),
                           const SizedBox(
-                            width: 32,
+                            height: 16,
                           ),
-                          TextButton(
-                              style: ButtonStyle(
-                                backgroundColor: MaterialStatePropertyAll(
-                                  Colors.blueAccent.withOpacity(0.1),
-                                ),
-                              ),
-                              onPressed: () {
-                                if (_salesReportGenerationLoading) {
-                                  return;
-                                } else {
-                                  _dashBoardBloc.add(GenerateSalesReportEvent(
-                                      bills: _transactionsList,
-                                      date: DateTime.now()));
-                                }
-                              },
-                              child: _salesReportGenerationLoading
-                                  ? const CircularProgressIndicator()
-                                  : const Text(
-                                      AppStrings.generate,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        color: Colors.blueAccent,
-                                      ),
-                                    ))
+                          _buildPendingBills(),
+                          const SizedBox(
+                            height: 16,
+                          ),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildCashInHand(),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(
+                            height: 16,
+                          ),
+                          // _searchBar(),
+                          // Expanded(
+                          //   child: _cashTransactionSection(context),
+                          // ),
+                          _buildInventory(),
+                          const SizedBox(
+                            height: 16,
+                          ),
+                          _buildReports(),
                         ],
                       ),
-                    ],
-                  )),
+                    ),
+                  ),
                   Expanded(
                     flex: 1,
                     child: CardWidget(
@@ -767,6 +726,55 @@ class _DashboadPageState extends State<DashboadPage> {
             const SizedBox(
               width: 8,
             ),
+          ],
+        ),
+      ],
+    ));
+  }
+
+  Widget _buildReports() {
+    return CardWidget(
+        child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Reports',
+          style: TextStyle(color: greyDark, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(
+          height: 8,
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Sales Report'),
+            const SizedBox(
+              width: 32,
+            ),
+            TextButton(
+                style: ButtonStyle(
+                  backgroundColor: MaterialStatePropertyAll(
+                    Colors.blueAccent.withOpacity(0.1),
+                  ),
+                ),
+                onPressed: () {
+                  if (_salesReportGenerationLoading) {
+                    return;
+                  } else {
+                    _dashBoardBloc.add(GenerateSalesReportEvent(
+                        bills: _transactionsList, date: DateTime.now()));
+                  }
+                },
+                child: _salesReportGenerationLoading
+                    ? const CircularProgressIndicator()
+                    : const Text(
+                        AppStrings.generate,
+                        style: TextStyle(
+                          fontWeight: FontWeight.normal,
+                          color: Colors.blueAccent,
+                        ),
+                      ))
           ],
         ),
       ],
