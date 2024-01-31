@@ -1,3 +1,4 @@
+import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:uuid/uuid.dart';
 
@@ -54,6 +55,9 @@ class Utils {
 
   static String parseString(String? val) {
     return val ?? '';
+  }
+  static String parseCash(String? val) {
+    return val!=null? '$currency$val':'';
   }
 
   static int parseIntFromString(String? data) {

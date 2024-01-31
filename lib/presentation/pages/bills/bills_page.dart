@@ -501,6 +501,10 @@ class _BillsPageState extends State<BillsPage> {
                   ),
                 ),
                 tableTextField(
+                  textAlign: TextAlign.end,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
                   controller: TextEditingController(
                     text: Utils.parseStringFromInt(
                         _bills[billIndex].items![index].qty),
@@ -515,6 +519,10 @@ class _BillsPageState extends State<BillsPage> {
                   },
                 ),
                 tableTextField(
+                  textAlign: TextAlign.end,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r"[0-9.]")),
+                  ],
                   controller: TextEditingController(
                       text: _bills[billIndex].items![index].mrp),
                   onChanged: (mrp) {
@@ -526,18 +534,28 @@ class _BillsPageState extends State<BillsPage> {
                   },
                 ),
                 tableTextField(
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r"[0-9.]")),
+                  ],
+                  textAlign: TextAlign.end,
                   controller: TextEditingController(
                       text: _bills[billIndex].items![index].discountPercentage),
                   onChanged: (discount) {
-                    _bills[billIndex].items![index].discountPercentage =
-                        discount;
-                    _saveBill();
+                    if ((double.tryParse(discount) ?? 0) > 100) {
+                      SnackBarHelper.showWarning(
+                          context, 'Discount cannot be greater than 100%');
+                    } else {
+                      _bills[billIndex].items![index].discountPercentage =
+                          discount;
+                      _saveBill();
+                    }
                   },
                   onEditingComplete: () {
                     _saveBill();
                   },
                 ),
                 tableTextField(
+                  textAlign: TextAlign.end,
                   controller: _itemTotalControllers[billIndex][index],
                   onChanged: (total) {
                     // _saveBill();
@@ -601,6 +619,7 @@ class _BillsPageState extends State<BillsPage> {
     _calculateItemTotal();
 
     final billToSave = _bills[_selectedBillIndex].copyWith(
+      invoiceDate: DateTime.now(),
       billGeneratedBy: _selectedEmployee?.employeeName,
       items: _getItems(_bills[_selectedBillIndex].items),
       subTotal: Utils.getSubTotal(_itemTotals[_selectedBillIndex]),
@@ -1049,8 +1068,8 @@ class _BillsPageState extends State<BillsPage> {
                                           .odometerReading = odo;
                                     },
                                     onDateSelected: () async {
-                                      FocusScope.of(context)
-                                          .requestFocus(FocusNode());
+                                      // FocusScope.of(context)
+                                      //     .requestFocus(FocusNode());
 
                                       _bills[_selectedBillIndex].invoiceDate =
                                           await showDatePicker(
@@ -2166,8 +2185,9 @@ class _BillsPageState extends State<BillsPage> {
                     child: Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: TextFormField(
+                        readOnly: true,
                         controller: dateText,
-                        onTap: onDateSelected,
+                        onTap: null,
                         decoration: const InputDecoration(
                             contentPadding: EdgeInsets.symmetric(
                                 vertical: 0, horizontal: 8),

@@ -15,6 +15,7 @@ const secondaryColor3 = Color.fromARGB(255, 1, 58, 119);
 const secondaryColor4 = Color.fromARGB(255, 107, 1, 119);
 const greyLightest = Color.fromARGB(255, 245, 245, 245);
 const appGrey = Color.fromARGB(255, 61, 61, 61);
+const appGreyMedium = Color.fromARGB(255, 149, 149, 149);
 const appRed = Color.fromARGB(255, 179, 9, 0);
 const appGreyLight = Color.fromARGB(255, 240, 240, 240);
 
@@ -62,7 +63,7 @@ class AppStrings {
   static const cashReduced = 'Cash Reduced';
   static const failedToFetchDefaultDirectory =
       'Failed to fetch default directory';
-      static const generate='Generate';
+  static const generate = 'Generate';
 }
 
 // Dont change indexes

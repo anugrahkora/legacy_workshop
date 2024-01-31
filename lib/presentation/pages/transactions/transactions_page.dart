@@ -1,8 +1,10 @@
 // ignore_for_file: prefer_final_fields
 
 import 'dart:developer';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
@@ -550,11 +552,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         TextButton(
                           onPressed: () {
                             if (_selectedBill != null) {
-                            context.pushNamed(AppRoutes.editBill,
-                            argument: {
-                              'bill': _selectedBill,
-                            }
-                            );
+                              context.pushNamed(AppRoutes.editBill, argument: {
+                                'bill': _selectedBill,
+                              });
                             }
                           },
                           child: const Row(
@@ -631,103 +631,109 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ],
                   ),
                   const SizedBox(
-                    height: 56,
+                    height: 72,
                   ),
                 ],
               ),
             ),
             Align(
               alignment: Alignment.bottomRight,
-              child: CardWidget(
-                color: primaryColor.withOpacity(0.1),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    const SizedBox(
-                      width: 16,
-                    ),
-                    Row(
+              child: ClipRRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
+                  child: CardWidget(
+                    color: primaryColor.withOpacity(0.1),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        const Text(
-                          'Paid Amount:',
-                          style: TextStyle(color: Colors.green),
+                        const SizedBox(
+                          width: 16,
+                        ),
+                        Row(
+                          children: [
+                            const Text(
+                              'Paid Amount:',
+                              style: TextStyle(color: Colors.green),
+                            ),
+                            const SizedBox(
+                              width: 8,
+                            ),
+                            Text(
+                              "$currency${Utils.parseString(_selectedBill?.paidAmount)}",
+                              style: const TextStyle(color: Colors.green),
+                            ),
+                          ],
                         ),
                         const SizedBox(
-                          width: 8,
+                          width: 16,
                         ),
-                        Text(
-                          "$currency${Utils.parseString(_selectedBill?.paidAmount)}",
-                          style: const TextStyle(color: Colors.green),
+                        if (_selectedBill?.balanceDue != null &&
+                            (double.tryParse(
+                                        _selectedBill?.balanceDue ?? '0') ??
+                                    0) >
+                                0)
+                          Row(
+                            children: [
+                              const Text(
+                                'Balance Due:',
+                                style: TextStyle(color: Colors.red),
+                              ),
+                              const SizedBox(
+                                width: 8,
+                              ),
+                              Text(
+                                "$currency${Utils.parseString(_selectedBill?.balanceDue)}",
+                                style: const TextStyle(color: Colors.red),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(
+                          width: 16,
+                        ),
+                        Row(
+                          children: [
+                            const Text(
+                              'Round off:',
+                              style: TextStyle(color: Colors.purple),
+                            ),
+                            const SizedBox(
+                              width: 8,
+                            ),
+                            Text(
+                              "$currency${Utils.parseString(_selectedBill?.roundoff)}",
+                              style: const TextStyle(color: Colors.purple),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(
+                          width: 16,
+                        ),
+                        Row(
+                          children: [
+                            const Text(
+                              'Total:',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: primaryColor,
+                                fontSize: 17,
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 8,
+                            ),
+                            Text(
+                              "$currency${Utils.parseString(_selectedBill?.grandTotal)}",
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: primaryColor,
+                                fontSize: 17,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(
-                      width: 16,
-                    ),
-                    if (_selectedBill?.balanceDue != null &&
-                        (double.tryParse(_selectedBill?.balanceDue ?? '0') ??
-                                0) >
-                            0)
-                      Row(
-                        children: [
-                          const Text(
-                            'Balance Due:',
-                            style: TextStyle(color: Colors.red),
-                          ),
-                          const SizedBox(
-                            width: 8,
-                          ),
-                          Text(
-                            "$currency${Utils.parseString(_selectedBill?.balanceDue)}",
-                            style: const TextStyle(color: Colors.red),
-                          ),
-                        ],
-                      ),
-                    const SizedBox(
-                      width: 16,
-                    ),
-                    Row(
-                      children: [
-                        const Text(
-                          'Round off:',
-                          style: TextStyle(color: Colors.purple),
-                        ),
-                        const SizedBox(
-                          width: 8,
-                        ),
-                        Text(
-                          "$currency${Utils.parseString(_selectedBill?.roundoff)}",
-                          style: const TextStyle(color: Colors.purple),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(
-                      width: 16,
-                    ),
-                    Row(
-                      children: [
-                        const Text(
-                          'Total:',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: primaryColor,
-                            fontSize: 17,
-                          ),
-                        ),
-                        const SizedBox(
-                          width: 8,
-                        ),
-                        Text(
-                          "$currency${Utils.parseString(_selectedBill?.grandTotal)}",
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: primaryColor,
-                            fontSize: 17,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -749,9 +755,27 @@ class _TransactionsPageState extends State<TransactionsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              _buildHeadingText(
-                label: 'Invoice No',
-                value: Utils.parseString(_selectedBill?.invoiceId),
+              Row(
+                children: [
+                  _buildHeadingText(
+                    label: 'Invoice No',
+                    value: Utils.parseString(_selectedBill?.invoiceId),
+                  ),
+                  IconButton(
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(
+                          text: Utils.parseString(_selectedBill?.invoiceId),
+                        ));
+                        // ignore: use_build_context_synchronously
+                        SnackBarHelper.showSuccess(
+                            context, 'Invoice ID copied');
+                      },
+                      icon: const Icon(
+                        Icons.copy,
+                        color: appGreyMedium,
+                        size: 16,
+                      ))
+                ],
               ),
               _buildHeadingText(
                 label: 'Customer Name',

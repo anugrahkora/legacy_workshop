@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:legacy_workshop/constants.dart';
 
 Widget tableTextField({
@@ -6,6 +7,8 @@ Widget tableTextField({
   Function(String)? onChanged,
   Function()? onEditingComplete,
   bool isReadOnly = false,
+  TextAlign textAlign = TextAlign.start,
+  List<TextInputFormatter>? inputFormatters,
 }) {
   return TableCell(
     child: Padding(
@@ -14,6 +17,8 @@ Widget tableTextField({
         readOnly: isReadOnly,
         controller: controller,
         onChanged: onChanged,
+        textAlign: textAlign,
+        inputFormatters: inputFormatters,
         onEditingComplete: onEditingComplete,
         decoration: const InputDecoration(
             contentPadding: EdgeInsets.symmetric(vertical: 0, horizontal: 8),
