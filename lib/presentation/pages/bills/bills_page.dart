@@ -74,6 +74,7 @@ class _BillsPageState extends State<BillsPage> {
   final FocusNode _tenderCashFocusNode = FocusNode();
   final FocusNode _balanceDueFocusNode = FocusNode();
   Set<PhysicalKeyboardKey> _keyEvents = {};
+  final TextEditingController _otherNameController = TextEditingController();
   final TextEditingController _roundOffController = TextEditingController();
   final TextEditingController _grandTotalController = TextEditingController();
   final TextEditingController _cashController = TextEditingController();
@@ -93,6 +94,13 @@ class _BillsPageState extends State<BillsPage> {
   String? _connectedPrinter;
   final FocusNode _keyBoardFocusNode = FocusNode();
   final TextEditingController _itemDetailsController = TextEditingController();
+  final TextEditingController _customerNameController = TextEditingController();
+  final TextEditingController _customerMobileController =
+      TextEditingController();
+  final TextEditingController _vehicleNumberController =
+      TextEditingController();
+  final TextEditingController _odometerController = TextEditingController();
+  final TextEditingController _invoiceDateController = TextEditingController();
   @override
   void initState() {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
@@ -418,88 +426,103 @@ class _BillsPageState extends State<BillsPage> {
                     ),
                   ),
                 ),
-                TableCell(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0, vertical: 8),
-                    child: SearchField<Item>(
-                      searchStyle: const TextStyle(fontWeight: FontWeight.w500),
-                      controller: TextEditingController(
-                          text: _bills[billIndex].items![index].itemName),
-                      autovalidateMode: AutovalidateMode.always,
-                      searchInputDecoration: const InputDecoration(
-                          contentPadding:
-                              EdgeInsets.symmetric(vertical: 0, horizontal: 8),
-                          border: InputBorder.none,
-                          fillColor: bgColor,
-                          filled: true),
-                      onSuggestionTap: (searchItem) {
-                        if (searchItem.item != null) {
-                          _billsBloc.add(
-                            UpdateAddedBillItem(
-                                newItem: searchItem.item!,
-                                oldItem: _bills[billIndex].items![index]),
-                          );
-                        }
-                      },
-                      maxSuggestionsInViewPort: 7,
-                      onSearchTextChanged: (searchEntry) {
-                        return _itemsList
-                            .where((element) =>
-                                element.itemName
-                                    .toLowerCase()
-                                    .contains(searchEntry) ||
-                                element.itemId
-                                    .toLowerCase()
-                                    .contains(searchEntry))
-                            .map((e) => SearchFieldListItem<Item>(
-                                  e.itemName,
-                                  item: e,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          e.itemName,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.bold),
+                _bills[billIndex].items?[index].itemId == AppStrings.others
+                    ? tableTextField(
+                        controller: _otherNameController,
+                        onChanged: (name) {
+                          _bills[billIndex].items![index].itemName = name;
+                          _saveBill();
+                        },
+                        onEditingComplete: () {
+                          _saveBill();
+                        },
+                      )
+                    : TableCell(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16.0, vertical: 8),
+                          child: SearchField<Item>(
+                            searchStyle:
+                                const TextStyle(fontWeight: FontWeight.w500),
+                            controller: TextEditingController(
+                                text: _bills[billIndex].items![index].itemName),
+                            autovalidateMode: AutovalidateMode.always,
+                            searchInputDecoration: const InputDecoration(
+                                contentPadding: EdgeInsets.symmetric(
+                                    vertical: 0, horizontal: 8),
+                                border: InputBorder.none,
+                                fillColor: bgColor,
+                                filled: true),
+                            onSuggestionTap: (searchItem) {
+                              if (searchItem.item != null) {
+                                _billsBloc.add(
+                                  UpdateAddedBillItem(
+                                      newItem: searchItem.item!,
+                                      oldItem: _bills[billIndex].items![index]),
+                                );
+                              }
+                            },
+                            maxSuggestionsInViewPort: 7,
+                            onSearchTextChanged: (searchEntry) {
+                              return _itemsList
+                                  .where((element) =>
+                                      element.itemName
+                                          .toLowerCase()
+                                          .contains(searchEntry) ||
+                                      element.itemId
+                                          .toLowerCase()
+                                          .contains(searchEntry))
+                                  .map((e) => SearchFieldListItem<Item>(
+                                        e.itemName,
+                                        item: e,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8.0),
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                e.itemName,
+                                                style: const TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.bold),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ],
+                                      ))
+                                  .toList();
+                            },
+                            itemHeight: 72,
+                            suggestions: _itemsList
+                                .map(
+                                  (e) => SearchFieldListItem<Item>(
+                                    e.itemName,
+                                    item: e,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            e.itemName,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.bold),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ))
-                            .toList();
-                      },
-                      itemHeight: 72,
-                      suggestions: _itemsList
-                          .map(
-                            (e) => SearchFieldListItem<Item>(
-                              e.itemName,
-                              item: e,
-                              child: Padding(
-                                padding: const EdgeInsets.all(8.0),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      e.itemName,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                ),
+                                )
+                                .toList(),
+                          ),
+                        ),
+                      ),
                 tableTextField(
                   textAlign: TextAlign.end,
                   inputFormatters: [
@@ -619,7 +642,6 @@ class _BillsPageState extends State<BillsPage> {
     _calculateItemTotal();
 
     final billToSave = _bills[_selectedBillIndex].copyWith(
-      invoiceDate: DateTime.now(),
       billGeneratedBy: _selectedEmployee?.employeeName,
       items: _getItems(_bills[_selectedBillIndex].items),
       subTotal: Utils.getSubTotal(_itemTotals[_selectedBillIndex]),
@@ -629,7 +651,7 @@ class _BillsPageState extends State<BillsPage> {
       cash: _grandTotalController.text,
       tenderCash: _tenderCashController.text,
       balance: _balanceController.text,
-      paymentMode: _paymentMode,
+      paymentMode: _partialPayment ? null : _paymentMode,
       transactionType: AppStrings.sales,
       balanceDue: _balanceDueController.text.trim(),
       paidAmount: _calculatePaidAmount(_tenderCashController.text.trim()),
@@ -698,18 +720,33 @@ class _BillsPageState extends State<BillsPage> {
 
   void _onEnterPressed() {
     if (_selectedItemToAdd != null && _selectedBill != null) {
-      _billsBloc.add(AddNewItemToBillEvent(bill: _selectedBill!, items: [
-        Item(
-          itemId: _selectedItemToAdd!.itemId,
-          itemName: _selectedItemToAdd!.itemName,
-          mrp: _selectedItemToAdd!.mrp,
-          qty: 1,
-          mop: _selectedItemToAdd!.mop,
-          gst: _selectedItemToAdd!.gst,
-          discountPercentage: _selectedItemToAdd!.discountPercentage,
-          hsnCode: _selectedItemToAdd!.hsnCode,
-        )
-      ]));
+      if (_selectedItemToAdd!.itemId == AppStrings.others) {
+        _billsBloc.add(AddNewItemToBillEvent(bill: _selectedBill!, items: [
+          Item(
+            itemId: AppStrings.others,
+            itemName: _otherNameController.text,
+            mrp: _selectedItemToAdd!.mrp,
+            qty: 1,
+            mop: _selectedItemToAdd!.mop,
+            gst: _selectedItemToAdd!.gst,
+            discountPercentage: _selectedItemToAdd!.discountPercentage,
+            hsnCode: _selectedItemToAdd!.hsnCode,
+          )
+        ]));
+      } else {
+        _billsBloc.add(AddNewItemToBillEvent(bill: _selectedBill!, items: [
+          Item(
+            itemId: _selectedItemToAdd!.itemId,
+            itemName: _selectedItemToAdd!.itemName,
+            mrp: _selectedItemToAdd!.mrp,
+            qty: 1,
+            mop: _selectedItemToAdd!.mop,
+            gst: _selectedItemToAdd!.gst,
+            discountPercentage: _selectedItemToAdd!.discountPercentage,
+            hsnCode: _selectedItemToAdd!.hsnCode,
+          )
+        ]));
+      }
     } else {
       if (_itemDetailsController.text.isNotEmpty) {
         _selectedItemToAdd = _itemsList.firstWhereOrNull((element) =>
@@ -720,6 +757,7 @@ class _BillsPageState extends State<BillsPage> {
         _itemDetailsController.text = _selectedItemToAdd?.itemName ?? '';
       }
     }
+    _otherNameController.clear();
     setState(() {});
   }
 
@@ -733,6 +771,16 @@ class _BillsPageState extends State<BillsPage> {
     if (state is NewItemAddedToBillState) {
       _bills = state.bills;
       _selectedBill = state.bill;
+      _customerNameController.text =
+          Utils.parseString(_selectedBill?.customerName);
+      _customerMobileController.text =
+          Utils.parseString(_selectedBill?.customerMobile);
+      _vehicleNumberController.text =
+          Utils.parseString(_selectedBill?.vehicleNumber);
+      _invoiceDateController.text =
+          DateHelper.convertDateToString(_selectedBill?.invoiceDate);
+      _odometerController.text =
+          Utils.parseString(_selectedBill?.odometerReading);
       _generateTabView();
       _selectedItemToAdd = null;
       _itemDetailsController.clear();
@@ -742,6 +790,16 @@ class _BillsPageState extends State<BillsPage> {
     }
     if (state is BillIndexChangedState) {
       _selectedBill = state.bill;
+      _customerNameController.text =
+          Utils.parseString(_selectedBill?.customerName);
+      _customerMobileController.text =
+          Utils.parseString(_selectedBill?.customerMobile);
+      _vehicleNumberController.text =
+          Utils.parseString(_selectedBill?.vehicleNumber);
+      _invoiceDateController.text =
+          DateHelper.convertDateToString(_selectedBill?.invoiceDate);
+      _odometerController.text =
+          Utils.parseString(_selectedBill?.odometerReading);
     }
     if (state is BillsSavingLoadingState) {
       _isSaveLoading = state.isLoading;
@@ -767,7 +825,16 @@ class _BillsPageState extends State<BillsPage> {
 
       if (_bills.isNotEmpty) {
         _selectedBill = _bills.first;
-        // log(_selectedBill!.toJson().toString());
+        _customerNameController.text =
+            Utils.parseString(_selectedBill?.customerName);
+        _customerMobileController.text =
+            Utils.parseString(_selectedBill?.customerMobile);
+        _vehicleNumberController.text =
+            Utils.parseString(_selectedBill?.vehicleNumber);
+        _invoiceDateController.text =
+            DateHelper.convertDateToString(_selectedBill?.invoiceDate);
+        _odometerController.text =
+            Utils.parseString(_selectedBill?.odometerReading);
         _grandTotalController.text =
             Utils.parseString(_selectedBill?.grandTotal);
         _tenderCashController.text =
@@ -1038,38 +1105,36 @@ class _BillsPageState extends State<BillsPage> {
                                 children: [
                                   _headingSection(
                                     context,
-                                    customerName: TextEditingController(
-                                        text: _selectedBill?.customerName),
+                                    customerName: _customerNameController,
                                     onCustomerNameChanged: (name) {
                                       _bills[_selectedBillIndex].customerName =
                                           name;
+                                      _saveBill();
                                     },
-                                    customerNumber: TextEditingController(
-                                        text: _selectedBill?.customerMobile),
+                                    customerNumber: _customerMobileController,
                                     onCustomerNumberChanged: (number) {
                                       _bills[_selectedBillIndex]
                                           .customerMobile = number;
+                                      _saveBill();
                                     },
-                                    vehicleNumber: TextEditingController(
-                                        text: _selectedBill?.vehicleNumber),
+                                    vehicleNumber: _vehicleNumberController,
                                     onVehicleNumberChanged: (reg) {
                                       _bills[_selectedBillIndex].vehicleNumber =
                                           reg;
+                                      _saveBill();
                                     },
-                                    dateText: TextEditingController(
-                                        text: DateHelper.convertDateToString(
-                                            _selectedBill?.invoiceDate)),
+                                    dateText: _invoiceDateController,
                                     billNumber: TextEditingController(
                                         text: _selectedBill?.invoiceId),
-                                    odometerReading: TextEditingController(
-                                        text: _selectedBill?.odometerReading),
+                                    odometerReading: _odometerController,
                                     onOdometerChanged: (odo) {
                                       _bills[_selectedBillIndex]
                                           .odometerReading = odo;
+                                      _saveBill();
                                     },
                                     onDateSelected: () async {
-                                      // FocusScope.of(context)
-                                      //     .requestFocus(FocusNode());
+                                      FocusScope.of(context)
+                                          .requestFocus(FocusNode());
 
                                       _bills[_selectedBillIndex].invoiceDate =
                                           await showDatePicker(
@@ -1078,6 +1143,11 @@ class _BillsPageState extends State<BillsPage> {
                                                   firstDate: DateTime(1900),
                                                   lastDate: DateTime(2100)) ??
                                               DateTime.now();
+                                      _invoiceDateController.text =
+                                          DateHelper.convertDateToString(
+                                              _bills[_selectedBillIndex]
+                                                  .invoiceDate);
+                                      _saveBill();
                                     },
                                   ),
                                   _addItemSectionNew(
@@ -1404,6 +1474,7 @@ class _BillsPageState extends State<BillsPage> {
                                                               0);
                                                     }
                                                   }
+
                                                   _partialBalanceController
                                                       .text = ((double.tryParse(
                                                                   _tenderCashController
@@ -1411,6 +1482,9 @@ class _BillsPageState extends State<BillsPage> {
                                                               0) -
                                                           paidAmount)
                                                       .toStringAsFixed(2);
+                                                  _balanceDueController.text =
+                                                      _partialBalanceController
+                                                          .text;
                                                   _saveBill();
                                                   innerState(() {});
                                                 },
@@ -1623,6 +1697,7 @@ class _BillsPageState extends State<BillsPage> {
                 _partialPayments.clear();
                 _partialBalanceController.text = '0';
                 _partialAmountControllers.clear();
+                _balanceDueController.clear();
               }
               _saveBill();
               innerState(() {});
@@ -2185,9 +2260,8 @@ class _BillsPageState extends State<BillsPage> {
                     child: Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: TextFormField(
-                        readOnly: true,
                         controller: dateText,
-                        onTap: null,
+                        onTap: onDateSelected,
                         decoration: const InputDecoration(
                             contentPadding: EdgeInsets.symmetric(
                                 vertical: 0, horizontal: 8),

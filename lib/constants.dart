@@ -64,6 +64,7 @@ class AppStrings {
   static const failedToFetchDefaultDirectory =
       'Failed to fetch default directory';
   static const generate = 'Generate';
+  static const others='Others';
 }
 
 // Dont change indexes

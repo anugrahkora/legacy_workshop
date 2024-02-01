@@ -279,7 +279,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
               .then((success) async {
             if (success) {
               for (Item item in _bills[_selectedBillIndex].items!) {
-                if (item.qty != null) {
+                if (item.itemId != AppStrings.others && item.qty != null) {
                   bool decremented =
                       await partsRepository.decrementItemQuantityFromStock(
                           path, item.itemId, item.qty!);
@@ -293,7 +293,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
               if (res) {
                 emit(BillsSavedState());
               } else {
-                emit(BillsErrorState("Failed To Save Bill", ErrorType.error));
+                emit(BillsErrorState(
+                    "Failed To decrement stock", ErrorType.error));
               }
             }
           });
