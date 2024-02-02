@@ -6,8 +6,14 @@ class CardWidget extends StatelessWidget {
   final Color? color;
   final EdgeInsetsGeometry? padding;
   final double? width;
- final double? height;
-  const CardWidget({super.key, required this.child, this.color,this.padding,this.height,this.width});
+  final double? height;
+  const CardWidget(
+      {super.key,
+      required this.child,
+      this.color,
+      this.padding,
+      this.height,
+      this.width});
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +21,7 @@ class CardWidget extends StatelessWidget {
       width: width,
       height: height,
       duration: const Duration(milliseconds: 300),
-      padding:  padding??const EdgeInsets.all(16.0),
+      padding: padding ?? const EdgeInsets.all(16.0),
       margin: const EdgeInsets.symmetric(horizontal: 8.0),
       decoration: BoxDecoration(
         color: color ?? secondaryColor,

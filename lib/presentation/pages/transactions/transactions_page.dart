@@ -47,12 +47,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
   DateTime _fromDate = DateTime.now();
   DateTime _toDate = DateTime.now().add(const Duration(days: 1));
   bool _isCurrentYearSelected = false;
-  bool _isCurrentMonthSelected = false;
+  bool _isCurrentMonthSelected = true;
   bool _isDateRangeSelected = false;
   bool _isLifeTimeSelected = false;
   bool _isTodaySelected = false;
   String _filterTransactionType = AppStrings.all;
   String _sortBy = 'Newest First';
+  String _sortByTimeZone = 'Current Month';
+  String _sortByPaymentMode = 'Cash';
   bool _isFromDateHovering = false;
   bool _isToDateHovering = false;
   @override
@@ -554,6 +556,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             if (_selectedBill != null) {
                               context.pushNamed(AppRoutes.editBill, argument: {
                                 'bill': _selectedBill,
+                              }).then((value) {
+                                _billsBloc.add(FetchAllBillEvent());
+                                _billsBloc.add(FetchAllEmployeeEvent());
                               });
                             }
                           },
@@ -1115,7 +1120,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               controller: _billsSearchController,
               onChanged: _searchBills,
               decoration: InputDecoration(
-                  hintText: 'Search Transactions',
+                  hintText: 'Search transactions',
                   isDense: true,
                   border: OutlineInputBorder(
                     borderSide: BorderSide.none,
@@ -1179,15 +1184,82 @@ class _TransactionsPageState extends State<TransactionsPage> {
           const SizedBox(
             width: 8,
           ),
-          _today(),
+          SizedBox(
+            width: MediaQuery.of(context).size.width * 0.1,
+            child: AppDropdownInput<String>(
+              getLabel: (value) => value,
+              options: AppLists.sortableTimesZones,
+              value: _sortByTimeZone,
+              onChanged: (val) {
+                _sortByTimeZone = val!;
+
+                switch (_sortByTimeZone) {
+                  case 'Today':
+                    _isTodaySelected = true;
+                    _isCurrentYearSelected = false;
+                    _isCurrentMonthSelected = false;
+                    _isLifeTimeSelected = false;
+
+                    setState(() {});
+                    break;
+                  case 'Current Month':
+                    _isCurrentMonthSelected = true;
+                    _isCurrentYearSelected = false;
+                    _isTodaySelected = false;
+                    _isLifeTimeSelected = false;
+                    setState(() {});
+                    break;
+                  case 'Current Year':
+                    _isCurrentYearSelected = true;
+                    _isCurrentMonthSelected = false;
+                    _isTodaySelected = false;
+                    _isLifeTimeSelected = false;
+                    setState(() {});
+                    break;
+                  case 'Life Time':
+                    _isLifeTimeSelected = true;
+                    _isCurrentYearSelected = false;
+                    _isCurrentMonthSelected = false;
+                    _isTodaySelected = false;
+                    setState(() {});
+                    break;
+                  default:
+                    _isLifeTimeSelected = true;
+                    _isCurrentYearSelected = false;
+                    _isCurrentMonthSelected = false;
+                    _isTodaySelected = false;
+                }
+                _filterTransactions();
+                setState(() {});
+              },
+            ),
+          ),
           const SizedBox(
             width: 8,
           ),
-          _currentYearWidget(),
-          const SizedBox(
-            width: 8,
+          SizedBox(
+            width: MediaQuery.of(context).size.width * 0.08,
+            child: AppDropdownInput<String>(
+              getLabel: (value) => value,
+              options: AppLists.sortablePaymentModes,
+              value: _sortByPaymentMode,
+              onChanged: (val) {
+                _sortByPaymentMode = val!;
+
+                _filterTransactions();
+                setState(() {});
+              },
+            ),
           ),
-          _currentMonthWidget(),
+          // _today(),
+          // const SizedBox(
+          //   width: 8,
+          // ),
+          // _currentYearWidget(),
+          // const SizedBox(
+          //   width: 8,
+          // ),
+          // _currentMonthWidget(),
           const SizedBox(
             width: 8,
           ),

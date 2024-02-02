@@ -3,99 +3,88 @@ import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/employee_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 
-abstract class BillsEvent extends Equatable{
-    @override
- 
+abstract class BillsEvent extends Equatable {
+  @override
   List<Object?> get props => [];
-
 }
 
+class AddNewBillsEvent extends BillsEvent {}
 
-class AddNewBillsEvent extends BillsEvent {
+class InitialiseBillsEvent extends BillsEvent {}
 
-}
-
-class InitialiseBillsEvent extends BillsEvent{
-  
-}
-
-class AddNewItemToBillEvent extends BillsEvent{
+class AddNewItemToBillEvent extends BillsEvent {
   final Bill bill;
   final List<Item> items;
 
   AddNewItemToBillEvent({required this.bill, required this.items});
 }
 
-class SaveBillDataEvent extends BillsEvent{
+class SaveBillDataEvent extends BillsEvent {
   final Bill bill;
 
   SaveBillDataEvent({required this.bill});
 }
 
-class FetchItemListEvent extends BillsEvent{}
+class FetchItemListEvent extends BillsEvent {}
 
-class SaveBillEvent extends BillsEvent{
+class SaveBillEvent extends BillsEvent {}
 
-}
-
-class ChangeSelectedBillIndex extends BillsEvent{
+class ChangeSelectedBillIndex extends BillsEvent {
   final int index;
 
   ChangeSelectedBillIndex({required this.index});
 }
 
-class ClearBillEvent extends BillsEvent{
-  
-}
+class ClearBillEvent extends BillsEvent {}
 
-class FetchAllBillEvent extends BillsEvent{
-  
-}
-class FetchAllEmployeeEvent extends BillsEvent{
-  
-}
-class FetchDefaultBillGeneratorEvent extends BillsEvent{
-  
-}
+class FetchAllBillEvent extends BillsEvent {}
 
-class UpdateBillGeneratorEvent extends BillsEvent{
+class FetchAllEmployeeEvent extends BillsEvent {}
+
+class FetchDefaultBillGeneratorEvent extends BillsEvent {}
+
+class UpdateBillGeneratorEvent extends BillsEvent {
   final Employee employee;
 
   UpdateBillGeneratorEvent({required this.employee});
 }
 
-
-class UpdateAddedBillItem extends BillsEvent{
+class UpdateAddedBillItem extends BillsEvent {
   final Item oldItem;
   final Item newItem;
 
-  UpdateAddedBillItem({required this.oldItem,required this.newItem});
+  UpdateAddedBillItem({required this.oldItem, required this.newItem});
 }
 
-class PrintBillEvent extends BillsEvent{
-  
+class PrintBillEvent extends BillsEvent {}
 
-  
-}
-
-class OnDeleteItemEvent extends BillsEvent{
+class OnDeleteItemEvent extends BillsEvent {
   final Item item;
 
   OnDeleteItemEvent({required this.item});
 }
 
-class CheckDefaultPrinterAvailable extends BillsEvent{
-  
-}
+class CheckDefaultPrinterAvailable extends BillsEvent {}
 
-class SetTransactionAsCompleteEvent extends BillsEvent{
+class SetTransactionAsCompleteEvent extends BillsEvent {
   final Bill bill;
 
   SetTransactionAsCompleteEvent({required this.bill});
 }
 
-class PrintOtherBillEvent extends BillsEvent{
+class PrintOtherBillEvent extends BillsEvent {
   final Bill bill;
 
   PrintOtherBillEvent({required this.bill});
+}
+
+class UpdateBillEvent extends BillsEvent{
+  final Bill billToUpdate;
+
+  UpdateBillEvent({required this.billToUpdate});
+}
+class DeleteBillEvent extends BillsEvent{
+  final Bill billToDelete;
+
+  DeleteBillEvent({required this.billToDelete});
 }

@@ -23,5 +23,23 @@ class BillsRepositoryImpl extends BillsRepository{
       rethrow;
     }
   }
+  
+  @override
+  Future<bool> updateBill(Bill bill, String path) {
+   try {
+      return billsApi.updateBill(bill,path);
+    } catch (e) {
+      rethrow;
+    }
+  }
+  
+  @override
+  Future<bool> deleteBill(Bill bill, String path) {
+   try {
+      return billsApi.deleteBill(bill, path);
+    } catch (e) {
+      rethrow;
+    }
+  }
 
 }

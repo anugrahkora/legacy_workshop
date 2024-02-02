@@ -37,7 +37,10 @@ class EditBillsPage extends StatefulWidget {
 class _EditBillsPageState extends State<EditBillsPage> {
   late BillsBloc _billsBloc;
   var uuid = const Uuid();
+  // ignore: unused_field
   bool _isSaveLoading = false;
+  bool _isUpdateLoading = false;
+  bool _isDeleteLoading = false;
   bool _isLoading = false;
   bool _isPrinting = false;
   bool _amountReceived = false;
@@ -80,16 +83,11 @@ class _EditBillsPageState extends State<EditBillsPage> {
       TextEditingController();
   Employee? _selectedEmployee;
   String? _selectedPaymentMode;
-  List<Item?> _selectedItemsToAddList = [];
-  String _itemTotal = '0';
   List<double> _itemTotals = [];
   List<TableRow> _dataRows = [];
-  List<FocusNode> _focusNodes = [];
-  bool _printerCheckLoading = false;
-  bool _isPrinterConnected = false;
-  String? _connectedPrinter;
   final FocusNode _keyBoardFocusNode = FocusNode();
   final TextEditingController _itemDetailsController = TextEditingController();
+  final TextEditingController _subTotalController = TextEditingController();
   final TextEditingController _receivedAmountController =
       TextEditingController();
 
@@ -119,6 +117,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
           _tenderCashController.text =
               Utils.parseString(_selectedBill?.tenderCash);
           _balanceController.text = Utils.parseString(_selectedBill?.balance);
+          _subTotalController.text = Utils.parseString(_selectedBill?.subTotal);
           _balanceDueController.text =
               Utils.parseString(_selectedBill?.balanceDue);
           _selectedPaymentMode = _selectedBill?.paymentMode;
@@ -211,9 +210,9 @@ class _EditBillsPageState extends State<EditBillsPage> {
                         filled: true),
                     onSuggestionTap: (searchItem) {
                       if (searchItem.item != null) {
-                        _billsBloc.add(UpdateAddedBillItem(
-                            newItem: searchItem.item!,
-                            oldItem: bill.items![index]));
+                        // _billsBloc.add(UpdateAddedBillItem(
+                        //     newItem: searchItem.item!,
+                        //     oldItem: bill.items![index]));
                       }
                     },
                     maxSuggestionsInViewPort: 7,
@@ -290,11 +289,11 @@ class _EditBillsPageState extends State<EditBillsPage> {
                         filled: true),
                     onSuggestionTap: (searchItem) {
                       if (searchItem.item != null) {
-                        _billsBloc.add(
-                          UpdateAddedBillItem(
-                              newItem: searchItem.item!,
-                              oldItem: bill.items![index]),
-                        );
+                        // _billsBloc.add(
+                        //   UpdateAddedBillItem(
+                        //       newItem: searchItem.item!,
+                        //       oldItem: bill.items![index]),
+                        // );
                       }
                     },
                     maxSuggestionsInViewPort: 7,
@@ -419,9 +418,29 @@ class _EditBillsPageState extends State<EditBillsPage> {
                     color: greyLight,
                   ),
                   onPressed: () {
-                    _billsBloc.add(OnDeleteItemEvent(
-                      item: bill.items![index],
-                    ));
+                    if (_selectedBill != null && _selectedBill!.items != null) {
+                      _selectedBill!.items!.removeAt(index);
+                      _itemTotalControllers =
+                          _buildItemTotalTextFields(_selectedBill!);
+                      _itemTotals = _generateItemTotalsList(_selectedBill!);
+                      _calculateItemTotal(_selectedBill!);
+                      _saveBill(_selectedBill);
+                      _subTotalController.text = Utils.getSubTotal(_itemTotals);
+
+                      _selectedBill?.balanceDue = _balanceDueController.text;
+                      double cash =
+                          double.tryParse(_grandTotalController.text) ?? 0;
+                      double tenderCash =
+                          double.tryParse(_tenderCashController.text) ?? 0;
+
+                      _balanceController.text =
+                          (tenderCash - cash).toStringAsFixed(2);
+                      _selectedBill?.balance = _balanceController.text;
+
+                      _dataRows = _buildDataRows(_selectedBill!);
+                    }
+
+                    setState(() {});
                   },
                 ),
               ))
@@ -457,31 +476,42 @@ class _EditBillsPageState extends State<EditBillsPage> {
   _saveBill(Bill? bill) {
     if (bill != null) {
       _calculateItemTotal(bill);
-
-      final billToSave = bill.copyWith(
+      double cash = double.tryParse(
+            _calculateGrandTotal(),
+          ) ??
+          0;
+      double tenderCash = double.tryParse(_tenderCashController.text) ?? 0;
+      _balanceController.text = (tenderCash - cash).toStringAsFixed(2);
+      _subTotalController.text = Utils.getSubTotal(_itemTotals);
+      _selectedBill = bill.copyWith(
         billGeneratedBy: _selectedEmployee?.employeeName,
         items: _getItems(bill.items),
         subTotal: Utils.getSubTotal(_itemTotals),
         discountPercentage: bill.discountPercentage,
-        grandTotal: _grandTotalController.text,
+        grandTotal: _calculateGrandTotal(),
         roundoff: _roundOffController.text,
         cash: _grandTotalController.text,
         tenderCash: _tenderCashController.text,
         balance: _balanceController.text,
-        paymentMode: _paymentMode,
+        paymentMode: _partialPayment ? "" : _selectedPaymentMode,
         transactionType: AppStrings.sales,
         balanceDue: _balanceDueController.text.trim(),
-        paidAmount: _calculatePaidAmount(_tenderCashController.text.trim()),
+        paidAmount: _receivedAmountController.text.trim(),
         isPartiallyPaid: _partialPayment,
         partialPayments: _partialPayments,
         discount: _calculateTotalDiscount(bill.items),
       );
     }
-    // log(billToSave.toJson().toString());
+  }
 
-    // _billsBloc.add(SaveBillDataEvent(
-    //   bill: billToSave,
-    // ));
+  String _calculateGrandTotal() {
+    final subTotal = (double.tryParse(Utils.getSubTotal(_itemTotals)) ?? 0);
+    _roundOffController.text =
+        ((subTotal).floorToDouble() - subTotal).abs().toStringAsFixed(2);
+    _grandTotalController.text =
+        ((subTotal - ((double.tryParse(_roundOffController.text) ?? 0))))
+            .toStringAsFixed(2);
+    return _grandTotalController.text;
   }
 
   String _calculateTotalDiscount(List<Item>? items) {
@@ -646,7 +676,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
     }
     if (state is NewItemAddedToBillState) {
       if (_selectedBill != null) {
-        _buildDataRows(_selectedBill!);
+        _dataRows = _buildDataRows(_selectedBill!);
       }
 
       _itemDetailsController.clear();
@@ -661,12 +691,21 @@ class _EditBillsPageState extends State<EditBillsPage> {
         _addItemFocusNode.unfocus();
       }
     }
-    if (state is DefaultPrinterAvailableCheckingState) {
-      _printerCheckLoading = state.isLoading;
+    if (state is BillUpdateLoadingStateState) {
+      _isUpdateLoading = state.isLoading;
     }
-    if (state is DefaultPrinterStatusState) {
-      _isPrinterConnected = state.isAvailable;
-      _connectedPrinter = state.name;
+    if (state is BillUpdatedState) {
+      SnackBarHelper.showSuccess(context, 'Transaction Has Been Updated');
+
+      context.pop();
+    }
+    if (state is BillDeleteLoadingStateState) {
+      _isDeleteLoading = state.isLoading;
+    }
+    if (state is BillDeletedState) {
+      SnackBarHelper.showSuccess(context, 'Transaction Has Been Deleted');
+
+      context.pop();
     }
 
     setState(() {});
@@ -694,6 +733,20 @@ class _EditBillsPageState extends State<EditBillsPage> {
 
     _balanceController.text = (tenderCash - cash).toStringAsFixed(2);
     _saveBill(bill);
+  }
+
+  void _settleDue(Bill? bill) {
+    double dueAmount = double.tryParse(bill?.balanceDue ?? '0') ?? 0;
+    _tenderCashController.text = '0';
+    _balanceController.text = '0';
+    _balanceDueController.text =
+        ((double.tryParse(_balanceDueController.text) ?? 0) - dueAmount)
+            .toStringAsFixed(2);
+    _receivedAmountController.text = _grandTotalController.text;
+    _selectedBill?.tenderCash = _receivedAmountController.text;
+    _selectedBill?.balance = _balanceDueController.text;
+    _selectedBill?.paidAmount = _receivedAmountController.text;
+    _selectedBill?.balanceDue = _balanceDueController.text;
   }
 
   void _calculateBalanceDue(Bill? bill) {
@@ -802,17 +855,153 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                         width: 16,
                                       ),
                                       TextButton(
-                                          style: const ButtonStyle(
-                                              backgroundColor:
-                                                  MaterialStatePropertyAll(
-                                                      Colors.green)),
-                                          onPressed: () {},
-                                          child: const Text(
-                                            'Save Transaction',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                            ),
-                                          )),
+                                        onPressed: () {
+                                          if (_selectedBill != null) {
+                                            showDialog(
+                                              context: context,
+                                              barrierDismissible: false,
+                                              builder: (context) {
+                                                return AlertDialog(
+                                                  title: const Text(
+                                                      'This Process is Irreversible. Do you want to proceed?'),
+                                                  content: Container(
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                            16),
+                                                    decoration: BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              8),
+                                                      color: greyLightest,
+                                                    ),
+                                                    child: Column(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          'Invoice ID  ${_selectedBill!.invoiceId}',
+                                                          style:
+                                                              const TextStyle(
+                                                                  color:
+                                                                      greyDark),
+                                                        ),
+                                                        const SizedBox(
+                                                          height: 8,
+                                                        ),
+                                                        Text(
+                                                          'No of Items  ${_selectedBill!.items?.length}',
+                                                          style:
+                                                              const TextStyle(
+                                                                  color:
+                                                                      greyDark),
+                                                        ),
+                                                        const SizedBox(
+                                                          height: 8,
+                                                        ),
+                                                        Text(
+                                                          'Grand Total  ${Utils.parseCash(_selectedBill!.grandTotal)}',
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 17,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  actions: [
+                                                    TextButton(
+                                                        onPressed: () {
+                                                          context.pop();
+                                                        },
+                                                        child: const Text(
+                                                          AppStrings.cancel,
+                                                          style: TextStyle(
+                                                              color: greyLight),
+                                                        )),
+                                                    TextButton(
+                                                        onPressed: () {
+                                                          _billsBloc.add(
+                                                              DeleteBillEvent(
+                                                                  billToDelete:
+                                                                      _selectedBill!));
+                                                          context.pop();
+                                                        },
+                                                        child: const Text(
+                                                          'Delete Transaction',
+                                                          style: TextStyle(
+                                                              color: Colors
+                                                                  .redAccent),
+                                                        )),
+                                                  ],
+                                                );
+                                              },
+                                            );
+                                          }
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.all(10),
+                                          child: _isDeleteLoading
+                                              ? const SizedBox(
+                                                  height: 25,
+                                                  width: 25,
+                                                  child: Center(
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                            strokeWidth: 2,
+                                                            color: Colors
+                                                                .redAccent),
+                                                  ),
+                                                )
+                                              : const Text(
+                                                  'Delete Transaction',
+                                                  style: TextStyle(
+                                                      color: Colors.redAccent),
+                                                ),
+                                        ),
+                                      ),
+                                      const SizedBox(
+                                        width: 16,
+                                      ),
+                                      TextButton(
+                                        style: const ButtonStyle(
+                                            backgroundColor:
+                                                MaterialStatePropertyAll(
+                                                    Colors.green)),
+                                        onPressed: () {
+                                          if (_selectedBill != null) {
+                                            log(_selectedBill!
+                                                .toJson()
+                                                .toString());
+                                            _billsBloc.add(UpdateBillEvent(
+                                                billToUpdate: _selectedBill!));
+                                          }
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.all(10),
+                                          child: _isUpdateLoading
+                                              ? const SizedBox(
+                                                  height: 25,
+                                                  width: 25,
+                                                  child: Center(
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                            strokeWidth: 2,
+                                                            color:
+                                                                Colors.white),
+                                                  ),
+                                                )
+                                              : const Text(
+                                                  'Update Transaction',
+                                                  style: TextStyle(
+                                                      color: Colors.white),
+                                                ),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -836,49 +1025,36 @@ class _EditBillsPageState extends State<EditBillsPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  _headingSection(
-                                    context,
-                                    customerName: TextEditingController(
-                                        text: _selectedBill?.customerName),
-                                    onCustomerNameChanged: (name) {
-                                      _selectedBill?.customerName = name;
-                                    },
-                                    customerNumber: TextEditingController(
-                                        text: _selectedBill?.customerMobile),
-                                    onCustomerNumberChanged: (number) {
-                                      _selectedBill?.customerMobile = number;
-                                    },
-                                    vehicleNumber: TextEditingController(
-                                        text: _selectedBill?.vehicleNumber),
-                                    onVehicleNumberChanged: (reg) {
-                                      _selectedBill?.vehicleNumber = reg;
-                                    },
-                                    dateText: TextEditingController(
-                                        text: DateHelper.convertDateToString(
-                                            _selectedBill?.invoiceDate)),
-                                    billNumber: TextEditingController(
-                                        text: _selectedBill?.invoiceId),
-                                    odometerReading: TextEditingController(
-                                        text: _selectedBill?.odometerReading),
-                                    onOdometerChanged: (odo) {
-                                      _selectedBill?.odometerReading = odo;
-                                    },
-                                    onDateSelected: () async {
-                                      FocusScope.of(context)
-                                          .requestFocus(FocusNode());
-
-                                      _selectedBill?.invoiceDate =
-                                          await showDatePicker(
-                                                  context: context,
-                                                  initialDate: DateTime.now(),
-                                                  firstDate: DateTime(1900),
-                                                  lastDate: DateTime(2100)) ??
-                                              DateTime.now();
-                                    },
-                                  ),
-                                  _addItemSectionNew(
-                                    context,
-                                  ),
+                                  _headingSection(context,
+                                      customerName: TextEditingController(
+                                          text: _selectedBill?.customerName),
+                                      onCustomerNameChanged: (name) {
+                                        _selectedBill?.customerName = name;
+                                      },
+                                      customerNumber: TextEditingController(
+                                          text: _selectedBill?.customerMobile),
+                                      onCustomerNumberChanged: (number) {
+                                        _selectedBill?.customerMobile = number;
+                                      },
+                                      vehicleNumber: TextEditingController(
+                                          text: _selectedBill?.vehicleNumber),
+                                      onVehicleNumberChanged: (reg) {
+                                        _selectedBill?.vehicleNumber = reg;
+                                      },
+                                      dateText: TextEditingController(
+                                          text: DateHelper.convertDateToString(
+                                              _selectedBill?.invoiceDate)),
+                                      billNumber: TextEditingController(
+                                          text: _selectedBill?.invoiceId),
+                                      odometerReading: TextEditingController(
+                                          text: _selectedBill?.odometerReading),
+                                      onOdometerChanged: (odo) {
+                                        _selectedBill?.odometerReading = odo;
+                                      },
+                                      onDateSelected: null),
+                                  // _addItemSectionNew(
+                                  //   context,
+                                  // ),
                                   _buildBody(
                                     context,
                                     dataRows: _dataRows,
@@ -894,11 +1070,37 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                         _showCashSplit(
                                           label: 'Sub Total',
                                           value: Utils.parseCash(
-                                              _selectedBill?.subTotal),
+                                              _subTotalController.text),
                                         ),
                                         _showCashSplitEditable(
                                           controller: _roundOffController,
-                                          onChanged: (val) {},
+                                          onChanged: (val) {
+                                            _grandTotalController
+                                                .text = (((double.tryParse(
+                                                            _selectedBill
+                                                                    ?.subTotal ??
+                                                                '0') ??
+                                                        0)) -
+                                                    ((double.tryParse(val) ??
+                                                        0)))
+                                                .toStringAsFixed(2);
+                                            _selectedBill?.grandTotal =
+                                                _grandTotalController.text;
+                                            _selectedBill?.roundoff = val;
+                                            _balanceController
+                                                .text = (((double.tryParse(
+                                                            _tenderCashController
+                                                                .text) ??
+                                                        0)) -
+                                                    ((double.tryParse(
+                                                            _grandTotalController
+                                                                .text) ??
+                                                        0)))
+                                                .toStringAsFixed(2);
+                                            _selectedBill?.balance =
+                                                _balanceController.text;
+                                            setState(() {});
+                                          },
                                           label: 'Round Off (-)',
                                           value:
                                               "- ${Utils.parseCash(_selectedBill?.roundoff)}",
@@ -907,22 +1109,62 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                         _showCashSplitHeading(
                                           label: 'Grand Total',
                                           value: Utils.parseCash(
-                                              _selectedBill?.grandTotal),
+                                              _grandTotalController.text),
                                         ),
                                         _showCashSplitEditable(
                                           controller: _receivedAmountController,
-                                          onChanged: (val) {},
+                                          onChanged: (val) {
+                                            double cash = double.tryParse(
+                                                    _grandTotalController
+                                                        .text) ??
+                                                0;
+                                            double received =
+                                                double.tryParse(val) ?? 0;
+                                            if ((cash - received).isNegative) {
+                                              _balanceDueController.text = '0';
+                                              _tenderCashController.text = '0';
+                                            } else {
+                                              _balanceDueController.text =
+                                                  (cash - received)
+                                                      .toStringAsFixed(2);
+                                              _tenderCashController.text = val;
+                                            }
+                                            _selectedBill?.balanceDue =
+                                                _balanceDueController.text;
+                                            _selectedBill?.tenderCash = '0';
+                                            _selectedBill?.balance = '0';
+                                            // _tenderCashController.text = '0';
+                                            _balanceController.clear();
+                                            _saveBill(_selectedBill!);
+                                            setState(() {});
+                                          },
                                           label: 'Received Amount',
                                           value: Utils.parseCash(
                                               _selectedBill?.paidAmount),
                                         ),
-                                        CheckboxListTile(
-                                          value: _partialPayment,
-                                          onChanged: (val) {
-                                            _partialPayment = val!;
-                                            setState(() {});
-                                          },
-                                          title: const Text('Partial Payment'),
+                                        Row(
+                                          children: [
+                                            Checkbox(
+                                              value: _partialPayment,
+                                              side: const BorderSide(
+                                                  color: greyLight),
+                                              onChanged: (val) {
+                                                _partialPayment = val!;
+                                                if (!_partialPayment) {
+                                                  _partialPayments = [];
+                                                }
+                                                setState(() {});
+                                              },
+                                            ),
+                                            const SizedBox(
+                                              width: 8,
+                                            ),
+                                            const Text(
+                                              'Partial Payment',
+                                              style: TextStyle(
+                                                  color: appGreyMedium),
+                                            ),
+                                          ],
                                         ),
                                         if (_partialPayment) ...[
                                           DottedBorder(
@@ -1065,6 +1307,10 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                                                             paidAmount)
                                                                         .toStringAsFixed(
                                                                             2);
+                                                                    _balanceDueController
+                                                                            .text =
+                                                                        _partialBalanceController
+                                                                            .text;
                                                                     _saveBill(
                                                                         _selectedBill);
                                                                     setState(
@@ -1086,87 +1332,88 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                             ),
                                           ),
                                         ],
-                                        _showCashSplitEditableSub(
-                                          controller: _tenderCashController,
-                                          onChanged: (val) {},
-                                          label: 'Tender Cash',
-                                          value: Utils.parseCash(
-                                              _selectedBill?.tenderCash),
-                                        ),
-                                        _showCashSplitSub(
-                                          label: 'Balance',
-                                          value: Utils.parseCash(
-                                              _selectedBill?.balance),
-                                        ),
+                                        // _showCashSplitEditableSub(
+                                        //   controller: _tenderCashController,
+                                        //   onChanged: (val) {
+                                        //     _calculateBalance(_selectedBill);
+                                        //   },
+                                        //   label: 'Tender Cash',
+                                        //   value: Utils.parseCash(
+                                        //       _tenderCashController.text),
+                                        // ),
+                                        // _showCashSplitSub(
+                                        //   label: 'Balance',
+                                        //   value: Utils.parseCash(
+                                        //       _balanceController.text),
+                                        // ),
                                         _showCashSplit(
                                           label: 'Balance Due',
                                           value: Utils.parseCash(
-                                              _selectedBill?.balanceDue),
+                                              _balanceDueController.text),
                                         ),
-                                        Padding(
-                                          padding: const EdgeInsets.all(8.0),
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Expanded(
-                                                child: Text(
-                                                  'Payment Mode',
-                                                  style: TextStyle(
-                                                    color: appGrey,
-                                                    fontSize: 17.0,
+                                        if (!_partialPayment)
+                                          Padding(
+                                            padding: const EdgeInsets.all(8.0),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Expanded(
+                                                  flex: 2,
+                                                  child: Text(
+                                                    'Payment Mode',
+                                                    style: TextStyle(
+                                                      color: appGrey,
+                                                      fontSize: 17.0,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                              Expanded(
-                                                child:
-                                                    AppDropdownInput<String?>(
-                                                  hintText: 'Payment Mode',
-                                                  getLabel: (value) =>
-                                                      value ?? "",
-                                                  options: AppLists.paymentMode,
-                                                  value: _selectedPaymentMode,
-                                                  onChanged: (val) {
-                                                    _selectedPaymentMode = val!;
+                                                Expanded(
+                                                  child:
+                                                      AppDropdownInput<String?>(
+                                                    hintText: 'Payment Mode',
+                                                    getLabel: (value) =>
+                                                        value ?? "",
+                                                    options:
+                                                        AppLists.paymentMode,
+                                                    value: _selectedPaymentMode,
+                                                    onChanged: (val) {
+                                                      _selectedPaymentMode =
+                                                          val!;
 
-                                                    setState(() {});
-                                                  },
+                                                      setState(() {});
+                                                    },
+                                                  ),
                                                 ),
-                                              ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
+                                        const SizedBox(
+                                          height: 32,
                                         ),
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.end,
-                                          children: [
-                                            const Text(
-                                              'Total',
-                                              style: TextStyle(
-                                                  color: primaryColor,
-                                                  fontSize: 27.0,
-                                                  fontWeight: FontWeight.bold),
-                                            ),
-                                            const SizedBox(
-                                              width: 16.0,
-                                            ),
-                                            Text(
-                                                Utils.parseCash(
-                                                    Utils.getSubTotal(
-                                                        _itemTotals.isNotEmpty
-                                                            ? _itemTotals
-                                                            : [])),
+                                        if (_checkIfPending())
+                                          TextButton(
+                                              onPressed: () {
+                                                _settleDue(_selectedBill);
+                                                setState(() {});
+                                              },
+                                              style: ButtonStyle(
+                                                  backgroundColor:
+                                                      MaterialStatePropertyAll(
+                                                          Colors.green
+                                                              .withOpacity(
+                                                                  0.2))),
+                                              child: Text(
+                                                'Settle Due  ${Utils.parseCash(_selectedBill?.balanceDue)}',
                                                 style: const TextStyle(
-                                                    color: primaryColor,
-                                                    fontSize: 27.0,
-                                                    fontWeight:
-                                                        FontWeight.bold)),
-                                          ],
-                                        ),
+                                                    color: Colors.green),
+                                              )),
                                       ],
                                     ),
                                   ),
+
                                   const SizedBox(
                                     height: 150,
                                   ),
@@ -1184,10 +1431,14 @@ class _EditBillsPageState extends State<EditBillsPage> {
     );
   }
 
+  bool _checkIfPending() {
+    return (double.tryParse(_selectedBill?.balanceDue ?? '0') ?? 0) > 0;
+  }
+
   Row _dashedLine() {
     return Row(
       children: List.generate(
-          48,
+          71,
           (index) => Expanded(
                 child: Container(
                   color: index % 2 == 0 ? Colors.transparent : greyLight,
@@ -1211,6 +1462,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
             label,
             style: const TextStyle(
               color: appGrey,
+              fontWeight: FontWeight.bold,
               fontSize: 19.0,
             ),
           ),
@@ -1218,6 +1470,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
             value,
             style: const TextStyle(
               color: appGrey,
+              fontWeight: FontWeight.bold,
               fontSize: 19.0,
             ),
           ),
@@ -1274,7 +1527,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
     required Function(String)? onChanged,
   }) {
     return Container(
-      padding: const EdgeInsets.only(left: 16, right: 8),
+      padding: const EdgeInsets.only(left: 32, right: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         mainAxisSize: MainAxisSize.min,
@@ -1343,7 +1596,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
     required String value,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(left: 16, right: 8, bottom: 8),
+      padding: const EdgeInsets.only(left: 32, right: 8, bottom: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         mainAxisSize: MainAxisSize.min,

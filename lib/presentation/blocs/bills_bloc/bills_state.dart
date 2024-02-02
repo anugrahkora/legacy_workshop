@@ -152,3 +152,21 @@ class PrintedSuccessState extends BillsState {
 
   PrintedSuccessState({required this.bill, required this.bills});
 }
+
+class BillUpdatedState extends BillsState{
+
+}
+
+class BillUpdateLoadingStateState extends BillsState {
+  final bool isLoading;
+
+  BillUpdateLoadingStateState(this.isLoading);
+}
+
+class BillDeletedState extends BillsState {}
+
+class BillDeleteLoadingStateState extends BillsState {
+  final bool isLoading;
+
+  BillDeleteLoadingStateState(this.isLoading);
+}

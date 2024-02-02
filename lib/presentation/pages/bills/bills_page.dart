@@ -63,7 +63,7 @@ class _BillsPageState extends State<BillsPage> {
     'Product Code',
     'Name',
     'Quantity',
-    'MRP',
+    'Mrp $currency',
     'Discount %',
     'Item Total',
     ''
@@ -346,86 +346,98 @@ class _BillsPageState extends State<BillsPage> {
                         ),
                       ),
                     )),
-                TableCell(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0, vertical: 8),
-                    child: SearchField<Item>(
-                      searchStyle: const TextStyle(fontWeight: FontWeight.w500),
-                      controller: TextEditingController(
-                          text: _bills[billIndex].items![index].itemId),
-                      autovalidateMode: AutovalidateMode.always,
-                      searchInputDecoration: const InputDecoration(
-                          contentPadding:
-                              EdgeInsets.symmetric(vertical: 0, horizontal: 8),
-                          border: InputBorder.none,
-                          fillColor: bgColor,
-                          filled: true),
-                      onSuggestionTap: (searchItem) {
-                        if (searchItem.item != null) {
-                          _billsBloc.add(UpdateAddedBillItem(
-                              newItem: searchItem.item!,
-                              oldItem: _bills[billIndex].items![index]));
-                        }
-                      },
-                      maxSuggestionsInViewPort: 7,
-                      onSearchTextChanged: (searchEntry) {
-                        return _itemsList
-                            .where((element) =>
-                                element.itemName
-                                    .toLowerCase()
-                                    .contains(searchEntry) ||
-                                element.itemId
-                                    .toLowerCase()
-                                    .contains(searchEntry))
-                            .map((e) => SearchFieldListItem<Item>(
-                                  e.itemName,
-                                  item: e,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          e.itemId,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.bold),
+                _bills[billIndex].items?[index].itemId == AppStrings.others
+                    ? tableTextField(
+                        isReadOnly: true,
+                        controller: TextEditingController(
+                            text: _bills[billIndex].items?[index].itemId),
+                        onChanged: null,
+                        onEditingComplete: null,
+                      )
+                    : TableCell(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16.0, vertical: 8),
+                          child: SearchField<Item>(
+                            searchStyle:
+                                const TextStyle(fontWeight: FontWeight.w500),
+                            controller: TextEditingController(
+                                text: _bills[billIndex].items![index].itemId),
+                            autovalidateMode: AutovalidateMode.always,
+                            searchInputDecoration: const InputDecoration(
+                                contentPadding: EdgeInsets.symmetric(
+                                    vertical: 0, horizontal: 8),
+                                border: InputBorder.none,
+                                fillColor: bgColor,
+                                filled: true),
+                            onSuggestionTap: (searchItem) {
+                              if (searchItem.item != null) {
+                                _billsBloc.add(UpdateAddedBillItem(
+                                    newItem: searchItem.item!,
+                                    oldItem: _bills[billIndex].items![index]));
+                              }
+                            },
+                            maxSuggestionsInViewPort: 7,
+                            onSearchTextChanged: (searchEntry) {
+                              return _itemsList
+                                  .where((element) =>
+                                      element.itemName
+                                          .toLowerCase()
+                                          .contains(searchEntry) ||
+                                      element.itemId
+                                          .toLowerCase()
+                                          .contains(searchEntry))
+                                  .map((e) => SearchFieldListItem<Item>(
+                                        e.itemName,
+                                        item: e,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8.0),
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                e.itemId,
+                                                style: const TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.bold),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ],
+                                      ))
+                                  .toList();
+                            },
+                            itemHeight: 72,
+                            suggestions: _itemsList
+                                .map(
+                                  (e) => SearchFieldListItem<Item>(
+                                    e.itemName,
+                                    item: e,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            e.itemId,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.bold),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ))
-                            .toList();
-                      },
-                      itemHeight: 72,
-                      suggestions: _itemsList
-                          .map(
-                            (e) => SearchFieldListItem<Item>(
-                              e.itemName,
-                              item: e,
-                              child: Padding(
-                                padding: const EdgeInsets.all(8.0),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      e.itemId,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                ),
+                                )
+                                .toList(),
+                          ),
+                        ),
+                      ),
                 _bills[billIndex].items?[index].itemId == AppStrings.others
                     ? tableTextField(
                         controller: _otherNameController,
@@ -1813,6 +1825,7 @@ class _BillsPageState extends State<BillsPage> {
                       1: FlexColumnWidth(2),
                       2: FlexColumnWidth(2),
                       3: FlexColumnWidth(0.7),
+                      7: FlexColumnWidth(0.4),
                     },
                     children: [
                       TableRow(
@@ -1969,7 +1982,11 @@ class _BillsPageState extends State<BillsPage> {
                     }
 
                     return _itemsList.where((option) {
-                      return option.itemId.toLowerCase().contains(
+                      return option.itemName.toLowerCase().startsWith(
+                              expenseEditingTextValue.text.toLowerCase()) ||
+                          option.itemId.toLowerCase().startsWith(
+                              expenseEditingTextValue.text.toLowerCase()) ||
+                          option.itemId.toLowerCase().contains(
                               expenseEditingTextValue.text.toLowerCase()) ||
                           option.itemName.toLowerCase().contains(
                               expenseEditingTextValue.text.toLowerCase());

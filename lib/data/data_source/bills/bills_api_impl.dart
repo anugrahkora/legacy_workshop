@@ -72,4 +72,76 @@ class BillsApiImpl extends BillsApi {
       throw Exception(e.toString());
     }
   }
+
+  @override
+  Future<bool> updateBill(Bill bill, String path) async {
+    bool res = false;
+
+    String fullPath = '';
+    try {
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
+      if (await appDocDirFolder.exists()) {
+        fullPath = appDocDirFolder.path;
+
+        File file = File("$fullPath/$transactionsFile");
+        if (file.existsSync()) {
+          final jsonData = json.decode(await file.readAsString());
+
+          List<Bill> savedBills = Bills.fromJson(jsonData).bills ?? [];
+
+          final billIndex = savedBills
+              .indexWhere((savedBill) => savedBill.invoiceId == bill.invoiceId);
+          if (!billIndex.isNegative) {
+            savedBills[billIndex] = bill;
+            final transactions = Bills(bills: savedBills);
+            await file.writeAsString(
+              json.encode(
+                transactions.toJson(),
+              ),
+            );
+            res = true;
+          }
+        }
+      }
+      return res;
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
+  @override
+  Future<bool> deleteBill(Bill bill, String path) async{
+    bool res = false;
+
+    String fullPath = '';
+    try {
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
+      if (await appDocDirFolder.exists()) {
+        fullPath = appDocDirFolder.path;
+
+        File file = File("$fullPath/$transactionsFile");
+        if (file.existsSync()) {
+          final jsonData = json.decode(await file.readAsString());
+
+          List<Bill> savedBills = Bills.fromJson(jsonData).bills ?? [];
+
+          final billIndex = savedBills
+              .indexWhere((savedBill) => savedBill.invoiceId == bill.invoiceId);
+          if (!billIndex.isNegative) {
+            savedBills.removeAt(billIndex);
+            final transactions = Bills(bills: savedBills);
+            await file.writeAsString(
+              json.encode(
+                transactions.toJson(),
+              ),
+            );
+            res = true;
+          }
+        }
+      }
+      return res;
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
 }

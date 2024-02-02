@@ -59,6 +59,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<CheckDefaultPrinterAvailable>(_checkDefaultPrinterAvailable);
     on<SetTransactionAsCompleteEvent>(_setTransactionAsComplete);
     on<PrintOtherBillEvent>(_printOtherBill);
+    on<UpdateBillEvent>(_updateBill);
+    on<DeleteBillEvent>(_deleteBill);
   }
   Employee? _billGeneratedBy;
   final repository = DisksRepository();
@@ -707,5 +709,54 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       emit(BillsErrorState(e.toString(), ErrorType.error));
     }
     emit(PrintingLoadingState(false));
+  }
+
+  FutureOr<void> _updateBill(
+      UpdateBillEvent event, Emitter<BillsState> emit) async {
+    try {
+      emit(BillUpdateLoadingStateState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository
+            .updateBill(event.billToUpdate, path)
+            .then((success) async {
+          if (success) {
+            await Future.delayed(const Duration(milliseconds: 500));
+            emit(BillUpdatedState());
+          }
+        });
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState("Failed To Update Transaction", ErrorType.error));
+    }
+    emit(BillUpdateLoadingStateState(false));
+  }
+
+  FutureOr<void> _deleteBill(DeleteBillEvent event, Emitter<BillsState> emit,)async {
+    try {
+      emit(BillDeleteLoadingStateState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository
+            .deleteBill(event.billToDelete, path)
+            .then((success) async {
+          if (success) {
+            await Future.delayed(const Duration(milliseconds: 500));
+            emit(BillDeletedState());
+          }
+        });
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState("Failed To Delete Transaction", ErrorType.error));
+    }
+    emit(BillDeleteLoadingStateState(false));
   }
 }
