@@ -50,4 +50,13 @@ class PartsRepositoryImpl implements PartsRepository {
       rethrow;
     }
   }
+  
+  @override
+  Future<bool> returnItems(String path, List<Item> items) {
+    try {
+      return partsApiImpl.returnItems(path, items);
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

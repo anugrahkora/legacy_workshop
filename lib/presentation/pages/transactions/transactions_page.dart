@@ -296,52 +296,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: bgColor,
-        elevation: 0,
-        title: const Text(
-          AppStrings.transactions,
-          style: TextStyle(
-            color: primaryColor,
-          ),
-        ),
-      ),
-      body: BlocConsumer<BillsBloc, BillsState>(
-        listener: _blocListener,
-        builder: (context, state) {
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                children: [
-                  _searchBar(),
-                  const SizedBox(
-                    height: 16,
-                  ),
-                  _isLoading
-                      ? const CircularProgressIndicator()
-                      : Expanded(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildAllTransactions(context),
-                              _buildTransactionDetails(context),
-                            ],
-                          ),
-                        ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+ 
 
   List<DataRow> _buildItemRows(List<Item> items) {
     return List.generate(
@@ -1819,6 +1774,52 @@ class _TransactionsPageState extends State<TransactionsPage> {
               }),
         ),
       ],
+    );
+  }
+   @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: bgColor,
+      appBar: AppBar(
+        backgroundColor: bgColor,
+        elevation: 0,
+        title: const Text(
+          AppStrings.transactions,
+          style: TextStyle(
+            color: primaryColor,
+          ),
+        ),
+      ),
+      body: BlocConsumer<BillsBloc, BillsState>(
+        listener: _blocListener,
+        builder: (context, state) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                children: [
+                  _searchBar(),
+                  const SizedBox(
+                    height: 16,
+                  ),
+                  _isLoading
+                      ? const CircularProgressIndicator()
+                      : Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildAllTransactions(context),
+                              _buildTransactionDetails(context),
+                            ],
+                          ),
+                        ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

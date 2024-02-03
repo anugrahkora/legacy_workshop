@@ -46,6 +46,7 @@ class Bill {
   String? discount;
   DateTime invoiceDate;
   String invoiceId;
+  String? returnInvoiceId;
   String? vat;
   String? paid;
   String? comment;
@@ -97,6 +98,7 @@ class Bill {
     this.balanceDue,
     this.paidAmount,
     this.isPartiallyPaid,
+    this.returnInvoiceId,
   });
 
   Bill copyWith({
@@ -111,6 +113,7 @@ class Bill {
     String? discount,
     DateTime? invoiceDate,
     String? invoiceId,
+    String? returnInvoiceId,
     String? vat,
     String? paid,
     String? comment,
@@ -162,6 +165,7 @@ class Bill {
         balanceDue: balanceDue ?? this.balanceDue,
         paidAmount: paidAmount ?? this.paidAmount,
         isPartiallyPaid: isPartiallyPaid ?? this.isPartiallyPaid,
+        returnInvoiceId: returnInvoiceId?? this.returnInvoiceId,
       );
 
   factory Bill.fromJson(Map<String, dynamic> json) => Bill(
@@ -203,6 +207,7 @@ class Bill {
         balanceDue: json["balanceDue"],
         paidAmount: json["paidAmount"],
         isPartiallyPaid: json["isPartiallyPaid"],
+        returnInvoiceId: json["returnInvoiceId"],
       );
 
   Map<String, dynamic> toJson() => {
@@ -244,6 +249,7 @@ class Bill {
         "balanceDue": balanceDue,
         "paidAmount": paidAmount,
         "isPartiallyPaid": isPartiallyPaid,
+        "returnInvoiceId": returnInvoiceId,
       };
 }
 

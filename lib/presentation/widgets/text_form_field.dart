@@ -19,6 +19,7 @@ TextFormField textFormField({
   String? Function(String?)? validator,
   List<TextInputFormatter>? inputFormatters,
   bool obscureText = false,
+  TextStyle? hintStyle
 }) {
   return TextFormField(
     autovalidateMode: autovalidateMode,
@@ -34,6 +35,7 @@ TextFormField textFormField({
     onEditingComplete: onEditingComplete,
     decoration: InputDecoration(
       hintText: hintText,
+      hintStyle: hintStyle,
       suffixIcon: suffixIcon,
       fillColor: fillColor,
       filled: isFilled,

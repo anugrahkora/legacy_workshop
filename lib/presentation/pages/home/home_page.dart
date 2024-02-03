@@ -9,6 +9,7 @@ import 'package:legacy_workshop/presentation/pages/cash_counter/cash_counter.dar
 import 'package:legacy_workshop/presentation/pages/dashboard/dashboard_page.dart';
 import 'package:legacy_workshop/presentation/pages/employee/employee_page.dart';
 import 'package:legacy_workshop/presentation/pages/parts/parts_page.dart';
+import 'package:legacy_workshop/presentation/pages/returns/returns_page.dart';
 import 'package:legacy_workshop/presentation/pages/settings/settings_page.dart';
 import 'package:legacy_workshop/presentation/pages/stock/stock_page.dart';
 import 'package:legacy_workshop/presentation/pages/transactions/transactions_page.dart';
@@ -34,7 +35,7 @@ class _HomePageState extends State<HomePage> {
     Center(child: PartsPage()),
     // Center(child: CashCounter()),
     Center(child: TransactionsPage()),
-    Center(child: EmployeePage()),
+    Center(child: ReturnsPage()),
     Center(child: SettingsPage()),
   ];
   int selectedIndex = 0;
@@ -112,8 +113,8 @@ class _HomePageState extends State<HomePage> {
                               label: 'Transactions',
                             ),
                             SideNavigationBarItem(
-                              icon: Icons.supervisor_account,
-                              label: AppStrings.employees,
+                              icon: Icons.replay,
+                              label: 'Returns',
                             ),
                             SideNavigationBarItem(
                               icon: Icons.settings,

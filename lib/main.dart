@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/dependency_injection/dependency_injection.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
 import 'package:legacy_workshop/domain/repositories/bills_repository/bills_repository.dart';
@@ -36,6 +37,8 @@ void main() async {
     await windowManager.ensureInitialized();
 
     WindowOptions windowOptions = const WindowOptions(
+      title: appName,
+      titleBarStyle: TitleBarStyle.normal,
       minimumSize: Size(1200, 600),
       center: true,
     );
@@ -97,12 +100,13 @@ class MainApp extends StatelessWidget {
             PartsInitialState(),
             partsRepository: getIt<PartsRepository>(),
             prefsRepo: getIt<PrefsRepo>(),
+                adminRepository: getIt<AdminRepository>(),
           ),
         ),
         BlocProvider<CashCounterBloc>(
           create: (_) => CashCounterBloc(
             CashCounterInitialState(),
-              partsRepository: getIt<PartsRepository>(),
+            partsRepository: getIt<PartsRepository>(),
             billsRepository: getIt<BillsRepository>(),
             employeeRepository: getIt<EmployeeRepository>(),
             prefsRepo: getIt<PrefsRepo>(),

@@ -61,6 +61,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<PrintOtherBillEvent>(_printOtherBill);
     on<UpdateBillEvent>(_updateBill);
     on<DeleteBillEvent>(_deleteBill);
+    on<ReturnInvoiceItemEvent>(_returnInvoiceItem);
+    on<GetAdminPasswordEvent>(_getAdminPassword);
   }
   Employee? _billGeneratedBy;
   final repository = DisksRepository();
@@ -736,7 +738,10 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     emit(BillUpdateLoadingStateState(false));
   }
 
-  FutureOr<void> _deleteBill(DeleteBillEvent event, Emitter<BillsState> emit,)async {
+  FutureOr<void> _deleteBill(
+    DeleteBillEvent event,
+    Emitter<BillsState> emit,
+  ) async {
     try {
       emit(BillDeleteLoadingStateState(true));
       final path = await _fetchPrimaryDirectory();
@@ -758,5 +763,64 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       emit(BillsErrorState("Failed To Delete Transaction", ErrorType.error));
     }
     emit(BillDeleteLoadingStateState(false));
+  }
+
+  FutureOr<void> _returnInvoiceItem(
+    ReturnInvoiceItemEvent event,
+    Emitter<BillsState> emit,
+  ) async {
+    try {
+      emit(InvoiceReturnLoadingState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await partsRepository
+            .returnItems(path, event.itemsToReturn)
+            .then((success) async {
+          if (success) {
+            final returnTransaction = Bill(
+              transactionType: 'Return',
+              invoiceDate: DateTime.now(),
+              invoiceId: Utils.generateBillNumber(),
+              items: event.itemsToReturn,
+              billGeneratedBy: 'Admin',
+              transactionCompleted: true,
+              returnInvoiceId: event.invoice.invoiceId,
+            );
+            await billsRepository.saveBill(returnTransaction, path);
+            await Future.delayed(const Duration(milliseconds: 500));
+            emit(InvoiceReturnSuccessState());
+          }
+        });
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState("Failed To Return Invoice Items", ErrorType.error));
+    }
+    emit(InvoiceReturnLoadingState(false));
+  }
+
+  FutureOr<void> _getAdminPassword(
+    GetAdminPasswordEvent event,
+    Emitter<BillsState> emit,
+  ) async {
+    try {
+      emit(AdminLoadingState(true));
+      final repository = DisksRepository();
+      List<Disk> disks = [];
+
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+      await adminRepository.getAdminPassword(path).then((password) {
+        if (password != null) {
+          emit(AdminPasswordFetchState(adminPassword: password));
+        }
+      });
+    } catch (e) {
+      emit(BillsErrorState("Failed To Check Admin Password", ErrorType.error));
+    }
+    emit(AdminLoadingState(false));
   }
 }

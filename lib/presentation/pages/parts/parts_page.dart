@@ -252,6 +252,7 @@ class _PartsPageState extends State<PartsPage> {
   void _partsListener(BuildContext context, PartsState state) {
     if (state is PartsListFetchedState) {
       _itemList = state.parts;
+      
       _itemFilteredList = _itemList;
       _allItemsCount = _itemList.length;
       if (_itemList.isNotEmpty) {

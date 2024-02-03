@@ -170,3 +170,24 @@ class BillDeleteLoadingStateState extends BillsState {
 
   BillDeleteLoadingStateState(this.isLoading);
 }
+class InvoiceReturnSuccessState extends BillsState{
+
+}
+
+class InvoiceReturnLoadingState extends BillsState{
+  final bool isLoading;
+
+  InvoiceReturnLoadingState(this.isLoading);
+}
+
+class AdminLoadingState extends BillsState {
+  final bool isLoading;
+
+  AdminLoadingState(this.isLoading);
+}
+
+class AdminPasswordFetchState extends BillsState{
+  final String adminPassword;
+
+  AdminPasswordFetchState({required this.adminPassword});
+}

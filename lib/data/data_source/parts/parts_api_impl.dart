@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:developer';
 import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:disks_desktop/disks_desktop.dart';
@@ -14,13 +13,10 @@ class PartsApiImpl extends PartsApi {
   PartsApiImpl({required this.repository});
   @override
   Future<bool> addItem(String path, Item newItem) async {
-    List<Disk> disks = [];
     bool res = false;
     String fullPath = '';
     try {
-      disks = await repository.query;
-      final tempPath = disks.last.mountpoints.first.path;
-      final Directory appDocDirFolder = Directory('$tempPath/$appFolderName');
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
       if (await appDocDirFolder.exists()) {
         fullPath = appDocDirFolder.path;
       } else {
@@ -60,13 +56,10 @@ class PartsApiImpl extends PartsApi {
 
   @override
   Future<List<Item>> getItems(String path) async {
-    List<Disk> disks = [];
     List<Item> data = [];
     String fullPath = '';
     try {
-      disks = await repository.query;
-      final tempPath = disks.last.mountpoints.first.path;
-      final Directory appDocDirFolder = Directory('$tempPath/$appFolderName');
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
       if (await appDocDirFolder.exists()) {
         fullPath = appDocDirFolder.path;
 
@@ -87,13 +80,10 @@ class PartsApiImpl extends PartsApi {
   @override
   Future<bool> decrementItemQuantityFromStock(
       String path, String itemId, int quantity) async {
-    List<Disk> disks = [];
     bool res = false;
     String fullPath = '';
     try {
-      disks = await repository.query;
-      final tempPath = disks.last.mountpoints.first.path;
-      final Directory appDocDirFolder = Directory('$tempPath/$appFolderName');
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
       if (await appDocDirFolder.exists()) {
         fullPath = appDocDirFolder.path;
 
@@ -213,7 +203,7 @@ class PartsApiImpl extends PartsApi {
                 category: newItem.category,
                 location: newItem.location,
               );
-              log(itemToModify.toJson().toString());
+
               items[index] = itemToModify;
               final itemList = Items(
                 items: items,
@@ -227,6 +217,60 @@ class PartsApiImpl extends PartsApi {
               res = true;
             }
           }
+        }
+      }
+      return res;
+    } on Exception catch (e) {
+      throw Exception(e.toString());
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
+  @override
+  Future<bool> returnItems(String path, List<Item> items) async {
+    bool res = false;
+    String fullPath = '';
+    try {
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
+      if (await appDocDirFolder.exists()) {
+        fullPath = appDocDirFolder.path;
+
+        File file = File("$fullPath/$partsFile");
+        if (file.existsSync()) {
+          final jsonData = json.decode(await file.readAsString());
+          final savedItems = Items.fromJson(jsonData).items ?? [];
+
+          for (var itemToReturn in items) {
+            if (savedItems.isNotEmpty) {
+              final index = savedItems
+                  .indexWhere((item) => item.itemId == itemToReturn.itemId);
+              Item? itemToModify = savedItems.firstWhereOrNull(
+                  (item) => item.itemId == itemToReturn.itemId);
+
+              if (itemToModify != null &&
+                  savedItems[index].stock != null &&
+                  itemToModify.stock != null &&
+                  itemToReturn.qty != null) {
+                int stock = savedItems[index].stock!;
+                stock = stock + itemToReturn.qty!;
+                itemToModify = itemToModify.copyWith(
+                  stock: stock,
+                );
+                savedItems[index] = itemToModify;
+              }
+            }
+          }
+          final itemList = Items(
+            items: savedItems,
+          );
+
+          await file.writeAsString(
+            json.encode(
+              itemList.toJson(),
+            ),
+          );
+          res = true;
         }
       }
       return res;

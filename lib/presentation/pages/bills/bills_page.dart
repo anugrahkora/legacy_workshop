@@ -1092,25 +1092,15 @@ class _BillsPageState extends State<BillsPage> {
                               ],
                             ),
                             backgroundColor: secondaryColor,
-                            appBar: AppBar(
-                              backgroundColor: secondaryColor,
-                              elevation: 0,
-                              title: const Text(
-                                AppStrings.bills,
-                                style: TextStyle(
-                                  color: primaryColor,
-                                ),
-                              ),
-                              bottom: TabBar(
-                                tabs: _tabs,
-                                onTap: (index) {
-                                  _billsBloc.add(
-                                      ChangeSelectedBillIndex(index: index));
-                                  _selectedBillIndex = index;
-                                  setState(() {});
-                                },
-                                padding: const EdgeInsets.all(0),
-                              ),
+                            appBar: TabBar(
+                              tabs: _tabs,
+                              onTap: (index) {
+                                _billsBloc
+                                    .add(ChangeSelectedBillIndex(index: index));
+                                _selectedBillIndex = index;
+                                setState(() {});
+                              },
+                              padding: const EdgeInsets.all(0),
                             ),
                             body: SafeArea(
                               child: Column(

@@ -13,7 +13,7 @@ class PartsLoadingState extends PartsState {
 class PartsErrorState extends PartsState {
   final String message;
 
-  PartsErrorState(this.message);
+  PartsErrorState(this.message,);
 }
 
 class PartsListFetchedState extends PartsState {

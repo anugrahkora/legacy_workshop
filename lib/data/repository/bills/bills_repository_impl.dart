@@ -1,5 +1,6 @@
 import 'package:legacy_workshop/domain/api/bills_api/bills_api.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/domain/repositories/bills_repository/bills_repository.dart';
 
 class BillsRepositoryImpl extends BillsRepository{
@@ -37,6 +38,15 @@ class BillsRepositoryImpl extends BillsRepository{
   Future<bool> deleteBill(Bill bill, String path) {
    try {
       return billsApi.deleteBill(bill, path);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> returnItem(Bill bill, List<Item> item, String path) {
+  try {
+      return billsApi.returnItem(bill,item, path);
     } catch (e) {
       rethrow;
     }

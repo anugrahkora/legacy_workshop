@@ -88,3 +88,15 @@ class DeleteBillEvent extends BillsEvent{
 
   DeleteBillEvent({required this.billToDelete});
 }
+
+class ReturnInvoiceItemEvent extends BillsEvent{
+  final Bill invoice;
+  final List<Item> itemsToReturn;
+  final String returnTotal;
+  final String returnPaymentMode;
+
+  ReturnInvoiceItemEvent({required this.invoice, required this.itemsToReturn,required this.returnTotal,required this.returnPaymentMode});
+}
+class GetAdminPasswordEvent extends BillsEvent{
+
+}

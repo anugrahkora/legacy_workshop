@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'dart:io';
 import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/api/bills_api/bills_api.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
 
 class BillsApiImpl extends BillsApi {
   @override
@@ -110,7 +112,7 @@ class BillsApiImpl extends BillsApi {
   }
 
   @override
-  Future<bool> deleteBill(Bill bill, String path) async{
+  Future<bool> deleteBill(Bill bill, String path) async {
     bool res = false;
 
     String fullPath = '';
@@ -129,6 +131,41 @@ class BillsApiImpl extends BillsApi {
               .indexWhere((savedBill) => savedBill.invoiceId == bill.invoiceId);
           if (!billIndex.isNegative) {
             savedBills.removeAt(billIndex);
+            final transactions = Bills(bills: savedBills);
+            await file.writeAsString(
+              json.encode(
+                transactions.toJson(),
+              ),
+            );
+            res = true;
+          }
+        }
+      }
+      return res;
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
+  @override
+  Future<bool> returnItem(Bill bill, List<Item> item, String path) async {
+    bool res = false;
+
+    String fullPath = '';
+    try {
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
+      if (await appDocDirFolder.exists()) {
+        fullPath = appDocDirFolder.path;
+
+        File file = File("$fullPath/$transactionsFile");
+        if (file.existsSync()) {
+          final jsonData = json.decode(await file.readAsString());
+
+          List<Bill> savedBills = Bills.fromJson(jsonData).bills ?? [];
+          final billIndex = savedBills
+              .indexWhere((savedBill) => savedBill.invoiceId == bill.invoiceId);
+          if (!billIndex.isNegative) {
+            savedBills[billIndex] = savedBills[billIndex].copyWith(items: item);
             final transactions = Bills(bills: savedBills);
             await file.writeAsString(
               json.encode(
