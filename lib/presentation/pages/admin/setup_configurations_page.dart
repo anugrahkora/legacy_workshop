@@ -14,6 +14,7 @@ import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
+import 'package:legacy_workshop/utils/svg_helper.dart';
 import 'package:printing/printing.dart';
 
 class SetupConfiguratonsPage extends StatefulWidget {
@@ -62,7 +63,7 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
         defaultPrimaryDir: _selectedDefaultPrimaryDir!.path,
         defaultPrinter: _selectedPrinter!.name,
       );
-     
+
       _adminBloc.add(SetConfigEvent(config: config));
     }
   }
@@ -98,10 +99,10 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
         backgroundColor: secondaryColor,
         title: const Text(
           'Setup Software Configurations',
-          style: TextStyle(color: primaryColor),
+          style: TextStyle(color: appGrey),
         ),
-        iconTheme: const IconThemeData(color: primaryColor),
-        automaticallyImplyLeading: true,
+        // iconTheme: const IconThemeData(color: primaryColor),
+        // automaticallyImplyLeading: true,
       ),
       body: BlocConsumer<AdminBloc, AdminState>(
         listener: _adminBlocListener,
@@ -154,13 +155,14 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
                           children: [
                             Expanded(
                               child: Container(
-                                color: primaryColor,
-                                child: const Center(
-                                    child: Text(
-                                  appName,
-                                  style: TextStyle(
-                                      fontSize: 24, color: secondaryColor),
-                                )),
+                                color: appGrey,
+                                child: Center(
+                                  child: SvgHelper.asset(
+                                      'assets/icons/tosi_spares.svg',
+                                      height:
+                                          MediaQuery.of(context).size.height *
+                                              0.3),
+                                ),
                               ),
                             ),
                             Expanded(
@@ -219,7 +221,7 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
             onPressed: () {
               _setConfig();
             },
-            color: primaryColor,
+            color: appGrey,
             child: Padding(
               padding: const EdgeInsets.all(8.0),
               child: _isSetupLoading
@@ -242,6 +244,8 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
     return textFormField(
         hintText: 'Confirm New Admin Password',
         controller: _adminNewPasswordConfirmController,
+        fillColor: appGreyLight,
+        isFilled: true,
         onChanged: (password) {},
         validator: (val) {
           if (val == null || val.isEmpty) {
@@ -256,6 +260,8 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
   TextFormField _adminPassword() {
     return textFormField(
         hintText: 'Enter New Admin Password',
+        fillColor: appGreyLight,
+        isFilled: true,
         controller: _adminNewPasswordController,
         onChanged: (password) {},
         validator: (val) {

@@ -30,16 +30,16 @@ List<int> generateSalesReport(List<Bill> bills, DateTime date) {
   saleReportSheet.importData(dataRows, 3, 1);
   saleReportSheet.getRangeByName('A3:I3').cellStyle = boldStyle;
   saleReportSheet.getRangeByName('A3:I3').columnWidth = 21;
-  saleReportSheet.getRangeByName('E$footerIndex').setText('Total');
+  saleReportSheet.getRangeByName('D$footerIndex').setText('Total');
   saleReportSheet
-      .getRangeByName('F$footerIndex')
+      .getRangeByName('E$footerIndex')
       .setText(totalAmount.toStringAsFixed(2));
-  saleReportSheet
-      .getRangeByName('H$footerIndex')
-      .setText(receivedAmount.toStringAsFixed(2));
-  saleReportSheet
-      .getRangeByName('I$footerIndex')
-      .setText(balanceAmount.toStringAsFixed(2));
+  // saleReportSheet
+  //     .getRangeByName('H$footerIndex')
+  //     .setText(receivedAmount.toStringAsFixed(2));
+  // saleReportSheet
+  //     .getRangeByName('I$footerIndex')
+  //     .setText(balanceAmount.toStringAsFixed(2));
   saleReportSheet.getRangeByName('A$footerIndex:I$footerIndex').cellStyle =
       numberStyle;
 
@@ -60,16 +60,18 @@ List<ExcelDataRow> _buildSalesReportDataRows(List<Bill> bills) {
         ExcelDataCell(columnHeader: 'Date', value: dataRow.invoiceDate),
         ExcelDataCell(columnHeader: 'Invoice No', value: dataRow.invoiceNo),
         ExcelDataCell(
-            columnHeader: 'Customer Name', value: dataRow.customerName),
-        ExcelDataCell(columnHeader: 'Phone No', value: dataRow.customerNo),
+            columnHeader: 'Return Invoice', value: dataRow.returnInvoice),
+        // ExcelDataCell(
+        //     columnHeader: 'Customer Name', value: dataRow.customerName),
+        // ExcelDataCell(columnHeader: 'Phone No', value: dataRow.customerNo),
         ExcelDataCell(
             columnHeader: 'Transaction Type', value: dataRow.transactionType),
         ExcelDataCell(columnHeader: 'Total Amount', value: dataRow.totalAmount),
-        ExcelDataCell(columnHeader: 'Payment Type', value: dataRow.paymentType),
-        ExcelDataCell(
-            columnHeader: 'Received Amount', value: dataRow.receivedAmount),
-        ExcelDataCell(
-            columnHeader: 'Balance Amount', value: dataRow.balanceAmount),
+        // ExcelDataCell(columnHeader: 'Payment Type', value: dataRow.paymentType),
+        // ExcelDataCell(
+        //     columnHeader: 'Received Amount', value: dataRow.receivedAmount),
+        // ExcelDataCell(
+        //     columnHeader: 'Balance Amount', value: dataRow.balanceAmount),
       ],
     );
   }).toList();
@@ -80,7 +82,13 @@ List<ExcelDataRow> _buildSalesReportDataRows(List<Bill> bills) {
 double _calculateTotalAmount(List<Bill> bills) {
   double totalAmount = 0;
   for (var bill in bills) {
-    totalAmount = totalAmount + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
+    if (bill.transactionType == AppStrings.returns) {
+      totalAmount =
+          totalAmount - (double.tryParse(bill.grandTotal ?? '0') ?? 0);
+    } else if (bill.transactionType == AppStrings.sales) {
+      totalAmount =
+          totalAmount + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
+    }
   }
   return totalAmount;
 }
@@ -109,10 +117,13 @@ List<SalesReport> _getSalesReports(List<Bill> bills) {
     final salesReportToAdd = SalesReport(
         invoiceDate: DateHelper.convertDateToString(bill.invoiceDate),
         invoiceNo: bill.invoiceId,
+        returnInvoice: Utils.parseString(bill.returnInvoiceId),
         customerName: Utils.parseString(bill.customerName),
         customerNo: Utils.parseString(bill.customerMobile),
-        transactionType: AppStrings.sales,
-        totalAmount: Utils.parseString(bill.grandTotal),
+        transactionType: Utils.parseString(bill.transactionType),
+        totalAmount: bill.transactionType == AppStrings.returns
+            ? "-${Utils.parseString(bill.grandTotal)}"
+            : Utils.parseString(bill.grandTotal),
         paymentType: Utils.parseString(bill.paymentMode),
         receivedAmount: Utils.parseString(bill.paidAmount),
         balanceAmount: Utils.parseString(bill.balanceDue));
@@ -125,6 +136,7 @@ List<SalesReport> _getSalesReports(List<Bill> bills) {
 class SalesReport {
   final String invoiceDate;
   final String invoiceNo;
+  final String returnInvoice;
   final String customerName;
   final String customerNo;
   final String transactionType;
@@ -135,6 +147,7 @@ class SalesReport {
   SalesReport({
     required this.invoiceDate,
     required this.invoiceNo,
+    required this.returnInvoice,
     required this.customerName,
     required this.customerNo,
     required this.transactionType,

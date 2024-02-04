@@ -256,8 +256,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
           emit(ItemListFetchedState(items: filteredItems));
         });
       } else {
-        emit(BillsErrorState(
-            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+        // emit(BillsErrorState(
+        //     AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
       }
     } catch (e) {
       emit(BillsErrorState(e.toString(), ErrorType.error));
@@ -422,8 +422,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
           }
         });
       } else {
-        emit(BillsErrorState(
-            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+        // emit(BillsErrorState(
+        //     AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
       }
     } catch (e) {
       emit(BillsErrorState("Failed To Fetch Employees", ErrorType.error));
@@ -778,13 +778,15 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             .then((success) async {
           if (success) {
             final returnTransaction = Bill(
-              transactionType: 'Return',
+              transactionType: AppStrings.returns,
               invoiceDate: DateTime.now(),
               invoiceId: Utils.generateBillNumber(),
               items: event.itemsToReturn,
               billGeneratedBy: 'Admin',
               transactionCompleted: true,
               returnInvoiceId: event.invoice.invoiceId,
+              grandTotal: event.returnTotal,
+              paymentMode: event.returnPaymentMode,
             );
             await billsRepository.saveBill(returnTransaction, path);
             await Future.delayed(const Duration(milliseconds: 500));

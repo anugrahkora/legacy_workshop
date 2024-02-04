@@ -388,8 +388,8 @@ class _DashboadPageState extends State<DashboadPage> {
       _salesReportGenerationLoading = state.isLoading;
     }
     if (state is SalesReportCreatedState) {
-      log(state.dir);
       SnackBarHelper.showSuccess(context, "Sales Report saved at ${state.dir}");
+      context.pop();
     }
   }
 
@@ -417,12 +417,14 @@ class _DashboadPageState extends State<DashboadPage> {
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     flex: 4,
                     child: SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.start,
                         children: [
                           Row(
                             children: [
@@ -434,7 +436,7 @@ class _DashboadPageState extends State<DashboadPage> {
                           const SizedBox(
                             height: 16,
                           ),
-                          _buildPendingBills(),
+                          // _buildPendingBills(),
                           const SizedBox(
                             height: 16,
                           ),
@@ -762,8 +764,269 @@ class _DashboadPageState extends State<DashboadPage> {
                   if (_salesReportGenerationLoading) {
                     return;
                   } else {
-                    _dashBoardBloc.add(GenerateSalesReportEvent(
-                        bills: _transactionsList, date: DateTime.now()));
+                    showDialog<bool>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (BuildContext context) {
+                        return BlocConsumer<DashBoardBloc, DashBoardState>(
+                          listener: (context, state) {},
+                          builder: (context, state) {
+                            String? sortByTimeZone;
+                            bool isFromDateHovering = false;
+                            bool isToDateHovering = false;
+                            DateTime selectedFromDate = DateTime.now();
+                            DateTime selectedToDate =
+                                DateTime.now().add(const Duration(days: 365));
+                            bool isLoading = false;
+                            return StatefulBuilder(
+                                builder: (context, setState) {
+                              return BlocConsumer<DashBoardBloc,
+                                  DashBoardState>(
+                                listener: (context, state) {
+                                  if (state
+                                      is SalesReportGenerationLoadingState) {
+                                    isLoading = state.isLoading;
+                                  }
+                                },
+                                builder: (context, state) {
+                                  return AlertDialog(
+                                    title: const Text(
+                                      'Generate Sales Report',
+                                      style: TextStyle(color: appGrey),
+                                    ),
+                                    content: SizedBox(
+                                      width: MediaQuery.of(context).size.width *
+                                          0.4,
+                                      child: SingleChildScrollView(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            const Text('Select Duration'),
+                                            const SizedBox(
+                                              height: 8,
+                                            ),
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  // width: MediaQuery.of(context).size.width * 0.2,
+                                                  padding:
+                                                      const EdgeInsets.all(8.0),
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                    color: greyLightest,
+                                                    borderRadius:
+                                                        BorderRadius.all(
+                                                      Radius.circular(8),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    children: [
+                                                      const SizedBox(
+                                                        width: 8,
+                                                      ),
+                                                      const Text(
+                                                        'From',
+                                                        style: TextStyle(
+                                                            color: greyDark),
+                                                      ),
+                                                      const SizedBox(
+                                                        width: 8,
+                                                      ),
+                                                      InkWell(
+                                                        onHover: (hover) {
+                                                          isFromDateHovering =
+                                                              hover;
+                                                          setState(() {});
+                                                        },
+                                                        onTap: () async {
+                                                          DateTime? bufferDate =
+                                                              selectedFromDate;
+                                                          FocusScope.of(context)
+                                                              .requestFocus(
+                                                                  FocusNode());
+
+                                                          selectedFromDate = await showDatePicker(
+                                                                  context:
+                                                                      context,
+                                                                  initialDate:
+                                                                      _fromDate,
+                                                                  firstDate:
+                                                                      DateTime(
+                                                                          1900),
+                                                                  lastDate:
+                                                                      DateTime(
+                                                                          2100)) ??
+                                                              DateTime.now();
+
+                                                          if (selectedFromDate
+                                                              .isAfter(
+                                                                  selectedToDate)) {
+                                                            selectedFromDate =
+                                                                bufferDate;
+                                                            // ignore: use_build_context_synchronously
+                                                            SnackBarHelper
+                                                                .showWarning(
+                                                                    context,
+                                                                    'From Date cannot be after To date');
+                                                          }
+                                                        },
+                                                        child: Text(
+                                                          "${selectedFromDate.day}/${selectedFromDate.month}/${selectedFromDate.year}",
+                                                          style: TextStyle(
+                                                              color:
+                                                                  isFromDateHovering
+                                                                      ? null
+                                                                      : greyDark,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(
+                                                        width: 8,
+                                                      ),
+                                                      const SizedBox(
+                                                        width: 8,
+                                                      ),
+                                                      const Text(
+                                                        'To',
+                                                        style: TextStyle(
+                                                            color: greyDark),
+                                                      ),
+                                                      const SizedBox(
+                                                        width: 8,
+                                                      ),
+                                                      InkWell(
+                                                        onHover: (hover) {
+                                                          isToDateHovering =
+                                                              hover;
+                                                          setState(() {});
+                                                        },
+                                                        onTap: () async {
+                                                          FocusScope.of(context)
+                                                              .requestFocus(
+                                                                  FocusNode());
+                                                          DateTime? bufferDate =
+                                                              selectedToDate;
+                                                          selectedToDate = await showDatePicker(
+                                                                  context:
+                                                                      context,
+                                                                  initialDate:
+                                                                      _toDate,
+                                                                  firstDate:
+                                                                      DateTime(
+                                                                          1900),
+                                                                  lastDate:
+                                                                      DateTime(
+                                                                          2100)) ??
+                                                              DateTime.now();
+
+                                                          if (selectedToDate
+                                                              .isBefore(
+                                                                  selectedFromDate)) {
+                                                            selectedToDate =
+                                                                bufferDate;
+                                                            // ignore: use_build_context_synchronously
+                                                            SnackBarHelper
+                                                                .showWarning(
+                                                                    context,
+                                                                    'To Date cannot be Before From Date date');
+                                                          }
+                                                        },
+                                                        child: Text(
+                                                          "${selectedToDate.day}/${selectedToDate.month}/${selectedToDate.year}",
+                                                          style: TextStyle(
+                                                              color:
+                                                                  isToDateHovering
+                                                                      ? null
+                                                                      : greyDark,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(
+                                                        width: 8,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const Spacer(),
+                                              ],
+                                            ),
+                                            const SizedBox(
+                                              height: 8,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    actions: <Widget>[
+                                      TextButton(
+                                        child: const Text(
+                                          AppStrings.cancel,
+                                          style: TextStyle(color: greyLight),
+                                        ),
+                                        onPressed: () {
+                                          // _clearValues();
+                                          Navigator.pop(context, false);
+                                        },
+                                      ),
+                                      TextButton(
+                                        child: isLoading
+                                            ? const CircularProgressIndicator()
+                                            : const Text(
+                                                AppStrings.generate,
+                                                style:
+                                                    TextStyle(color: greyDark),
+                                              ),
+                                        onPressed: () {
+                                          if (isLoading) {
+                                            return;
+                                          }
+
+                                          final fromDate = DateTime(
+                                              selectedFromDate.year,
+                                              selectedFromDate.month,
+                                              selectedFromDate.day);
+                                          final toDate = DateTime(
+                                              selectedToDate.year,
+                                              selectedToDate.month,
+                                              selectedToDate.day);
+                                          final reportList =
+                                              _transactionsList.where((bill) {
+                                            return ((bill.transactionType ==
+                                                        AppStrings.sales ||
+                                                    bill.transactionType ==
+                                                        AppStrings.returns) &&
+                                                (bill.invoiceDate
+                                                        .isAfter(fromDate) ||
+                                                    bill.invoiceDate
+                                                        .isAtSameMomentAs(
+                                                            fromDate)) &&
+                                                (bill.invoiceDate
+                                                        .isBefore(toDate) ||
+                                                    bill.invoiceDate
+                                                        .isAtSameMomentAs(
+                                                            toDate)));
+                                          }).toList();
+
+                                          _dashBoardBloc.add(
+                                              GenerateSalesReportEvent(
+                                                  bills: reportList,
+                                                  date: DateTime.now()));
+                                        },
+                                      ),
+                                    ],
+                                  );
+                                },
+                              );
+                            });
+                          },
+                        );
+                      },
+                    );
                   }
                 },
                 child: _salesReportGenerationLoading
@@ -1698,16 +1961,16 @@ class _DashboadPageState extends State<DashboadPage> {
                                           const SizedBox(
                                             height: 16,
                                           ),
-                                          CheckboxListTile(
-                                              title: const Text('Paid'),
-                                              value: isPaid,
-                                              activeColor: Colors.purple,
-                                              onChanged: (val) {
-                                                isPaid = val!;
-                                                setState(
-                                                  () {},
-                                                );
-                                              }),
+                                          // CheckboxListTile(
+                                          //     title: const Text('Paid'),
+                                          //     value: isPaid,
+                                          //     activeColor: Colors.purple,
+                                          //     onChanged: (val) {
+                                          //       isPaid = val!;
+                                          //       setState(
+                                          //         () {},
+                                          //       );
+                                          //     }),
                                           const SizedBox(
                                             height: 16,
                                           ),
@@ -1756,7 +2019,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                                         billGeneratedBy:
                                                             'Admin',
                                                         transactionCompleted:
-                                                            isPaid,
+                                                            true,
                                                         paymentMode:
                                                             selectedPaymentMode,
                                                         transactionType:

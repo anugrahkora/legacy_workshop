@@ -65,6 +65,12 @@ class AppStrings {
       'Failed to fetch default directory';
   static const generate = 'Generate';
   static const others = 'Others';
+  static const returns = 'Return';
+  static const cash = 'Cash';
+  static const card = 'Card';
+  static const online = 'Online';
+
+
 }
 
 // Dont change indexes
@@ -93,7 +99,7 @@ class AppLists {
     'Sales',
     'Expenses',
     'Cash Adjustment',
-    'Returns',
+    'Return',
     'All',
   ];
   static const List<String> sortTypes = ['Newest First', 'Oldest First'];
@@ -113,11 +119,11 @@ class AppLists {
   ];
 
   static const sortableTimesZones = [
-    'Yesterday',
     'Today',
     'Current Month',
     'Current Year',
-    'Life Time'
+    'Life Time',
+    'Custom'
   ];
 
   static const sortablePaymentModes = ['Cash', 'Card', 'Online', 'All'];

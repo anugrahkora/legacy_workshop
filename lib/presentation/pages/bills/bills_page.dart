@@ -1909,7 +1909,7 @@ class _BillsPageState extends State<BillsPage> {
                       child: Material(
                         elevation: 20,
                         child: SizedBox(
-                          height: 52.0 * options.length,
+                          height: 72.0 * (options.length + 1),
                           width: constraints.biggest.width,
                           child: ListView.builder(
                             padding: EdgeInsets.zero,

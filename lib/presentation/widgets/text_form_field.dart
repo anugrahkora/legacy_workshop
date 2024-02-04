@@ -15,6 +15,7 @@ TextFormField textFormField({
   int minLines=1,
   int maxLines=1,
   Widget? suffixIcon,
+  bool isReadOnly=false,
   AutovalidateMode? autovalidateMode,
   String? Function(String?)? validator,
   List<TextInputFormatter>? inputFormatters,
@@ -22,6 +23,7 @@ TextFormField textFormField({
   TextStyle? hintStyle
 }) {
   return TextFormField(
+    readOnly: isReadOnly,
     autovalidateMode: autovalidateMode,
     autofocus: autofocus,
     focusNode: focusNode,

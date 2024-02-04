@@ -252,7 +252,7 @@ class _PartsPageState extends State<PartsPage> {
   void _partsListener(BuildContext context, PartsState state) {
     if (state is PartsListFetchedState) {
       _itemList = state.parts;
-      
+
       _itemFilteredList = _itemList;
       _allItemsCount = _itemList.length;
       if (_itemList.isNotEmpty) {
@@ -1051,7 +1051,7 @@ class _PartsPageState extends State<PartsPage> {
                               Expanded(
                                 child: _dialogTextField(
                                   focusNode: _mrpFocus,
-                                  label: 'Sale Price',
+                                  label: 'MRP',
                                   controller: _mrpTextController,
                                   inputFormatters: [
                                     FilteringTextInputFormatter.digitsOnly
@@ -1448,27 +1448,28 @@ class _PartsPageState extends State<PartsPage> {
                   ),
                 ),
               ),
-              FloatingActionButton(
-                backgroundColor: _canEdit ? secondaryColor1 : primaryColor,
-                onPressed: () {
-                  if (_canEdit && _hasEdited) {
-                    _canEdit = false;
-                    _hasEdited = false;
-                    _onUpdate();
-                  } else if (_canEdit && !_hasEdited) {
-                    _canEdit = false;
-                    _hasEdited = false;
-                  } else if (!_canEdit && !_hasEdited) {
-                    _canEdit = true;
-                  }
-                  setState(() {});
-                },
-                child: _updateLoading
-                    ? const CircularProgressIndicator(
-                        color: Colors.white,
-                      )
-                    : Icon(_hasEdited ? Icons.done : Icons.edit),
-              )
+              if (_selectedItem != null)
+                FloatingActionButton(
+                  backgroundColor: _canEdit ? secondaryColor1 : primaryColor,
+                  onPressed: () {
+                    if (_canEdit && _hasEdited) {
+                      _canEdit = false;
+                      _hasEdited = false;
+                      _onUpdate();
+                    } else if (_canEdit && !_hasEdited) {
+                      _canEdit = false;
+                      _hasEdited = false;
+                    } else if (!_canEdit && !_hasEdited) {
+                      _canEdit = true;
+                    }
+                    setState(() {});
+                  },
+                  child: _updateLoading
+                      ? const CircularProgressIndicator(
+                          color: Colors.white,
+                        )
+                      : Icon(_hasEdited ? Icons.done : Icons.edit),
+                )
             ],
           ),
         ),

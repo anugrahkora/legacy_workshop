@@ -189,7 +189,7 @@ Future<pw.Page> generatePage(Bill bill) async {
         spacerSmall,
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
           pw.Text("Bill :${bill.invoiceId}",
-              style: textStyleHeadingSmall, textAlign: pw.TextAlign.center),
+              style: textStyleHeadingMedium, textAlign: pw.TextAlign.center),
           pw.Text("Date :${DateHelper.convertDateToString(bill.invoiceDate)}",
               style: textStyleHeadingSmall, textAlign: pw.TextAlign.center),
         ]),
@@ -224,12 +224,13 @@ Future<pw.Page> generatePage(Bill bill) async {
                 pw.Text("Name",
                     style: textStyleHeadingSmallBold,
                     textAlign: pw.TextAlign.start),
+                     pw.Text("HSN",
+                    style: textStyleHeadingSmallBold,
+                    textAlign: pw.TextAlign.center),
                 pw.Text("MRP",
                     style: textStyleHeadingSmallBold,
                     textAlign: pw.TextAlign.center),
-                pw.Text("HSN",
-                    style: textStyleHeadingSmallBold,
-                    textAlign: pw.TextAlign.center),
+               
                 pw.Text("RATE",
                     style: textStyleHeadingSmallBold,
                     textAlign: pw.TextAlign.center),
@@ -249,10 +250,11 @@ Future<pw.Page> generatePage(Bill bill) async {
                     maxLines: 10,
                     textAlign: pw.TextAlign.start),
               ),
+               pw.Text(Utils.parseString(bill.items![i].hsnCode),
+                  style: textStyleHeadingSmall, textAlign: pw.TextAlign.center),
               pw.Text(bill.items![i].mrp ?? '0',
                   style: textStyleHeadingSmall, textAlign: pw.TextAlign.center),
-              pw.Text(Utils.parseString(bill.items![i].hsnCode),
-                  style: textStyleHeadingSmall, textAlign: pw.TextAlign.center),
+             
               pw.Text(
                   Utils.getItemDiscountedPrice(
                       bill.items![i].mrp, bill.items![i].discountPercentage),
