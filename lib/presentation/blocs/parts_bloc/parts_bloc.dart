@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer';
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
@@ -136,7 +135,7 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     try {
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
-        await partsRepository.getItems('path').then((parts) {
+        await partsRepository.getItems(path).then((parts) {
           List<Item> lowStockItems = [];
           for (var item in parts) {
             if (item.stock == null) {

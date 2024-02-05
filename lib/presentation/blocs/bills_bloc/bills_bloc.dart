@@ -406,7 +406,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         await employeeRepository.fetchEmployee(path).then((value) {
           List<Employee> employees = value;
           employees.add(
-            Employee(employeeId: '0', employeeName: 'ADMIN'),
+            Employee(employeeId: '0', employeeName: 'Admin'),
           );
           final employee = prefsRepo.getBillGenerator();
           if (employee != null) {

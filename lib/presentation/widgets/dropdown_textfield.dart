@@ -6,17 +6,26 @@ class AppDropdownInput<T> extends StatelessWidget {
   final List<T> options;
   final FocusNode? focusNode;
   final T value;
+  final Color? fillColor;
+  final TextStyle? labelStyle;
   final String Function(T) getLabel;
   final void Function(T?)? onChanged;
-
+  final Color? iconEnabledColor;
+  final TextStyle? style;
+  final Color? dropdownColor;
   const AppDropdownInput({
     super.key,
     this.hintText,
     this.focusNode,
     this.options = const [],
+    this.fillColor = appGreyLight,
+    this.labelStyle,
     required this.getLabel,
+    this.iconEnabledColor,
     required this.value,
     required this.onChanged,
+    this.style,
+    this.dropdownColor,
   });
 
   @override
@@ -27,10 +36,11 @@ class AppDropdownInput<T> extends StatelessWidget {
           decoration: InputDecoration(
             floatingLabelBehavior: FloatingLabelBehavior.never,
             labelText: hintText,
-            contentPadding: const EdgeInsets.only(left: 4),
-            fillColor: bgColor,
+            labelStyle: labelStyle,
+            // contentPadding: const EdgeInsets.only(left: 4),
+            fillColor: fillColor,
             filled: true,
-            hoverColor: Colors.blue,
+            hoverColor: appGrey,
             border: OutlineInputBorder(
                 borderSide: BorderSide.none,
                 borderRadius: BorderRadius.circular(5.0)),
@@ -41,7 +51,10 @@ class AppDropdownInput<T> extends StatelessWidget {
               focusNode: focusNode,
               value: value,
               isExpanded: false,
+              iconEnabledColor: iconEnabledColor,
               isDense: true,
+              style: style,
+              dropdownColor: dropdownColor,
               onChanged: onChanged,
               items: options.map((T value) {
                 return DropdownMenuItem<T>(

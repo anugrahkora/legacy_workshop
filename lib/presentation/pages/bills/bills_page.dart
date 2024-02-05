@@ -60,7 +60,7 @@ class _BillsPageState extends State<BillsPage> {
   int tapCount = 0;
   final List<String> _dataHeadings = [
     '',
-    'Product Code',
+    'Part Number',
     'Name',
     'Quantity',
     'Mrp $currency',
@@ -88,10 +88,10 @@ class _BillsPageState extends State<BillsPage> {
   String _itemTotal = '0';
   List<List<double>> _itemTotals = [];
   List<List<TableRow>> _dataRows = [];
-  List<FocusNode> _focusNodes = [];
-  bool _printerCheckLoading = false;
-  bool _isPrinterConnected = false;
-  String? _connectedPrinter;
+  // List<FocusNode> _focusNodes = [];
+  // bool _printerCheckLoading = false;
+  // bool _isPrinterConnected = false;
+  // String? _connectedPrinter;
   final FocusNode _keyBoardFocusNode = FocusNode();
   final TextEditingController _itemDetailsController = TextEditingController();
   final TextEditingController _customerNameController = TextEditingController();
@@ -121,7 +121,7 @@ class _BillsPageState extends State<BillsPage> {
         return Tab(
             icon: Text(
           "Bill ${(index + 1).toString()}",
-          style: const TextStyle(color: primaryColor),
+          style: const TextStyle(color: appWhite),
         ));
       },
     );
@@ -325,12 +325,11 @@ class _BillsPageState extends State<BillsPage> {
       if (_bills[billIndex].items != null &&
           _bills[billIndex].items!.isNotEmpty) {
         return List.generate(_bills[billIndex].items!.length, (index) {
+          // log((_bills[billIndex].items![index].toJson().toString()));
           return TableRow(
               decoration: const BoxDecoration(
                 border: Border(
-                  bottom: BorderSide(
-                    color: Color.fromARGB(255, 196, 196, 196),
-                  ),
+                  bottom: BorderSide(color: appGreyMedium),
                 ),
               ),
               children: [
@@ -342,7 +341,8 @@ class _BillsPageState extends State<BillsPage> {
                       child: SizedBox(
                         child: Text(
                           "${index + 1}",
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, color: appWhite),
                         ),
                       ),
                     )),
@@ -359,17 +359,20 @@ class _BillsPageState extends State<BillsPage> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16.0, vertical: 8),
                           child: SearchField<Item>(
-                            searchStyle:
-                                const TextStyle(fontWeight: FontWeight.w500),
+                            searchStyle: const TextStyle(
+                                fontWeight: FontWeight.w500, color: appWhite),
                             controller: TextEditingController(
                                 text: _bills[billIndex].items![index].itemId),
                             autovalidateMode: AutovalidateMode.always,
                             searchInputDecoration: const InputDecoration(
-                                contentPadding: EdgeInsets.symmetric(
-                                    vertical: 0, horizontal: 8),
-                                border: InputBorder.none,
-                                fillColor: bgColor,
-                                filled: true),
+                              contentPadding: EdgeInsets.symmetric(
+                                  vertical: 0, horizontal: 8),
+                              border: OutlineInputBorder(),
+                              focusedBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(color: appWhite)),
+                              enabledBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(color: appGrey)),
+                            ),
                             onSuggestionTap: (searchItem) {
                               if (searchItem.item != null) {
                                 _billsBloc.add(UpdateAddedBillItem(
@@ -454,17 +457,19 @@ class _BillsPageState extends State<BillsPage> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16.0, vertical: 8),
                           child: SearchField<Item>(
-                            searchStyle:
-                                const TextStyle(fontWeight: FontWeight.w500),
+                            searchStyle: const TextStyle(
+                                fontWeight: FontWeight.w500, color: appWhite),
                             controller: TextEditingController(
                                 text: _bills[billIndex].items![index].itemName),
                             autovalidateMode: AutovalidateMode.always,
                             searchInputDecoration: const InputDecoration(
                                 contentPadding: EdgeInsets.symmetric(
                                     vertical: 0, horizontal: 8),
-                                border: InputBorder.none,
-                                fillColor: bgColor,
-                                filled: true),
+                                border: OutlineInputBorder(),
+                                focusedBorder: OutlineInputBorder(
+                                    borderSide: BorderSide(color: appWhite)),
+                                enabledBorder: OutlineInputBorder(
+                                    borderSide: BorderSide(color: appGrey))),
                             onSuggestionTap: (searchItem) {
                               if (searchItem.item != null) {
                                 _billsBloc.add(
@@ -545,9 +550,15 @@ class _BillsPageState extends State<BillsPage> {
                         _bills[billIndex].items![index].qty),
                   ),
                   onChanged: (quantity) {
-                    _bills[billIndex].items![index].qty =
-                        int.tryParse(quantity);
-                    _saveBill();
+                    if ((int.tryParse(quantity) ?? 0) >
+                        (_bills[billIndex].items![index].stock ?? 0)) {
+                      SnackBarHelper.showWarning(context,
+                          'Stock Item is Less than the quantity entered');
+                    } else {
+                      _bills[billIndex].items![index].qty =
+                          int.tryParse(quantity) ?? 0;
+                      _saveBill();
+                    }
                   },
                   onEditingComplete: () {
                     _saveBill();
@@ -560,10 +571,7 @@ class _BillsPageState extends State<BillsPage> {
                   ],
                   controller: TextEditingController(
                       text: _bills[billIndex].items![index].mrp),
-                  onChanged: (mrp) {
-                    _bills[billIndex].items![index].mrp = mrp;
-                    _saveBill();
-                  },
+                  isReadOnly: true,
                   onEditingComplete: () {
                     _saveBill();
                   },
@@ -718,6 +726,7 @@ class _BillsPageState extends State<BillsPage> {
             itemId: items[index].itemId,
             itemName: items[index].itemName,
             qty: items[index].qty,
+            stock: items[index].stock,
             mrp: items[index].mrp,
             mop: items[index].mop,
             hsnCode: items[index].hsnCode,
@@ -739,6 +748,7 @@ class _BillsPageState extends State<BillsPage> {
             itemName: _otherNameController.text,
             mrp: _selectedItemToAdd!.mrp,
             qty: 1,
+            stock: _selectedItemToAdd!.stock,
             mop: _selectedItemToAdd!.mop,
             gst: _selectedItemToAdd!.gst,
             discountPercentage: _selectedItemToAdd!.discountPercentage,
@@ -752,6 +762,7 @@ class _BillsPageState extends State<BillsPage> {
             itemName: _selectedItemToAdd!.itemName,
             mrp: _selectedItemToAdd!.mrp,
             qty: 1,
+            stock: _selectedItemToAdd!.stock,
             mop: _selectedItemToAdd!.mop,
             gst: _selectedItemToAdd!.gst,
             discountPercentage: _selectedItemToAdd!.discountPercentage,
@@ -796,9 +807,6 @@ class _BillsPageState extends State<BillsPage> {
       _generateTabView();
       _selectedItemToAdd = null;
       _itemDetailsController.clear();
-      if (_addItemFocusNode.hasFocus) {
-        _addItemFocusNode.unfocus();
-      }
     }
     if (state is BillIndexChangedState) {
       _selectedBill = state.bill;
@@ -920,6 +928,8 @@ class _BillsPageState extends State<BillsPage> {
       }
     }
     if (state is NewItemAddedToBillState) {
+      _bills = state.bills;
+      _selectedBill = state.bill;
       _buildDataRows();
 
       _itemDetailsController.clear();
@@ -935,13 +945,13 @@ class _BillsPageState extends State<BillsPage> {
         _addItemFocusNode.unfocus();
       }
     }
-    if (state is DefaultPrinterAvailableCheckingState) {
-      _printerCheckLoading = state.isLoading;
-    }
-    if (state is DefaultPrinterStatusState) {
-      _isPrinterConnected = state.isAvailable;
-      _connectedPrinter = state.name;
-    }
+    // if (state is DefaultPrinterAvailableCheckingState) {
+    //   _printerCheckLoading = state.isLoading;
+    // }
+    // if (state is DefaultPrinterStatusState) {
+    //   _isPrinterConnected = state.isAvailable;
+    //   _connectedPrinter = state.name;
+    // }
 
     setState(() {});
   }
@@ -1061,14 +1071,14 @@ class _BillsPageState extends State<BillsPage> {
                                 Expanded(
                                   child: Container(
                                     padding: const EdgeInsets.all(16.0),
-                                    color: primaryColor,
+                                    color: appRed,
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
                                         const Text(
                                           'Total',
                                           style: TextStyle(
-                                              color: secondaryColor,
+                                              color: appWhite,
                                               fontSize: 27.0,
                                               fontWeight: FontWeight.bold),
                                         ),
@@ -1091,9 +1101,10 @@ class _BillsPageState extends State<BillsPage> {
                                 ),
                               ],
                             ),
-                            backgroundColor: secondaryColor,
+                            backgroundColor: appBgColor,
                             appBar: TabBar(
                               tabs: _tabs,
+                              indicatorColor: appWhite,
                               onTap: (index) {
                                 _billsBloc
                                     .add(ChangeSelectedBillIndex(index: index));
@@ -1167,61 +1178,50 @@ class _BillsPageState extends State<BillsPage> {
                       ),
                       Container(
                         width: MediaQuery.of(context).size.width * 0.1,
-                        color: secondaryColor,
+                        color: appBgColorLight,
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
+                            const SizedBox(
+                              height: 36,
+                            ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Padding(
                                   padding: EdgeInsets.only(bottom: 8, left: 16),
-                                  child: Text('Bill Generated By'),
+                                  child: Text(
+                                    'Bill Generated By',
+                                    style: TextStyle(color: appWhite),
+                                  ),
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.all(8.0),
-                                  child: InputDecorator(
-                                    decoration: const InputDecoration(
-                                      contentPadding: EdgeInsets.all(8),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderSide:
-                                            BorderSide(color: greyLight),
-                                        borderRadius: BorderRadius.all(
-                                            Radius.circular(4.0)),
-                                      ),
-                                    ),
-                                    child: DropdownButtonHideUnderline(
-                                      child: DropdownButton<Employee>(
-                                        hint: const Text("Select"),
-                                        alignment: Alignment.center,
-                                        value: _selectedEmployee,
-                                        elevation: 16,
-                                        onChanged: (value) {
-                                          _selectedEmployee = value;
-                                          if (_selectedEmployee != null) {
-                                            _billsBloc.add(
-                                                UpdateBillGeneratorEvent(
-                                                    employee:
-                                                        _selectedEmployee!));
-                                          }
-                                          setState(() {});
-                                        },
-                                        items: _employeeList
-                                            .map((emp) => DropdownMenuItem(
-                                                  value: emp,
-                                                  child: Text(emp.employeeName,
-                                                      style: const TextStyle()),
-                                                ))
-                                            .toList(),
-                                      ),
-                                    ),
+                                  child: AppDropdownInput<Employee?>(
+                                    fillColor: appWhite.withOpacity(0.1),
+                                    iconEnabledColor: appWhite,
+                                    labelStyle:
+                                        const TextStyle(color: appWhite),
+                                    dropdownColor: appGreyMedium,
+                                    style: const TextStyle(color: appWhite),
+                                    hintText: 'Select',
+                                    getLabel: (val) =>
+                                        Utils.parseString(val?.employeeName),
+                                    value: _selectedEmployee,
+                                    options: _employeeList,
+                                    onChanged: (val) {
+                                      _selectedEmployee = val;
+                                      if (_selectedEmployee != null) {
+                                        _billsBloc.add(UpdateBillGeneratorEvent(
+                                            employee: _selectedEmployee!));
+                                      }
+                                      setState(() {});
+                                    },
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(
-                              height: 36,
-                            ),
+                            const Spacer(),
                             GestureDetector(
                               onTap: () async {
                                 _billsBloc.add(
@@ -1235,7 +1235,7 @@ class _BillsPageState extends State<BillsPage> {
                                 child: Text(
                                   'Add Bill',
                                   style: TextStyle(
-                                      color: Colors.white,
+                                      color: appWhite,
                                       fontWeight: FontWeight.w500),
                                 ),
                               ),
@@ -1248,15 +1248,24 @@ class _BillsPageState extends State<BillsPage> {
                                   barrierDismissible: false,
                                   builder: (BuildContext context) {
                                     return AlertDialog(
+                                      backgroundColor: appBgColorLight,
                                       title: Text(
-                                          AppMessages.clearBillMessages[0]),
+                                        AppMessages.clearBillMessages[0],
+                                        style: const TextStyle(color: appWhite),
+                                      ),
                                       content: SingleChildScrollView(
                                         child: ListBody(
                                           children: <Widget>[
-                                            Text(AppMessages
-                                                .clearBillMessages[1]),
-                                            Text(AppMessages
-                                                .clearBillMessages[2]),
+                                            Text(
+                                              AppMessages.clearBillMessages[1],
+                                              style: const TextStyle(
+                                                  color: appWhite),
+                                            ),
+                                            Text(
+                                              AppMessages.clearBillMessages[2],
+                                              style: const TextStyle(
+                                                  color: appWhite),
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -1264,7 +1273,7 @@ class _BillsPageState extends State<BillsPage> {
                                         TextButton(
                                           child: const Text(
                                             AppStrings.cancel,
-                                            style: TextStyle(color: greyLight),
+                                            style: TextStyle(color: greyDark),
                                           ),
                                           onPressed: () {
                                             Navigator.of(context).pop();
@@ -1273,7 +1282,7 @@ class _BillsPageState extends State<BillsPage> {
                                         TextButton(
                                           child: const Text(
                                             AppStrings.clear,
-                                            style: TextStyle(color: greyDark),
+                                            style: TextStyle(color: greyLight),
                                           ),
                                           onPressed: () {
                                             _billsBloc.add(ClearBillEvent());
@@ -1292,7 +1301,7 @@ class _BillsPageState extends State<BillsPage> {
                                 child: Text(
                                   AppStrings.clear,
                                   style: TextStyle(
-                                      color: Colors.white,
+                                      color: appWhite,
                                       fontWeight: FontWeight.w500),
                                 ),
                               ),
@@ -1317,12 +1326,22 @@ class _BillsPageState extends State<BillsPage> {
                               child: const PrimaryCard(
                                 height: 100,
                                 width: 100,
-                                color: secondaryColor3,
-                                child: Text(
-                                  'Print',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w500),
+                                color: secondaryColor1,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Print',
+                                      style: TextStyle(
+                                          color: appWhite,
+                                          fontWeight: FontWeight.w500),
+                                    ),
+                                    Text(
+                                      'ctrl P',
+                                      style: TextStyle(
+                                          color: appWhite, fontSize: 13),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -1353,7 +1372,11 @@ class _BillsPageState extends State<BillsPage> {
               },
             },
             child: AlertDialog(
-              title: const Text('Bill Details'),
+              backgroundColor: appGrey,
+              title: const Text(
+                'Bill Details',
+                style: TextStyle(color: appWhite),
+              ),
               content: SizedBox(
                 width: MediaQuery.of(context).size.width * 0.4,
                 child: SingleChildScrollView(
@@ -1381,7 +1404,7 @@ class _BillsPageState extends State<BillsPage> {
                       if (_partialPayment) ...[
                         DottedBorder(
                           borderType: BorderType.RRect,
-                          color: greyLight,
+                          color: appWhite.withOpacity(0.3),
                           dashPattern: const [6, 6],
                           radius: const Radius.circular(8),
                           padding: const EdgeInsets.all(8),
@@ -1397,15 +1420,32 @@ class _BillsPageState extends State<BillsPage> {
                                     itemCount: _partialPayments.length + 1,
                                     itemBuilder: (context, index) {
                                       if (index == _partialPayments.length) {
-                                        return TextButton(
-                                            onPressed: () {
-                                              _partialPayments
-                                                  .add(PartialPayment());
-                                              _partialAmountControllers
-                                                  .add(TextEditingController());
-                                              innerState(() {});
-                                            },
-                                            child: const Text('Add'));
+                                        return Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 8),
+                                          child: TextButton.icon(
+                                              style: ButtonStyle(
+                                                  backgroundColor:
+                                                      MaterialStatePropertyAll(
+                                                          appWhite.withOpacity(
+                                                              0.1))),
+                                              onPressed: () {
+                                                _partialPayments
+                                                    .add(PartialPayment());
+                                                _partialAmountControllers.add(
+                                                    TextEditingController());
+                                                innerState(() {});
+                                              },
+                                              icon: const Icon(
+                                                Icons.add,
+                                                color: appWhite,
+                                              ),
+                                              label: const Text(
+                                                'Add',
+                                                style:
+                                                    TextStyle(color: appWhite),
+                                              )),
+                                        );
                                       }
                                       return Padding(
                                         padding: const EdgeInsets.symmetric(
@@ -1416,7 +1456,15 @@ class _BillsPageState extends State<BillsPage> {
                                           children: [
                                             Expanded(
                                               child: AppDropdownInput<String?>(
-                                                hintText: 'Payment Mode',
+                                                fillColor:
+                                                    appWhite.withOpacity(0.1),
+                                                hintText: 'Select Payment Mode',
+                                                iconEnabledColor: appWhite,
+                                                labelStyle: const TextStyle(
+                                                    color: appWhite),
+                                                dropdownColor: appGreyMedium,
+                                                style: const TextStyle(
+                                                    color: appWhite),
                                                 getLabel: (value) =>
                                                     value ?? "",
                                                 options: AppLists.paymentMode,
@@ -1439,25 +1487,33 @@ class _BillsPageState extends State<BillsPage> {
                                                     _partialAmountControllers[
                                                         index],
                                                 style: const TextStyle(
-                                                  color: greyDark,
+                                                  color: appWhite,
                                                   fontSize: 19,
                                                 ),
+                                                cursorColor: appRedLowSat,
                                                 decoration:
                                                     const InputDecoration(
                                                   isDense: true,
+                                                  hintText: 'Enter Amount',
+                                                  hintStyle: TextStyle(
+                                                      color: appGreyMedium,
+                                                      fontSize: 15),
+                                                  border: OutlineInputBorder(),
+                                                  focusedBorder:
+                                                      OutlineInputBorder(
+                                                          borderSide: BorderSide(
+                                                              color: appWhite)),
                                                   enabledBorder:
                                                       OutlineInputBorder(
                                                           borderSide: BorderSide(
                                                               color:
-                                                                  greyLight)),
-                                                  border: OutlineInputBorder(
-                                                      borderSide: BorderSide(
-                                                          color: greyLight)),
+                                                                  appGreyLight)),
                                                   prefix: Text(
                                                     currency,
                                                     style: TextStyle(
                                                         fontWeight:
                                                             FontWeight.bold,
+                                                        color: appWhite,
                                                         fontSize: 21),
                                                   ),
                                                 ),
@@ -1499,7 +1555,7 @@ class _BillsPageState extends State<BillsPage> {
                               ),
                               Text(
                                 "Balance ${_partialBalanceController.text}",
-                                style: const TextStyle(color: greyDark),
+                                style: const TextStyle(color: greyLightest),
                               ),
                             ],
                           ),
@@ -1508,7 +1564,11 @@ class _BillsPageState extends State<BillsPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const SizedBox(child: Text("Balance Due")),
+                          const SizedBox(
+                              child: Text(
+                            "Balance Due",
+                            style: TextStyle(color: appWhite),
+                          )),
                           const Spacer(),
                           Expanded(
                             child: TextFormField(
@@ -1517,7 +1577,7 @@ class _BillsPageState extends State<BillsPage> {
                               textAlign: TextAlign.end,
                               controller: _balanceDueController,
                               style: const TextStyle(
-                                color: greyDark,
+                                color: appWhite,
                                 // fontWeight: FontWeight.bold,
                                 fontSize: 19,
                               ),
@@ -1525,8 +1585,10 @@ class _BillsPageState extends State<BillsPage> {
                                 border: InputBorder.none,
                                 prefix: Text(
                                   currency,
-                                  style:
-                                      TextStyle(color: greyDark, fontSize: 21),
+                                  style: TextStyle(
+                                    color: appWhite,
+                                    fontSize: 21,
+                                  ),
                                 ),
                               ),
                               onChanged: (val) {},
@@ -1538,13 +1600,21 @@ class _BillsPageState extends State<BillsPage> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text("Payment Mode"),
+                            const Text(
+                              "Payment Mode",
+                              style: TextStyle(color: appWhite),
+                            ),
                             const SizedBox(
                               width: 16,
                             ),
                             SizedBox(
                               width: MediaQuery.of(context).size.width * 0.08,
                               child: AppDropdownInput<String?>(
+                                fillColor: appWhite.withOpacity(0.1),
+                                iconEnabledColor: appWhite,
+                                labelStyle: const TextStyle(color: appWhite),
+                                dropdownColor: appGreyMedium,
+                                style: const TextStyle(color: appWhite),
                                 getLabel: (value) => value ?? "",
                                 options: AppLists.paymentMode,
                                 value: _paymentMode,
@@ -1572,7 +1642,7 @@ class _BillsPageState extends State<BillsPage> {
                 TextButton(
                   child: const Text(
                     AppStrings.cancel,
-                    style: TextStyle(color: greyLight),
+                    style: TextStyle(color: greyDark),
                   ),
                   onPressed: () {
                     // _clearValues();
@@ -1582,7 +1652,8 @@ class _BillsPageState extends State<BillsPage> {
                 TextButton(
                   child: const Text(
                     AppStrings.print,
-                    style: TextStyle(color: greyDark),
+                    style: TextStyle(
+                        color: secondaryColor1, fontWeight: FontWeight.bold),
                   ),
                   onPressed: () {
                     // _clearValues();
@@ -1620,18 +1691,27 @@ class _BillsPageState extends State<BillsPage> {
 
   Container _buildSubTotal() {
     return Container(
-      color: bgColor,
+      decoration: BoxDecoration(
+        color: appWhite.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(
+          color: appWhite.withOpacity(0.4),
+        ),
+      ),
       padding: const EdgeInsets.all(8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text("Sub Total: "),
+          const Text(
+            "Sub Total: ",
+            style: TextStyle(color: appWhite),
+          ),
           Container(
             padding: const EdgeInsets.all(8),
             child: Text(
               "$currency ${_bills[_selectedBillIndex].subTotal ?? 0}",
-              style: const TextStyle(
-                  color: primaryColor, fontWeight: FontWeight.bold),
+              style:
+                  const TextStyle(fontWeight: FontWeight.bold, color: appWhite),
             ),
           ),
         ],
@@ -1642,27 +1722,29 @@ class _BillsPageState extends State<BillsPage> {
   Row _buildRoundOff() {
     return Row(
       children: [
-        const SizedBox(width: 100, child: Text("Round Off")),
+        const Text(
+          "Round Off",
+          style: TextStyle(color: appWhite),
+        ),
+        const Spacer(),
         Expanded(
           child: TextFormField(
             controller: _roundOffController,
             textAlign: TextAlign.end,
+            style: const TextStyle(color: appWhite),
+            cursorColor: appRedLowSat,
             decoration: const InputDecoration(
               hintText: 'Round Off',
               isDense: true,
+              border: OutlineInputBorder(),
+              focusedBorder:
+                  OutlineInputBorder(borderSide: BorderSide(color: appWhite)),
               enabledBorder: OutlineInputBorder(
-                borderSide: BorderSide(
-                  color: greyLight,
-                ),
-              ),
+                  borderSide: BorderSide(color: appGreyMedium)),
               prefix: Text(
                 '-$currency',
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-              ),
-              border: OutlineInputBorder(
-                borderSide: BorderSide(
-                  color: greyLight,
-                ),
+                style: TextStyle(
+                    fontSize: 21, fontWeight: FontWeight.bold, color: appWhite),
               ),
             ),
             onChanged: (val) {
@@ -1681,13 +1763,20 @@ class _BillsPageState extends State<BillsPage> {
 
   Row _partialPaymentCheckBox(StateSetter innerState) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisAlignment: MainAxisAlignment.start,
       children: [
-        const Text('Partial Payment'),
+        const Text(
+          'Partial Payment',
+          style: TextStyle(color: appWhite),
+        ),
+        const SizedBox(
+          width: 4,
+        ),
         Checkbox(
             side: const BorderSide(
               color: greyLight,
             ),
+            activeColor: appRed,
             value: _partialPayment,
             onChanged: (val) {
               _partialPayment = val!;
@@ -1712,10 +1801,46 @@ class _BillsPageState extends State<BillsPage> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        const SizedBox(
+            child: Text(
+          "Received",
+          style: TextStyle(color: appWhite),
+        )),
+        const Spacer(),
+        Expanded(
+          child: TextFormField(
+            focusNode: _tenderCashFocusNode,
+            autofocus: true,
+            textAlign: TextAlign.end,
+            controller: _tenderCashController,
+            cursorColor: appRedLowSat,
+            style: const TextStyle(
+              color: greyLight,
+              fontWeight: FontWeight.bold,
+              fontSize: 19,
+            ),
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              prefix: Text(
+                currency,
+                style: TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 21, color: appWhite),
+              ),
+            ),
+            onChanged: (val) {
+              _calculateBalance();
+              _calculateBalanceDue();
+            },
+          ),
+        ),
+        const SizedBox(
+          width: 4,
+        ),
         Checkbox(
             side: const BorderSide(
               color: greyLight,
             ),
+            activeColor: appRed,
             value: _amountReceived,
             onChanged: (val) {
               _amountReceived = val!;
@@ -1728,44 +1853,28 @@ class _BillsPageState extends State<BillsPage> {
               _calculateBalanceDue();
               innerState(() {});
             }),
-        const SizedBox(child: Text("Received")),
-        const Spacer(),
-        Expanded(
-          child: TextFormField(
-            focusNode: _tenderCashFocusNode,
-            autofocus: true,
-            textAlign: TextAlign.end,
-            controller: _tenderCashController,
-            style: const TextStyle(
-              color: greyDark,
-              fontWeight: FontWeight.bold,
-              fontSize: 19,
-            ),
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              prefix: Text(
-                currency,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 21),
-              ),
-            ),
-            onChanged: (val) {
-              _calculateBalance();
-              _calculateBalanceDue();
-            },
-          ),
-        ),
       ],
     );
   }
 
   Container _buildGrandTotal() {
     return Container(
-      color: secondaryColor1.withOpacity(0.1),
+      decoration: BoxDecoration(
+        color: secondaryColor1.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(
+          color: secondaryColor1.withOpacity(0.4),
+        ),
+      ),
       padding: const EdgeInsets.all(8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const SizedBox(child: Text("Grand Total")),
+          const SizedBox(
+              child: Text(
+            "Grand Total",
+            style: TextStyle(color: appWhite, fontSize: 19),
+          )),
           const Spacer(),
           Expanded(
             child: TextFormField(
@@ -1800,7 +1909,7 @@ class _BillsPageState extends State<BillsPage> {
     required List<TableRow> dataRows,
   }) {
     return Scaffold(
-      backgroundColor: secondaryColor,
+      backgroundColor: appBgColor,
       body: Column(
         // physics: const NeverScrollableScrollPhysics(),
         children: [
@@ -1820,7 +1929,9 @@ class _BillsPageState extends State<BillsPage> {
                     children: [
                       TableRow(
                           decoration: const BoxDecoration(
-                            color: bgColor,
+                            border: Border(
+                                bottom: BorderSide(color: appGreyMedium)),
+                            color: appBgColor,
                           ),
                           children: [
                             ..._dataHeadings
@@ -1831,7 +1942,8 @@ class _BillsPageState extends State<BillsPage> {
                                     child: Text(
                                       headings,
                                       style: const TextStyle(
-                                          fontWeight: FontWeight.w500),
+                                          fontWeight: FontWeight.w500,
+                                          color: appWhite),
                                     ),
                                   )),
                                 )
@@ -1856,17 +1968,10 @@ class _BillsPageState extends State<BillsPage> {
     BuildContext context,
   ) {
     return Container(
-      color: bgColor,
+      color: appBgColor,
       padding: const EdgeInsets.all(8),
       child: Row(
         children: [
-          const SizedBox(
-            width: 72.0,
-            child: Text(
-              'Item',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
           SizedBox(
             width: MediaQuery.of(context).size.width * 0.5,
             child: Padding(
@@ -1880,6 +1985,7 @@ class _BillsPageState extends State<BillsPage> {
                       onFieldSubmitted) {
                     return TextField(
                       controller: textEditingController,
+                      style: const TextStyle(color: appWhite),
                       focusNode: focusNode,
                       onEditingComplete: () {
                         onFieldSubmitted();
@@ -1891,22 +1997,31 @@ class _BillsPageState extends State<BillsPage> {
                           textEditingController.clear();
                         }
                       },
-                      decoration: const InputDecoration(
-                          contentPadding:
-                              EdgeInsets.symmetric(vertical: 0, horizontal: 8),
-                          fillColor: Colors.white,
+                      decoration: InputDecoration(
+                          contentPadding: const EdgeInsets.symmetric(
+                              vertical: 0, horizontal: 8),
+                          fillColor: appWhite.withOpacity(0.1),
                           filled: true,
+                          focusedBorder: const OutlineInputBorder(
+                              borderSide: BorderSide(color: appRed)),
                           border: OutlineInputBorder(
-                              borderSide: BorderSide(color: greyLight)),
+                              borderSide: BorderSide(
+                            color: appWhite.withOpacity(0.3),
+                          )),
                           enabledBorder: OutlineInputBorder(
-                              borderSide: BorderSide(color: greyLight)),
-                          hintText: 'Part Code/Name'),
+                              borderSide: BorderSide(
+                            color: appWhite.withOpacity(0.3),
+                          )),
+                          hintText: 'Enter Part No/Name',
+                          hintStyle:
+                              TextStyle(color: appWhite.withOpacity(0.6))),
                     );
                   },
                   optionsViewBuilder: (context, onSelected, options) {
                     return Align(
                       alignment: Alignment.topLeft,
                       child: Material(
+                        color: appBgColorLight,
                         elevation: 20,
                         child: SizedBox(
                           height: 72.0 * (options.length + 1),
@@ -1936,7 +2051,7 @@ class _BillsPageState extends State<BillsPage> {
                                   }
                                   return Container(
                                     color: highlight
-                                        ? Theme.of(context).focusColor
+                                        ? appRed.withOpacity(0.6)
                                         : null,
                                     padding: const EdgeInsets.all(16.0),
                                     child: Column(
@@ -1946,14 +2061,12 @@ class _BillsPageState extends State<BillsPage> {
                                         Text(
                                           item.itemName,
                                           style: const TextStyle(
-                                            fontSize: 17,
-                                          ),
+                                              fontSize: 17, color: appWhite),
                                         ),
                                         Text(
                                           item.itemId,
                                           style: const TextStyle(
-                                            fontSize: 15,
-                                          ),
+                                              fontSize: 15, color: appWhite),
                                         ),
                                       ],
                                     ),
@@ -1991,7 +2104,7 @@ class _BillsPageState extends State<BillsPage> {
           ),
           MaterialButton(
             padding: const EdgeInsets.all(16.0),
-            color: primaryColor,
+            color: appRedLowSat,
             onPressed: () {
               if (_selectedItemToAdd != null) {
                 _billsBloc
@@ -2000,7 +2113,10 @@ class _BillsPageState extends State<BillsPage> {
                     itemId: _selectedItemToAdd!.itemId,
                     itemName: _selectedItemToAdd!.itemName,
                     mrp: _selectedItemToAdd!.mrp,
+                    mop: _selectedItemToAdd!.mop,
                     qty: 1,
+                    stock: _selectedItemToAdd!.stock,
+                    hsnCode: _selectedItemToAdd!.hsnCode,
                     gst: _selectedItemToAdd!.gst,
                     discountPercentage: _selectedItemToAdd!.discountPercentage,
                   )
@@ -2021,173 +2137,6 @@ class _BillsPageState extends State<BillsPage> {
             ),
           )
         ],
-      ),
-    );
-  }
-
-  Widget _addItemSection(
-    BuildContext context,
-  ) {
-    return CallbackShortcuts(
-      bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.enter, includeRepeats: false):
-            () {
-          _onEnterPressed();
-        },
-        const SingleActivator(LogicalKeyboardKey.keyP, control: true):
-            () async {},
-      },
-      child: Focus(
-        autofocus: false,
-        onFocusChange: (hasFocus) {
-          if (!hasFocus) {
-            FocusScope.of(context).requestFocus(_keyBoardFocusNode);
-          }
-        },
-        child: Container(
-          color: bgColor,
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            children: [
-              const SizedBox(
-                width: 72.0,
-                child: Text(
-                  'Item',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              SizedBox(
-                width: MediaQuery.of(context).size.width * 0.5,
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: SearchField<Item>(
-                    suggestionAction: SuggestionAction.next,
-                    enabled: true,
-                    focusNode: _addItemFocusNode,
-                    controller: _itemDetailsController,
-                    autovalidateMode: AutovalidateMode.always,
-                    searchInputDecoration: InputDecoration(
-                      hintText: AppStrings.itemCodeName,
-                      isDense: true,
-                      fillColor: Colors.white,
-                      filled: true,
-                      focusColor: Colors.white,
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          8,
-                        ),
-                      ),
-                    ),
-                    onSuggestionTap: (searchItem) {
-                      _selectedItemToAdd = searchItem.item;
-                    },
-                    maxSuggestionsInViewPort: 7,
-                    onSearchTextChanged: (searchEntry) {
-                      return _itemsList
-                          .where((element) =>
-                              element.itemName
-                                  .toLowerCase()
-                                  .contains(searchEntry) ||
-                              element.itemId
-                                  .toLowerCase()
-                                  .contains(searchEntry))
-                          .map((e) => SearchFieldListItem<Item>(
-                                e.itemName,
-                                item: e,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8.0),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        e.itemName,
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                        ),
-                                      ),
-                                      Text(
-                                        e.itemId,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ))
-                          .toList();
-                    },
-                    suggestionItemDecoration:
-                        const BoxDecoration(color: greyLightest),
-                    itemHeight: 72,
-                    suggestions: _itemsList
-                        .map(
-                          (e) => SearchFieldListItem<Item>(
-                            e.itemName,
-                            item: e,
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    e.itemName,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                  Text(
-                                    e.itemId,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-              ),
-              MaterialButton(
-                padding: const EdgeInsets.all(16.0),
-                color: primaryColor,
-                onPressed: () {
-                  if (_selectedItemToAdd != null) {
-                    _billsBloc.add(
-                        AddNewItemToBillEvent(bill: _selectedBill!, items: [
-                      Item(
-                        itemId: _selectedItemToAdd!.itemId,
-                        itemName: _selectedItemToAdd!.itemName,
-                        mrp: _selectedItemToAdd!.mrp,
-                        qty: 1,
-                        gst: _selectedItemToAdd!.gst,
-                        discountPercentage:
-                            _selectedItemToAdd!.discountPercentage,
-                      )
-                    ]));
-                  }
-                },
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.add,
-                      color: secondaryColor,
-                    ),
-                    Text(
-                      'Add',
-                      style: TextStyle(color: secondaryColor),
-                    ),
-                  ],
-                ),
-              )
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -2260,7 +2209,8 @@ class _BillsPageState extends State<BillsPage> {
                     width: 72.0,
                     child: Text(
                       'Date',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold, color: appWhite),
                     ),
                   ),
                   Expanded(
@@ -2269,12 +2219,15 @@ class _BillsPageState extends State<BillsPage> {
                       child: TextFormField(
                         controller: dateText,
                         onTap: onDateSelected,
+                        style: const TextStyle(color: appGreyLight),
+                        cursorColor: appRed,
                         decoration: const InputDecoration(
                             contentPadding: EdgeInsets.symmetric(
                                 vertical: 0, horizontal: 8),
-                            border: OutlineInputBorder(),
+                            focusedBorder: OutlineInputBorder(
+                                borderSide: BorderSide(color: appWhite)),
                             enabledBorder: OutlineInputBorder(
-                                borderSide: BorderSide(color: greyLight)),
+                                borderSide: BorderSide(color: appGrey)),
                             hintText: 'Date'),
                       ),
                     ),
@@ -2293,7 +2246,9 @@ class _BillsPageState extends State<BillsPage> {
                 hintText: 'Kms',
                 controller: odometerReading,
                 onChanged: onOdometerChanged,
-                onEditingComplete: () {},
+                onEditingComplete: () {
+                  FocusScope.of(context).requestFocus(_addItemFocusNode);
+                },
               ),
             ],
           ),

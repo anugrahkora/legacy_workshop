@@ -19,14 +19,14 @@ class PrimaryCard extends StatelessWidget {
         clipBehavior: Clip.hardEdge,
         decoration: BoxDecoration(
             color: color ?? primaryColor,
-            boxShadow: [
-              BoxShadow(
-                color: shadowColor.withOpacity(0.6),
-                offset: const Offset(16, 8),
-                blurRadius: 28,
-                spreadRadius: 10,
-              ),
-            ],
+            // boxShadow: [
+            //   BoxShadow(
+            //     color: shadowColor.withOpacity(0.6),
+            //     offset: const Offset(16, 8),
+            //     blurRadius: 28,
+            //     spreadRadius: 10,
+            //   ),
+            // ],
             borderRadius: const BorderRadius.all(Radius.circular(15))),
         child: Center(
           child: child,

@@ -82,7 +82,7 @@ class _HomePageState extends State<HomePage> {
                                   'assets/icons/LOGO_WITHOUT_BG.svg',
                                   height: 32),
                               title: SvgHelper.asset(
-                                  'assets/icons/tosi_spares_text.svg',
+                                  'assets/icons/tosi_spares_text_white.svg',
                                   height: 32),
                               subtitle: const SizedBox()),
                           selectedIndex: selectedIndex,
@@ -127,12 +127,16 @@ class _HomePageState extends State<HomePage> {
                             });
                           },
                           theme: SideNavigationBarTheme(
-                            backgroundColor: secondaryColor,
-                            togglerTheme:
-                                SideNavigationBarTogglerTheme.standard(),
-                            itemTheme: SideNavigationBarItemTheme.standard(),
-                            dividerTheme:
-                                SideNavigationBarDividerTheme.standard(),
+                            backgroundColor: appBgColor,
+                            togglerTheme: const SideNavigationBarTogglerTheme(
+                                expandIconColor: appRed,
+                                shrinkIconColor: appWhite),
+                            itemTheme: SideNavigationBarItemTheme(
+                                selectedItemColor: appRed),
+                            dividerTheme: const SideNavigationBarDividerTheme(
+                                showHeaderDivider: true,
+                                showMainDivider: false,
+                                showFooterDivider: false),
                           ),
                         ),
                         Expanded(

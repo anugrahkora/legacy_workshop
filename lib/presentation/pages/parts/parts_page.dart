@@ -11,6 +11,7 @@ import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_event.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
+import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
 import 'package:legacy_workshop/presentation/widgets/primary_card.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
@@ -39,6 +40,7 @@ class _PartsPageState extends State<PartsPage> {
   final TextEditingController _discountPercentageTextController =
       TextEditingController();
   final TextEditingController _stockTextController = TextEditingController();
+  final TextEditingController _minStockTextController = TextEditingController();
   final TextEditingController _brandTextController = TextEditingController();
   final TextEditingController _categoryTextController = TextEditingController();
   final TextEditingController _hsnTextController = TextEditingController();
@@ -81,6 +83,7 @@ class _PartsPageState extends State<PartsPage> {
   final FocusNode _mrpFocus = FocusNode();
   final FocusNode _discountFocus = FocusNode();
   final FocusNode _stockFocus = FocusNode();
+  final FocusNode _minStockFocus = FocusNode();
   final FocusNode _brandFocus = FocusNode();
   final FocusNode _categoryFocus = FocusNode();
   final FocusNode _hsnFocus = FocusNode();
@@ -95,8 +98,8 @@ class _PartsPageState extends State<PartsPage> {
   bool _canEdit = false;
   bool _hasEdited = false;
   bool _updateLoading = false;
-  String? _selectedDiscountPercentage;
-  List<String> _discountTypes = ['Percentage', 'Amount'];
+  List<String> _discountTypes = ['%', 'Price'];
+  String? _selectedDiscountPercentage = '%';
   int _lowStockLimit = 0;
   int _moderateStockItemLimit = 0;
   int _lowStockItemCount = 0;
@@ -185,26 +188,39 @@ class _PartsPageState extends State<PartsPage> {
 
   void _onAddPressed() {
     if (_partsFormkey.currentState!.validate()) {
+      final partToAdd = Item(
+        itemId: _itemIdTextController.text.toUpperCase().trim(),
+        itemName: _itemNameTextController.text.trim(),
+        stock: Utils.parseIntFromString(_stockTextController.text.trim()),
+        mrp: _mrpTextController.text.trim(),
+        discountPercentage: _selectedDiscountPercentage == '%'
+            ? _discountPercentageTextController.text.trim()
+            : _getDiscountPercentageFromRate(
+                _discountPercentageTextController.text.trim(),
+                _mrpTextController.text.trim(),
+              ),
+        gst: _taxableTextController.text.trim(),
+        margin: _marginTextController.text.trim(),
+        mop: _mopTextController.text.trim(),
+        description: _descriptionTextController.text.trim(),
+        hsnCode: _hsnTextController.text.trim(),
+        brand: _brandTextController.text.trim(),
+        category: _categoryTextController.text.trim(),
+        location: _locationTextController.text.trim(),
+      );
+
       _partsBloc.add(
-        AddNewPartEvent(
-          newItem: Item(
-            itemId: _itemIdTextController.text.toUpperCase().trim(),
-            itemName: _itemNameTextController.text.trim(),
-            stock: Utils.parseIntFromString(_stockTextController.text.trim()),
-            mrp: _mrpTextController.text.trim(),
-            discountPercentage: _discountPercentageTextController.text.trim(),
-            gst: _taxableTextController.text.trim(),
-            margin: _marginTextController.text.trim(),
-            mop: _mopTextController.text.trim(),
-            description: _descriptionTextController.text.trim(),
-            hsnCode: _hsnTextController.text.trim(),
-            brand: _brandTextController.text.trim(),
-            category: _categoryTextController.text.trim(),
-            location: _locationTextController.text.trim(),
-          ),
-        ),
+        AddNewPartEvent(newItem: partToAdd),
       );
     }
+  }
+
+  String _getDiscountPercentageFromRate(String rateString, String mrpString) {
+    final rate = double.tryParse(rateString) ?? 0;
+    final mrp = double.tryParse(mrpString) ?? 0;
+
+    final discount = (100 * (mrp - (mrp - rate))) / mrp;
+    return discount.toStringAsFixed(2);
   }
 
   void _onCancelPressed(BuildContext context) {
@@ -222,6 +238,7 @@ class _PartsPageState extends State<PartsPage> {
     _hsnTextController.clear();
 
     _stockTextController.clear();
+    _minStockTextController.clear();
     _discountPercentageTextController.clear();
     _brandTextController.clear();
     _categoryTextController.clear();
@@ -295,7 +312,7 @@ class _PartsPageState extends State<PartsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: appBgColor,
       body: BlocConsumer<PartsBloc, PartsState>(
         listener: _partsListener,
         builder: (context, state) {
@@ -316,16 +333,13 @@ class _PartsPageState extends State<PartsPage> {
                   }
                 },
                 const SingleActivator(LogicalKeyboardKey.arrowDown): () async {
-                  log('1');
                   if (!_canEdit && !_hasEdited) {
                     if (_itemFilteredList.isNotEmpty) {
                       final maxIndex = _itemFilteredList.length;
-                      log('Max index $maxIndex');
-                      log('Traversal index $_partsTraversalIndex');
 
                       if (_partsTraversalIndex < maxIndex - 1) {
                         _partsTraversalIndex = _partsTraversalIndex + 1;
-                        log('Traversal index updated $_partsTraversalIndex');
+
                         _setSelectedItem(
                             _itemFilteredList[_partsTraversalIndex]);
                         _partsSearchTextController.text =
@@ -360,147 +374,10 @@ class _PartsPageState extends State<PartsPage> {
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8.0),
-                        margin: const EdgeInsets.symmetric(horizontal: 8.0),
-                        decoration: BoxDecoration(
-                          color: secondaryColor,
-                          boxShadow: [
-                            BoxShadow(
-                              color: shadowColor.withOpacity(0.6),
-                              offset: const Offset(16, 8),
-                              blurRadius: 28,
-                              spreadRadius: 10,
-                            ),
-                          ],
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(15),
-                          ),
-                        ),
-                        child: Center(
-                          child: Container(
-                            width: 300,
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            decoration: const BoxDecoration(
-                              color: bgColor,
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(16),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                GestureDetector(
-                                  onTap: () {
-                                    _isViewLowStocks = !_isViewLowStocks;
-                                    if (_isViewLowStocks) {
-                                      _partsBloc.add(
-                                          FetchLowStockItemsListEvent(
-                                              lowStockItemLimit:
-                                                  lowStockItemLimit));
-                                    } else {
-                                      _partsBloc.add(FetchPartsListEvent());
-                                    }
-                                    _partsSearchTextController.clear();
-                                    setState(() {});
-                                  },
-                                  child: AnimatedContainer(
-                                      width: 134,
-                                      duration:
-                                          const Duration(milliseconds: 300),
-                                      padding: const EdgeInsets.all(8),
-                                      margin: const EdgeInsets.symmetric(
-                                          horizontal: 8.0),
-                                      decoration: BoxDecoration(
-                                        color: _isViewLowStocks
-                                            ? bgColor
-                                            : secondaryColor,
-                                        boxShadow: _isViewLowStocks
-                                            ? null
-                                            : [
-                                                BoxShadow(
-                                                  color: shadowColor
-                                                      .withOpacity(0.6),
-                                                  offset: const Offset(16, 8),
-                                                  blurRadius: 28,
-                                                  spreadRadius: 10,
-                                                ),
-                                              ],
-                                        borderRadius: const BorderRadius.all(
-                                          Radius.circular(15),
-                                        ),
-                                      ),
-                                      child: Center(
-                                          child: Text(
-                                        "All Stocks",
-                                        style: TextStyle(
-                                            fontWeight: !_isViewLowStocks
-                                                ? FontWeight.bold
-                                                : null,
-                                            color: _isViewLowStocks
-                                                ? greyDark
-                                                : null),
-                                      ))),
-                                ),
-                                GestureDetector(
-                                  onTap: () {
-                                    _isViewLowStocks = !_isViewLowStocks;
-                                    if (_isViewLowStocks) {
-                                      _partsBloc.add(
-                                          FetchLowStockItemsListEvent(
-                                              lowStockItemLimit:
-                                                  lowStockItemLimit));
-                                    } else {
-                                      _partsBloc.add(FetchPartsListEvent());
-                                    }
-                                    _partsSearchTextController.clear();
-                                    setState(() {});
-                                  },
-                                  child: AnimatedContainer(
-                                      width: 134,
-                                      duration:
-                                          const Duration(milliseconds: 300),
-                                      padding: const EdgeInsets.all(8),
-                                      margin: const EdgeInsets.symmetric(
-                                          horizontal: 8.0),
-                                      decoration: BoxDecoration(
-                                        color: !_isViewLowStocks
-                                            ? bgColor
-                                            : secondaryColor,
-                                        boxShadow: !_isViewLowStocks
-                                            ? null
-                                            : [
-                                                BoxShadow(
-                                                  color: shadowColor
-                                                      .withOpacity(0.6),
-                                                  offset: const Offset(16, 8),
-                                                  blurRadius: 28,
-                                                  spreadRadius: 10,
-                                                ),
-                                              ],
-                                        borderRadius: const BorderRadius.all(
-                                          Radius.circular(15),
-                                        ),
-                                      ),
-                                      child: Center(
-                                          child: Text(
-                                        "Low Stocks",
-                                        style: TextStyle(
-                                            fontWeight: _isViewLowStocks
-                                                ? FontWeight.bold
-                                                : null,
-                                            color: !_isViewLowStocks
-                                                ? greyDark
-                                                : null),
-                                      ))),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(
-                        height: 16,
-                      ),
+                      // _buildStockTypeSelection(),
+                      // const SizedBox(
+                      //   height: 8,
+                      // ),
                       _headingBar(context),
                       const SizedBox(
                         height: 16,
@@ -526,6 +403,113 @@ class _PartsPageState extends State<PartsPage> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Container _buildStockTypeSelection() {
+    return Container(
+      padding: const EdgeInsets.all(8.0),
+      margin: const EdgeInsets.symmetric(horizontal: 8.0),
+      decoration: BoxDecoration(
+        color: appWhite.withOpacity(0.1),
+        borderRadius: const BorderRadius.all(
+          Radius.circular(15),
+        ),
+      ),
+      child: Center(
+        child: Container(
+          width: 300,
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          decoration: const BoxDecoration(
+            color: appBgColor,
+            borderRadius: BorderRadius.all(
+              Radius.circular(18),
+            ),
+          ),
+          child: Row(
+            children: [
+              GestureDetector(
+                onTap: () {
+                  _isViewLowStocks = !_isViewLowStocks;
+                  if (_isViewLowStocks) {
+                    _partsBloc.add(FetchLowStockItemsListEvent(
+                        lowStockItemLimit: lowStockItemLimit));
+                  } else {
+                    _partsBloc.add(FetchPartsListEvent());
+                  }
+                  _partsSearchTextController.clear();
+                  setState(() {});
+                },
+                child: AnimatedContainer(
+                  width: 134,
+                  duration: const Duration(milliseconds: 300),
+                  padding: const EdgeInsets.all(8),
+                  margin: const EdgeInsets.symmetric(horizontal: 8.0),
+                  decoration: BoxDecoration(
+                    color: _isViewLowStocks ? appBgColor : appGrey,
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(15),
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      "All Stocks",
+                      style: TextStyle(
+                          fontWeight:
+                              !_isViewLowStocks ? FontWeight.bold : null,
+                          color: _isViewLowStocks ? appGreyMedium : appWhite),
+                    ),
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  _isViewLowStocks = !_isViewLowStocks;
+                  if (_isViewLowStocks) {
+                    _partsBloc.add(FetchLowStockItemsListEvent(
+                        lowStockItemLimit: lowStockItemLimit));
+                  } else {
+                    _partsBloc.add(FetchPartsListEvent());
+                  }
+                  _partsSearchTextController.clear();
+                  setState(() {});
+                },
+                child: AnimatedContainer(
+                  width: 134,
+                  duration: const Duration(milliseconds: 300),
+                  padding: const EdgeInsets.all(8),
+                  margin: const EdgeInsets.symmetric(horizontal: 8.0),
+                  decoration: BoxDecoration(
+                    color: !_isViewLowStocks ? appBgColor : appGrey,
+                    // boxShadow: !_isViewLowStocks
+                    //     ? null
+                    //     : [
+                    //         BoxShadow(
+                    //           color: shadowColor
+                    //               .withOpacity(0.6),
+                    //           offset: const Offset(16, 8),
+                    //           blurRadius: 28,
+                    //           spreadRadius: 10,
+                    //         ),
+                    //       ],
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(15),
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      "Low Stocks",
+                      style: TextStyle(
+                          fontWeight: _isViewLowStocks ? FontWeight.bold : null,
+                          color: !_isViewLowStocks ? appGreyMedium : appWhite),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -625,15 +609,7 @@ class _PartsPageState extends State<PartsPage> {
       padding: const EdgeInsets.all(8.0),
       margin: const EdgeInsets.symmetric(horizontal: 8.0),
       decoration: BoxDecoration(
-        color: secondaryColor,
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor.withOpacity(0.6),
-            offset: const Offset(16, 8),
-            blurRadius: 28,
-            spreadRadius: 10,
-          ),
-        ],
+        color: appWhite.withOpacity(0.1),
         borderRadius: const BorderRadius.all(
           Radius.circular(15),
         ),
@@ -643,18 +619,21 @@ class _PartsPageState extends State<PartsPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Expanded(
-            flex: 1,
+            flex: 2,
             child: TextFormField(
               controller: _partsSearchTextController,
               onChanged: _searchParts,
+              cursorColor: appRed,
+              style: const TextStyle(color: appWhite),
               decoration: InputDecoration(
                   hintText: 'Search Parts',
+                  hintStyle: const TextStyle(color: appGreyMedium),
                   isDense: true,
                   border: OutlineInputBorder(
                     borderSide: BorderSide.none,
                     borderRadius: BorderRadius.circular(24.0),
                   ),
-                  fillColor: greyLightest,
+                  fillColor: appWhite.withOpacity(0.1),
                   filled: true,
                   suffixIcon: const Icon(
                     Icons.search,
@@ -694,6 +673,139 @@ class _PartsPageState extends State<PartsPage> {
               ],
             ),
           ),
+          Expanded(
+            flex: 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              decoration: const BoxDecoration(
+                color: appBgColor,
+                borderRadius: BorderRadius.all(
+                  Radius.circular(18),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        _isViewLowStocks = !_isViewLowStocks;
+                        if (_isViewLowStocks) {
+                          _partsBloc.add(FetchLowStockItemsListEvent(
+                              lowStockItemLimit: lowStockItemLimit));
+                        } else {
+                          _partsBloc.add(FetchPartsListEvent());
+                        }
+                        _partsSearchTextController.clear();
+                        setState(() {});
+                      },
+                      child: AnimatedContainer(
+                        // width: 134,
+                        duration: const Duration(milliseconds: 300),
+                        padding: const EdgeInsets.all(8),
+                        margin: const EdgeInsets.symmetric(horizontal: 8.0),
+                        decoration: BoxDecoration(
+                          color: _isViewLowStocks ? appBgColor : appGrey,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(15),
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            "All Stocks",
+                            style: TextStyle(
+                                fontWeight:
+                                    !_isViewLowStocks ? FontWeight.bold : null,
+                                color: _isViewLowStocks
+                                    ? appGreyMedium
+                                    : appWhite),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        _isViewLowStocks = !_isViewLowStocks;
+                        if (_isViewLowStocks) {
+                          _partsBloc.add(FetchLowStockItemsListEvent(
+                              lowStockItemLimit: lowStockItemLimit));
+                        } else {
+                          _partsBloc.add(FetchPartsListEvent());
+                        }
+                        _partsSearchTextController.clear();
+                        setState(() {});
+                      },
+                      child: AnimatedContainer(
+                        // width: 134,
+                        duration: const Duration(milliseconds: 300),
+                        padding: const EdgeInsets.all(8),
+                        margin: const EdgeInsets.symmetric(horizontal: 8.0),
+                        decoration: BoxDecoration(
+                          color: !_isViewLowStocks ? appBgColor : appGrey,
+                          // boxShadow: !_isViewLowStocks
+                          //     ? null
+                          //     : [
+                          //         BoxShadow(
+                          //           color: shadowColor
+                          //               .withOpacity(0.6),
+                          //           offset: const Offset(16, 8),
+                          //           blurRadius: 28,
+                          //           spreadRadius: 10,
+                          //         ),
+                          //       ],
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(15),
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            "Low Stocks",
+                            style: TextStyle(
+                                fontWeight:
+                                    _isViewLowStocks ? FontWeight.bold : null,
+                                color: !_isViewLowStocks
+                                    ? appGreyMedium
+                                    : appWhite),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Spacer(),
+          Expanded(
+            child: TextButton(
+              onPressed: () {
+                _taxableTextController.text = defaultGst;
+
+                _itemExists = false;
+                _showAddPartsDialog(context);
+              },
+              style: ButtonStyle(
+                backgroundColor: MaterialStateProperty.all<Color>(
+                    Colors.purple.withOpacity(0.4)),
+                shape: MaterialStateProperty.all<RoundedRectangleBorder>(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5.0),
+                  ),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Add Stock',
+                  style: TextStyle(color: Colors.purple.shade100),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(
+            width: 8,
+          ),
           TextButton(
             onPressed: () {
               _taxableTextController.text = defaultGst;
@@ -702,28 +814,25 @@ class _PartsPageState extends State<PartsPage> {
               _showAddPartsDialog(context);
             },
             style: ButtonStyle(
-              backgroundColor: MaterialStateProperty.all<Color>(primaryColor),
+              backgroundColor: MaterialStateProperty.all<Color>(
+                  primaryColor.withOpacity(0.3)),
               shape: MaterialStateProperty.all<RoundedRectangleBorder>(
                 RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18.0),
+                  borderRadius: BorderRadius.circular(5.0),
                 ),
               ),
             ),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'Add Stock',
-                style: TextStyle(color: Colors.white),
+                'Add New Part',
+                style: TextStyle(color: Colors.blue.shade100),
               ),
             ),
           ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(
-              Icons.settings,
-              color: greyDark,
-            ),
-          )
+          const SizedBox(
+            width: 8,
+          ),
         ],
       ),
     );
@@ -793,6 +902,7 @@ class _PartsPageState extends State<PartsPage> {
   }
 
   Future<dynamic> _showAddPartsDialog(BuildContext context) {
+    _selectedDiscountPercentage = '%';
     return showDialog(
       context: context,
       barrierDismissible: false,
@@ -810,368 +920,389 @@ class _PartsPageState extends State<PartsPage> {
           },
           builder: (context, state) {
             return StatefulBuilder(builder: (context, innerState) {
-              return Dialog(
-                child: Container(
+              return AlertDialog(
+                title: const Text(
+                  'Add New Part',
+                  style: TextStyle(color: appWhite),
+                ),
+                backgroundColor: appBgColorLight,
+                content: Container(
                   width: MediaQuery.of(context).size.width * 0.5,
                   padding: const EdgeInsets.all(16),
                   child: Form(
-                      key: _partsFormkey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          const Text(
-                            'Add New Part',
-                            style: TextStyle(fontSize: 21),
-                          ),
-                          const SizedBox(
-                            height: 16,
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _dialogTextField(
-                                  autofocus: true,
-                                  autovalidateMode:
-                                      AutovalidateMode.onUserInteraction,
-                                  focusNode: _itemIdFocus,
-                                  label: 'Part Code',
-                                  controller: _itemIdTextController,
-                                  hintText: 'Part Code',
-                                  onChanged: (val) {
-                                    _partsBloc.add(CheckIfItemExists(
-                                      itemId: val,
-                                    ));
-                                  },
-                                  onEditingComplete: () {
-                                    _itemIdFocus.nextFocus();
-                                  },
-                                  validator: (val) {
-                                    if (val == null || val.isEmpty) {
-                                      return "Product Code is Mandatory";
-                                    }
-                                    if (_itemExists) {
-                                      return 'Product ID already Exists';
-                                    }
-                                    return null;
-                                  },
-                                ),
+                    key: _partsFormkey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogTextField(
+                                autofocus: true,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                focusNode: _itemIdFocus,
+                                label: 'Part Code',
+                                controller: _itemIdTextController,
+                                hintText: 'Part Code',
+                                onChanged: (val) {
+                                  _partsBloc.add(CheckIfItemExists(
+                                    itemId: val,
+                                  ));
+                                },
+                                onEditingComplete: () {
+                                  _itemIdFocus.nextFocus();
+                                },
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return "Product Code is Mandatory";
+                                  }
+                                  if (_itemExists) {
+                                    return 'Product ID already Exists';
+                                  }
+                                  return null;
+                                },
                               ),
-                              const SizedBox(
-                                width: 8,
-                              ),
-                              SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: _itemCheckLoading
-                                    ? const CircularProgressIndicator(
-                                        color: primaryColor,
-                                        strokeWidth: 2,
-                                      )
-                                    : null,
-                              ),
-                              const SizedBox(
-                                width: 8,
-                              ),
-                              Focus(
-                                descendantsAreFocusable: false,
-                                canRequestFocus: false,
-                                child: TextButton(
-                                  autofocus: false,
-                                  onPressed: () {
-                                    _itemIdTextController.text =
-                                        Utils.generateProductId();
-                                  },
-                                  child: const Text(
-                                    'Auto Generate',
-                                    style: TextStyle(color: primaryColor),
-                                  ),
-                                ),
-                              )
-                            ],
-                          ),
-                          _dialogTextField(
-                            focusNode: _itemNameFocus,
-                            label: 'Part Name',
-                            controller: _itemNameTextController,
-                            hintText: 'Part Name',
-                            onChanged: (val) {},
-                            onEditingComplete: () {
-                              _itemNameFocus.nextFocus();
-                            },
-                            validator: (val) {
-                              if (val == null || val.isEmpty) {
-                                return "Product Name is Mandatory";
-                              }
-                              return null;
-                            },
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _dialogTextField(
-                                  focusNode: _brandFocus,
-                                  label: 'Brand',
-                                  controller: _brandTextController,
-                                  hintText: 'Brand',
-                                  onChanged: (val) {},
-                                  onEditingComplete: () {
-                                    _brandFocus.nextFocus();
-                                  },
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 16,
-                              ),
-                              Expanded(
-                                child: _dialogTextField(
-                                  focusNode: _categoryFocus,
-                                  label: 'Category',
-                                  controller: _categoryTextController,
-                                  hintText: 'Category',
-                                  onEditingComplete: () {
-                                    _categoryFocus.nextFocus();
-                                  },
-                                  onChanged: (val) {},
-                                ),
-                              ),
-                            ],
-                          ),
-                          _dialogTextField(
-                            focusNode: _descFocus,
-                            label: 'Description',
-                            controller: _descriptionTextController,
-                            hintText: 'Description',
-                            onChanged: (val) {},
-                            onEditingComplete: () {
-                              _descFocus.nextFocus();
-                            },
-                            minLines: 3,
-                            maxLines: 3,
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _dialogTextField(
-                                  focusNode: _stockFocus,
-                                  label: 'Opening Stock',
-                                  controller: _stockTextController,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly
-                                  ],
-                                  hintText: 'Stock',
-                                  onChanged: (val) {},
-                                  onEditingComplete: () {
-                                    _stockFocus.nextFocus();
-                                  },
-                                  validator: (val) {
-                                    if (val == null || val.isEmpty) {
-                                      return "Stock Quantity is Mandatory";
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 16,
-                              ),
-                              Expanded(
-                                child: _dialogTextField(
-                                  focusNode: _hsnFocus,
-                                  label: 'HSN Code',
-                                  controller: _hsnTextController,
-                                  hintText: 'Code',
-                                  onEditingComplete: () {
-                                    _hsnFocus.nextFocus();
-                                  },
-                                  onChanged: (val) {},
-                                ),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _dialogTextField(
-                                  focusNode: _mopFocus,
-                                  label: 'Purchase Price',
-                                  controller: _mopTextController,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly
-                                  ],
-                                  hintText: '$currency Rate',
-                                  onChanged: (val) {},
-                                  onEditingComplete: () {
-                                    _mopFocus.nextFocus();
-                                  },
-                                  validator: (val) {
-                                    if (val == null || val.isEmpty) {
-                                      return "Purchase Price is Mandatory";
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 16,
-                              ),
-                              Expanded(
-                                child: _dialogTextField(
-                                  autovalidateMode:
-                                      AutovalidateMode.onUserInteraction,
-                                  focusNode: _marginFocus,
-                                  label: 'Margin',
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly
-                                  ],
-                                  controller: _marginTextController,
-                                  suffixIcon: const Icon(
-                                    Icons.percent,
-                                    size: 15,
-                                    color: primaryColor,
-                                  ),
-                                  onChanged: (val) {},
-                                  onEditingComplete: () {
-                                    _marginFocus.nextFocus();
-                                  },
-                                  validator: (val) {
-                                    if (val != null &&
-                                        val.isNotEmpty &&
-                                        double.parse(val) > 100) {
-                                      return "Maximum is 100%";
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _dialogTextField(
-                                  focusNode: _mrpFocus,
-                                  label: 'MRP',
-                                  controller: _mrpTextController,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly
-                                  ],
-                                  hintText: '$currency Rate',
-                                  onChanged: (val) {},
-                                  onEditingComplete: () {
-                                    _mrpFocus.nextFocus();
-                                  },
-                                  validator: (val) {
-                                    if (val == null || val.isEmpty) {
-                                      return "Sale Price is Mandatory";
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 16,
-                              ),
-                              Expanded(
-                                child: _dialogTextField(
-                                  focusNode: _discountFocus,
-                                  autovalidateMode:
-                                      AutovalidateMode.onUserInteraction,
-                                  label: 'Discount',
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly
-                                  ],
-                                  suffixIcon: const Icon(
-                                    Icons.percent,
-                                    size: 15,
-                                    color: primaryColor,
-                                  ),
-                                  controller: _discountPercentageTextController,
-                                  onChanged: (val) {},
-                                  onEditingComplete: () {
-                                    _discountFocus.nextFocus();
-                                  },
-                                  validator: (val) {
-                                    if (val != null &&
-                                        val.isNotEmpty &&
-                                        double.parse(val) > 100) {
-                                      return "Maximum is 100%";
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _dialogTextField(
-                                  focusNode: _taxFocus,
-                                  autovalidateMode:
-                                      AutovalidateMode.onUserInteraction,
-                                  label: 'GST',
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly
-                                  ],
-                                  controller: _taxableTextController,
-                                  suffixIcon: const Icon(
-                                    Icons.percent,
-                                    size: 15,
-                                    color: primaryColor,
-                                  ),
-                                  onChanged: (val) {},
-                                  onEditingComplete: () {
-                                    _taxFocus.nextFocus();
-                                  },
-                                  validator: (val) {
-                                    if (val != null &&
-                                        val.isNotEmpty &&
-                                        double.parse(val) > 100) {
-                                      return "Maximum is 100%";
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                              const SizedBox(
-                                width: 16,
-                              ),
-                              Expanded(
-                                child: _dialogTextField(
-                                  focusNode: _locationFocus,
-                                  label: 'Location',
-                                  controller: _locationTextController,
-                                  onChanged: (val) {},
-                                  onEditingComplete: () {},
-                                ),
-                              ),
-                            ],
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                TextButton(
-                                  onPressed: () {
-                                    _onCancelPressed(context);
-                                  },
-                                  child: const Text(
-                                    AppStrings.cancel,
-                                    style: TextStyle(color: greyLight),
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: _onAddPressed,
-                                  child: const Text('Save'),
-                                ),
-                              ],
                             ),
-                          ),
-                        ],
-                      )),
+                            const SizedBox(
+                              width: 8,
+                            ),
+                            SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: _itemCheckLoading
+                                  ? const CircularProgressIndicator(
+                                      color: primaryColor,
+                                      strokeWidth: 2,
+                                    )
+                                  : null,
+                            ),
+                            const SizedBox(
+                              width: 8,
+                            ),
+                            Focus(
+                              descendantsAreFocusable: false,
+                              canRequestFocus: false,
+                              child: TextButton(
+                                autofocus: false,
+                                onPressed: () {
+                                  _itemIdTextController.text =
+                                      Utils.generateProductId();
+                                },
+                                child: const Text(
+                                  'Auto Generate',
+                                  style: TextStyle(color: appRed),
+                                ),
+                              ),
+                            )
+                          ],
+                        ),
+                        _dialogTextField(
+                          focusNode: _itemNameFocus,
+                          label: 'Part Name',
+                          controller: _itemNameTextController,
+                          hintText: 'Part Name',
+                          onChanged: (val) {},
+                          onEditingComplete: () {
+                            _itemNameFocus.nextFocus();
+                          },
+                          validator: (val) {
+                            if (val == null || val.isEmpty) {
+                              return "Product Name is Mandatory";
+                            }
+                            return null;
+                          },
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _brandFocus,
+                                label: 'Brand',
+                                controller: _brandTextController,
+                                hintText: 'Brand',
+                                onChanged: (val) {},
+                                onEditingComplete: () {
+                                  _brandFocus.nextFocus();
+                                },
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 16,
+                            ),
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _categoryFocus,
+                                label: 'Category',
+                                controller: _categoryTextController,
+                                hintText: 'Category',
+                                onEditingComplete: () {
+                                  _categoryFocus.nextFocus();
+                                },
+                                onChanged: (val) {},
+                              ),
+                            ),
+                          ],
+                        ),
+                        _dialogTextField(
+                          focusNode: _descFocus,
+                          label: 'Description',
+                          controller: _descriptionTextController,
+                          hintText: 'Description',
+                          onChanged: (val) {},
+                          onEditingComplete: () {
+                            _descFocus.nextFocus();
+                          },
+                          minLines: 3,
+                          maxLines: 3,
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _stockFocus,
+                                label: 'Opening Stock',
+                                controller: _stockTextController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly
+                                ],
+                                hintText: 'Stock',
+                                onChanged: (val) {},
+                                onEditingComplete: () {
+                                  _stockFocus.nextFocus();
+                                },
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return "Stock Quantity is Mandatory";
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 16,
+                            ),
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _minStockFocus,
+                                label: 'Minimum Stock',
+                                controller: _minStockTextController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly
+                                ],
+                                hintText: 'Stock',
+                                onChanged: (val) {},
+                                onEditingComplete: () {
+                                  _minStockFocus.nextFocus();
+                                },
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return "Min Stock is Mandatory";
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _mopFocus,
+                                label: 'Purchase Price',
+                                controller: _mopTextController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly
+                                ],
+                                hintText: '$currency Rate',
+                                onChanged: (val) {},
+                                onEditingComplete: () {
+                                  _mopFocus.nextFocus();
+                                },
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return "Purchase Price is Mandatory";
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 16,
+                            ),
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _hsnFocus,
+                                label: 'HSN Code',
+                                controller: _hsnTextController,
+                                hintText: 'Code',
+                                onEditingComplete: () {
+                                  _hsnFocus.nextFocus();
+                                },
+                                onChanged: (val) {},
+                              ),
+                            ),
+                            // Expanded(
+                            //   child: _dialogTextField(
+                            //     autovalidateMode:
+                            //         AutovalidateMode.onUserInteraction,
+                            //     focusNode: _marginFocus,
+                            //     label: 'Margin',
+                            //     inputFormatters: [
+                            //       FilteringTextInputFormatter.digitsOnly
+                            //     ],
+                            //     controller: _marginTextController,
+                            //     suffixIcon: const Icon(
+                            //       Icons.percent,
+                            //       size: 15,
+                            //       color: appRed,
+                            //     ),
+                            //     onChanged: (val) {},
+                            //     onEditingComplete: () {
+                            //       _marginFocus.nextFocus();
+                            //     },
+                            //     validator: (val) {
+                            //       if (val != null &&
+                            //           val.isNotEmpty &&
+                            //           double.parse(val) > 100) {
+                            //         return "Maximum is 100%";
+                            //       }
+                            //       return null;
+                            //     },
+                            //   ),
+                            // ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _mrpFocus,
+                                label: 'MRP',
+                                controller: _mrpTextController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly
+                                ],
+                                hintText: '$currency Rate',
+                                onChanged: (val) {},
+                                onEditingComplete: () {
+                                  _mrpFocus.nextFocus();
+                                },
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return "Sale Price is Mandatory";
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 16,
+                            ),
+                            Expanded(
+                              child: _dialogTextFieldWithDropDown(
+                                focusNode: _discountFocus,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                label: 'Discount',
+                                suffixIcon: const Icon(
+                                  Icons.percent,
+                                  size: 15,
+                                  color: appRed,
+                                ),
+                                controller: _discountPercentageTextController,
+                                dropdownValue: _selectedDiscountPercentage,
+                                onDropDownSelected: (val) {
+                                  _selectedDiscountPercentage = val;
+                                  innerState(() {});
+                                  setState(() {});
+                                },
+                                onChanged: (val) {},
+                                onEditingComplete: () {
+                                  _discountFocus.nextFocus();
+                                },
+                                validator: (val) {
+                                  if (val != null &&
+                                      val.isNotEmpty &&
+                                      _selectedDiscountPercentage == '%' &&
+                                      double.parse(val) > 100) {
+                                    return "Maximum is 100%";
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _taxFocus,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                label: 'GST',
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly
+                                ],
+                                controller: _taxableTextController,
+                                suffixIcon: const Icon(
+                                  Icons.percent,
+                                  size: 15,
+                                  color: appRed,
+                                ),
+                                onChanged: (val) {},
+                                onEditingComplete: () {
+                                  _taxFocus.nextFocus();
+                                },
+                                validator: (val) {
+                                  if (val != null &&
+                                      val.isNotEmpty &&
+                                      double.parse(val) > 100) {
+                                    return "Maximum is 100%";
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 16,
+                            ),
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _locationFocus,
+                                label: 'Location',
+                                controller: _locationTextController,
+                                onChanged: (val) {},
+                                onEditingComplete: () {},
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      _onCancelPressed(context);
+                    },
+                    child: const Text(
+                      AppStrings.cancel,
+                      style: TextStyle(color: greyDark),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _onAddPressed,
+                    child: const Text(
+                      'Save',
+                      style: TextStyle(color: appRed),
+                    ),
+                  ),
+                ],
               );
             });
           },
@@ -1202,7 +1333,8 @@ class _PartsPageState extends State<PartsPage> {
           width: 125,
           child: Text(
             label,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style:
+                const TextStyle(fontWeight: FontWeight.bold, color: appWhite),
           ),
         ),
         Expanded(
@@ -1216,12 +1348,30 @@ class _PartsPageState extends State<PartsPage> {
           // minLines: minLines,
           // maxLines: maxLines,
           onEditingComplete: onEditingComplete,
+          style: const TextStyle(color: appWhite),
+          cursorColor: appRed,
           decoration: InputDecoration(
-              hintText: hintText,
-              suffixIcon: suffixIcon,
-              border: InputBorder.none,
-              fillColor: bgColor,
-              filled: true),
+            hintText: hintText,
+            hintStyle: const TextStyle(color: appGreyMedium),
+            suffixIcon: suffixIcon,
+            border: OutlineInputBorder(
+              borderSide: BorderSide(
+                color: appWhite.withOpacity(0.15),
+              ),
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderSide: BorderSide(
+                color: appWhite,
+              ),
+            ),
+            fillColor: appWhite.withOpacity(0.1),
+            filled: true,
+            enabledBorder: OutlineInputBorder(
+              borderSide: BorderSide(
+                color: appWhite.withOpacity(0.2),
+              ),
+            ),
+          ),
           inputFormatters: inputFormatters,
           validator: validator,
         )),
@@ -1242,6 +1392,7 @@ class _PartsPageState extends State<PartsPage> {
     List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
     Function(String?)? onDropDownSelected,
+    String? dropdownValue,
   }) {
     return Row(
       children: [
@@ -1249,48 +1400,66 @@ class _PartsPageState extends State<PartsPage> {
           width: 125,
           child: Text(
             label,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style:
+                const TextStyle(fontWeight: FontWeight.bold, color: appWhite),
           ),
         ),
         Expanded(
-            child: TextFormField(
-          textInputAction: TextInputAction.next,
-          autovalidateMode: autovalidateMode,
-          autofocus: autofocus,
-          focusNode: focusNode,
-          controller: controller,
-          onChanged: onChanged,
-          // minLines: minLines,
-          // maxLines: maxLines,
-          onEditingComplete: onEditingComplete,
-          decoration: InputDecoration(
-            hintText: hintText,
-            border: InputBorder.none,
-            fillColor: bgColor,
-            filled: true,
-            suffixIcon: DropdownButtonHideUnderline(
-              child: DropdownButton(
-                alignment: Alignment.centerRight,
-                value: _selectedDiscountPercentage,
-                onChanged: onDropDownSelected,
-                items: _discountTypes
-                    .map<DropdownMenuItem<String>>((String value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        value,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  textInputAction: TextInputAction.next,
+                  autovalidateMode: autovalidateMode,
+                  autofocus: autofocus,
+                  focusNode: focusNode,
+                  controller: controller,
+                  onChanged: onChanged,
+                  // minLines: minLines,
+                  // maxLines: maxLines,
+                  style: const TextStyle(color: appWhite),
+                  onEditingComplete: onEditingComplete,
+                  decoration: InputDecoration(
+                    hintText: hintText,
+                    border: OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: appWhite.withOpacity(0.15),
                       ),
                     ),
-                  );
-                }).toList(),
+                    focusedBorder: const OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: appWhite,
+                      ),
+                    ),
+                    fillColor: appWhite.withOpacity(0.1),
+                    filled: true,
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: appWhite.withOpacity(0.2),
+                      ),
+                    ),
+                  ),
+                  inputFormatters: inputFormatters,
+                  validator: validator,
+                ),
               ),
-            ),
+              Expanded(
+                child: AppDropdownInput<String?>(
+                  getLabel: (val) => Utils.parseString(val),
+                  fillColor: appBgColorLight,
+                  hintText: 'Select',
+                  iconEnabledColor: appWhite,
+                  labelStyle: const TextStyle(color: appWhite),
+                  dropdownColor: appGreyMedium,
+                  style: const TextStyle(color: appWhite),
+                  value: dropdownValue,
+                  onChanged: onDropDownSelected,
+                  options: _discountTypes,
+                ),
+              ),
+            ],
           ),
-          inputFormatters: inputFormatters,
-          validator: validator,
-        )),
+        ),
       ],
     );
   }
@@ -1299,6 +1468,7 @@ class _PartsPageState extends State<PartsPage> {
     return Expanded(
       flex: 3,
       child: CardWidget(
+        color: appWhite.withOpacity(0.1),
         child: Padding(
           padding: const EdgeInsets.all(4.0),
           child: Stack(
@@ -1316,7 +1486,7 @@ class _PartsPageState extends State<PartsPage> {
                       _partDetailTextField(
                           readOnly: true,
                           controller: _itemIdEditTextController,
-                          label: 'Part Code',
+                          label: 'Part Number',
                           value: _selectedItem?.itemId),
                       _partDetailTextField(
                           readOnly: !_canEdit,
@@ -1362,7 +1532,7 @@ class _PartsPageState extends State<PartsPage> {
                         children: [
                           Expanded(
                             child: _partDetailTextField(
-                                readOnly: !_canEdit,
+                                readOnly: true,
                                 onChanged: (val) {
                                   _setAsEdited();
                                 },
@@ -1449,7 +1619,7 @@ class _PartsPageState extends State<PartsPage> {
                 ),
               ),
               if (_selectedItem != null)
-                FloatingActionButton(
+                FloatingActionButton.extended(
                   backgroundColor: _canEdit ? secondaryColor1 : primaryColor,
                   onPressed: () {
                     if (_canEdit && _hasEdited) {
@@ -1464,11 +1634,16 @@ class _PartsPageState extends State<PartsPage> {
                     }
                     setState(() {});
                   },
-                  child: _updateLoading
+                  icon: _canEdit
+                      ? const Icon(Icons.done)
+                      : const Icon(Icons.edit),
+                  label: _updateLoading
                       ? const CircularProgressIndicator(
                           color: Colors.white,
                         )
-                      : Icon(_hasEdited ? Icons.done : Icons.edit),
+                      : _canEdit
+                          ? const Text('Save')
+                          : const Text('Edit'),
                 )
             ],
           ),
@@ -1531,7 +1706,7 @@ class _PartsPageState extends State<PartsPage> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: const TextStyle(fontWeight: FontWeight.bold, color: appWhite),
         ),
         const SizedBox(
           height: 8,
@@ -1544,15 +1719,32 @@ class _PartsPageState extends State<PartsPage> {
           focusNode: focusNode,
           controller: controller,
           onChanged: onChanged,
+          style: const TextStyle(color: appWhite),
           // minLines: minLines,
           // maxLines: maxLines,
           onEditingComplete: onEditingComplete,
           decoration: InputDecoration(
-              hintText: hintText,
-              suffixIcon: suffixIcon,
-              border: InputBorder.none,
-              fillColor: color ?? bgColor,
-              filled: true),
+            hintText: hintText,
+            suffixIcon: suffixIcon,
+            border: OutlineInputBorder(
+              borderSide: BorderSide(
+                color: appWhite.withOpacity(0.15),
+              ),
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderSide: BorderSide(
+                color: appWhite,
+              ),
+            ),
+            fillColor: appWhite.withOpacity(0.1),
+            filled: true,
+            enabledBorder: OutlineInputBorder(
+              borderSide: BorderSide(
+                color: appWhite.withOpacity(0.2),
+              ),
+            ),
+          ),
+
           inputFormatters: inputFormatters,
           validator: validator,
         ),
@@ -1564,6 +1756,7 @@ class _PartsPageState extends State<PartsPage> {
     return Expanded(
       flex: 1,
       child: CardWidget(
+        color: appWhite.withOpacity(0.1),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1571,7 +1764,7 @@ class _PartsPageState extends State<PartsPage> {
               padding: EdgeInsets.all(4.0),
               child: Text(
                 'Parts List',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(fontWeight: FontWeight.bold, color: appWhite),
               ),
             ),
             Expanded(
@@ -1590,7 +1783,7 @@ class _PartsPageState extends State<PartsPage> {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                           color: _selectedItem == _itemFilteredList[index]
-                              ? primaryColor.withOpacity(0.1)
+                              ? appRed.withOpacity(0.3)
                               : null,
                           borderRadius: BorderRadius.circular(5)),
                       child: Column(
@@ -1599,12 +1792,13 @@ class _PartsPageState extends State<PartsPage> {
                             Text(
                               _itemFilteredList[index].itemName,
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                              ),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: appWhite),
                             ),
                             Text(
                               _itemFilteredList[index].itemId,
+                              style: const TextStyle(color: appWhite),
                             ),
                           ]),
                     ),

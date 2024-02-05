@@ -20,12 +20,17 @@ Widget tableTextField({
         textAlign: textAlign,
         inputFormatters: inputFormatters,
         onEditingComplete: onEditingComplete,
+        textInputAction: TextInputAction.next,
+        cursorColor: appRedLowSat,
         decoration: const InputDecoration(
-            contentPadding: EdgeInsets.symmetric(vertical: 0, horizontal: 8),
-            border: InputBorder.none,
-            fillColor: bgColor,
-            filled: true),
-        style: const TextStyle(fontWeight: FontWeight.w500),
+          contentPadding: EdgeInsets.symmetric(vertical: 0, horizontal: 8),
+          border: OutlineInputBorder(),
+          focusedBorder:
+              OutlineInputBorder(borderSide: BorderSide(color: appWhite)),
+          enabledBorder:
+              OutlineInputBorder(borderSide: BorderSide(color: appGrey)),
+        ),
+        style: const TextStyle(fontWeight: FontWeight.w500, color: appWhite),
       ),
     ),
   );

@@ -6,15 +6,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
+import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/entities/config_entity.dart';
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_events.dart';
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_states.dart';
+import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
 import 'package:legacy_workshop/utils/svg_helper.dart';
+import 'package:legacy_workshop/utils/utils.dart';
 import 'package:printing/printing.dart';
 
 class SetupConfiguratonsPage extends StatefulWidget {
@@ -93,13 +96,13 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: appBgColor,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: secondaryColor,
+        backgroundColor: appBgColor,
         title: const Text(
           'Setup Software Configurations',
-          style: TextStyle(color: appGrey),
+          style: TextStyle(color: Colors.white),
         ),
         // iconTheme: const IconThemeData(color: primaryColor),
         // automaticallyImplyLeading: true,
@@ -118,14 +121,16 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
                       children: [
                         Icon(
                           Icons.info_outline,
-                          color: primaryColor,
+                          color: appRed,
                           size: 16,
                         ),
                         SizedBox(
                           width: 4,
                         ),
                         Text(
-                            'Before Setting up the Configuration, Connect your Primary Drive, Backup Drive and Printer to your system'),
+                          'Before Setting up the Configuration, Connect your Primary Drive, Backup Drive and Printer to your system',
+                          style: TextStyle(color: Colors.white),
+                        ),
                       ],
                     ),
                   ),
@@ -135,17 +140,17 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 8.0),
                       clipBehavior: Clip.hardEdge,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: secondaryColor,
-                        boxShadow: [
-                          BoxShadow(
-                            color: shadowColor.withOpacity(0.6),
-                            offset: const Offset(16, 8),
-                            blurRadius: 28,
-                            spreadRadius: 10,
-                          ),
-                        ],
-                        borderRadius: const BorderRadius.all(
+                        // boxShadow: [
+                        //   BoxShadow(
+                        //     color: shadowColor.withOpacity(0.6),
+                        //     offset: const Offset(16, 8),
+                        //     blurRadius: 28,
+                        //     spreadRadius: 10,
+                        //   ),
+                        // ],
+                        borderRadius: BorderRadius.all(
                           Radius.circular(15),
                         ),
                       ),
@@ -167,8 +172,8 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
                             ),
                             Expanded(
                               child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 56),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 56, vertical: 16),
                                 child: _isLoading
                                     ? const Center(
                                         child: CircularProgressIndicator(),
@@ -180,6 +185,23 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
                                         child: Column(
                                           children: [
                                             const Spacer(),
+                                            textFormField(
+                                                hintText: 'Enter Product Code',
+                                                fillColor: appGreyLight,
+                                                isFilled: true,
+                                                controller:
+                                                    _productCodeTextController,
+                                                onChanged: (code) {},
+                                                validator: (val) {
+                                                  if (val == null ||
+                                                      val.isEmpty) {
+                                                    return 'Required Field';
+                                                  } else if (val !=
+                                                      productKey) {
+                                                    return 'Incorrect Product Key';
+                                                  }
+                                                  return null;
+                                                }),
                                             const Spacer(),
                                             _adminPassword(),
                                             const Spacer(),
@@ -280,36 +302,15 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
           padding: EdgeInsets.only(bottom: 8),
           child: Text('Printer'),
         ),
-        InputDecorator(
-          decoration: const InputDecoration(
-            contentPadding: EdgeInsets.all(8),
-            enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: greyLight),
-              borderRadius: BorderRadius.all(Radius.circular(4.0)),
-            ),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<Printer>(
-              hint: const Text("Select Printer"),
-              isExpanded: true,
-              alignment: Alignment.center,
-              value: _selectedPrinter,
-              elevation: 16,
-              onChanged: (value) {
-                _selectedPrinter = value;
-                setState(() {});
-              },
-              items: _printersList
-                  .map((dir) => DropdownMenuItem(
-                        value: dir,
-                        child: Container(
-                          margin: const EdgeInsets.all(10),
-                          child: Text(dir.name, style: const TextStyle()),
-                        ),
-                      ))
-                  .toList(),
-            ),
-          ),
+        AppDropdownInput<Printer?>(
+          hintText: 'Select Printer',
+          getLabel: (val) => Utils.parseString(val?.name),
+          value: _selectedPrinter,
+          options: _printersList,
+          onChanged: (val) {
+            _selectedPrinter = val;
+            setState(() {});
+          },
         ),
       ],
     );
@@ -323,36 +324,15 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
           padding: EdgeInsets.only(bottom: 8),
           child: Text('Backup Directory'),
         ),
-        InputDecorator(
-          decoration: const InputDecoration(
-            contentPadding: EdgeInsets.all(8),
-            enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: greyLight),
-              borderRadius: BorderRadius.all(Radius.circular(4.0)),
-            ),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<Mountpoint>(
-              hint: const Text("Select Backup Directory"),
-              isExpanded: true,
-              alignment: Alignment.center,
-              value: _selectedDefaultBackupDir,
-              elevation: 16,
-              onChanged: (value) {
-                _selectedDefaultBackupDir = value;
-                setState(() {});
-              },
-              items: _dirList
-                  .map((dir) => DropdownMenuItem(
-                        value: dir,
-                        child: Container(
-                          margin: const EdgeInsets.all(10),
-                          child: Text(dir.path, style: const TextStyle()),
-                        ),
-                      ))
-                  .toList(),
-            ),
-          ),
+        AppDropdownInput<Mountpoint?>(
+          hintText: 'Select Backup Directory',
+          getLabel: (val) => Utils.parseString(val?.path),
+          value: _selectedDefaultBackupDir,
+          options: _dirList,
+          onChanged: (val) {
+            _selectedDefaultBackupDir = val;
+            setState(() {});
+          },
         ),
       ],
     );
@@ -366,36 +346,15 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
           padding: EdgeInsets.only(bottom: 8),
           child: Text('Primary Directory'),
         ),
-        InputDecorator(
-          decoration: const InputDecoration(
-            contentPadding: EdgeInsets.all(8),
-            enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: greyLight),
-              borderRadius: BorderRadius.all(Radius.circular(4.0)),
-            ),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<Mountpoint>(
-              hint: const Text("Select Primary Directory"),
-              isExpanded: true,
-              alignment: Alignment.center,
-              value: _selectedDefaultPrimaryDir,
-              elevation: 16,
-              onChanged: (value) {
-                _selectedDefaultPrimaryDir = value;
-                setState(() {});
-              },
-              items: _dirList
-                  .map((dir) => DropdownMenuItem(
-                        value: dir,
-                        child: Container(
-                          margin: const EdgeInsets.all(10),
-                          child: Text(dir.path, style: const TextStyle()),
-                        ),
-                      ))
-                  .toList(),
-            ),
-          ),
+        AppDropdownInput<Mountpoint?>(
+          hintText: 'Select Primary Directory',
+          getLabel: (val) => Utils.parseString(val?.path),
+          value: _selectedDefaultPrimaryDir,
+          options: _dirList,
+          onChanged: (val) {
+            _selectedDefaultPrimaryDir = val;
+            setState(() {});
+          },
         ),
       ],
     );

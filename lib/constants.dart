@@ -1,8 +1,10 @@
 import 'dart:ui';
 
+import 'package:flutter/material.dart';
+
 enum ErrorType { error, warning, info }
 
-const appName = 'LEGACY GARAGE';
+const appName = 'TOSI Spares';
 
 const primaryColor = Color.fromARGB(255, 6, 128, 249);
 const primaryColorLight = Color.fromARGB(255, 99, 173, 246);
@@ -11,13 +13,17 @@ const shadowColor = Color.fromARGB(255, 213, 227, 243);
 const secondaryColor = Color.fromARGB(255, 255, 255, 255);
 const secondaryColor1 = Color.fromARGB(255, 11, 199, 152);
 const secondaryColor2 = Color.fromARGB(255, 251, 112, 158);
-const secondaryColor3 = Color.fromARGB(255, 1, 58, 119);
+const secondaryColor3 = Color.fromARGB(255, 13, 95, 182);
 const secondaryColor4 = Color.fromARGB(255, 107, 1, 119);
 const greyLightest = Color.fromARGB(255, 245, 245, 245);
 const appGrey = Color.fromARGB(255, 61, 61, 61);
 const appGreyMedium = Color.fromARGB(255, 149, 149, 149);
 const appRed = Color.fromARGB(255, 179, 9, 0);
+const appRedLowSat = Color.fromARGB(255, 180, 37, 29);
 const appGreyLight = Color.fromARGB(255, 240, 240, 240);
+const appBgColor = Color.fromARGB(255, 12, 12, 12);
+const appBgColorLight = Color.fromARGB(255, 30, 30, 30);
+const appWhite = Color.fromARGB(255, 229, 229, 229);
 
 const greyLight = Color.fromARGB(255, 202, 202, 202);
 const greyDark = Color.fromARGB(255, 126, 126, 126);
@@ -26,7 +32,7 @@ const printerName = 'EPSON TM-T82X Receipt';
 const billsKey = 'bills';
 const primaryDirectoryKey = 'primaryDirectory';
 const billGeneratorKey = 'billGenerator';
-const defaultGst = '1';
+const defaultGst = '0';
 const lowStockItemLimit = 5;
 const moderateStockItemLimit = 15;
 
@@ -69,8 +75,6 @@ class AppStrings {
   static const cash = 'Cash';
   static const card = 'Card';
   static const online = 'Online';
-
-
 }
 
 // Dont change indexes

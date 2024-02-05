@@ -43,6 +43,7 @@ class Item {
     String? hsnCode;
     String? discountPercentage;
     int? stock;
+    int? minStock;
     String? brand;
     String? category;
     String? location;
@@ -58,6 +59,7 @@ class Item {
         this.qty,
         this.discountPercentage,
         this.stock,
+        this.minStock,
         this.hsnCode,
         this.brand,
         this.category,
@@ -76,6 +78,7 @@ class Item {
         int? qty,
         String? discountPercentage,
         int? stock,
+        int? minStock,
         String? brand,
         String? category,
         String? location,
@@ -91,6 +94,7 @@ class Item {
             qty: qty ?? this.qty,
             discountPercentage: discountPercentage ?? this.discountPercentage,
             stock: stock ?? this.stock,
+            minStock: minStock?? this.minStock,
             brand: brand ?? this.brand,
             category: category ?? this.category,
             location: location ?? this.location,
@@ -108,6 +112,7 @@ class Item {
         qty: json["qty"],
         discountPercentage: json["discountPercentage"],
         stock: json["stock"],
+        minStock: json["minStock"],
         brand: json["brand"],
         category: json["category"],
         location: json["location"],
@@ -125,6 +130,7 @@ class Item {
         "qty": qty,
         "discountPercentage": discountPercentage,
         "stock": stock,
+        "minStock":minStock,
         "brand": brand,
         "category": category,
         "location": location,
