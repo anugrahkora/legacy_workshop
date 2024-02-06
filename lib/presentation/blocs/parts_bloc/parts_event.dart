@@ -30,3 +30,10 @@ class FetchLowStockItemsListEvent extends PartsEvent{
 
   FetchLowStockItemsListEvent({required this.lowStockItemLimit});
 }
+
+class AddStockEvent extends PartsEvent{
+  final Item item;
+  final int totalStock;
+
+  AddStockEvent({required this.item, required this.totalStock});
+}

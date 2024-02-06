@@ -37,6 +37,7 @@ class AppDropdownInput<T> extends StatelessWidget {
             floatingLabelBehavior: FloatingLabelBehavior.never,
             labelText: hintText,
             labelStyle: labelStyle,
+
             // contentPadding: const EdgeInsets.only(left: 4),
             fillColor: fillColor,
             filled: true,
@@ -46,22 +47,25 @@ class AppDropdownInput<T> extends StatelessWidget {
                 borderRadius: BorderRadius.circular(5.0)),
           ),
           isEmpty: value == null || value == '',
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<T>(
-              focusNode: focusNode,
-              value: value,
-              isExpanded: false,
-              iconEnabledColor: iconEnabledColor,
-              isDense: true,
-              style: style,
-              dropdownColor: dropdownColor,
-              onChanged: onChanged,
-              items: options.map((T value) {
-                return DropdownMenuItem<T>(
-                  value: value,
-                  child: Text(getLabel(value)),
-                );
-              }).toList(),
+          child: Theme(
+            data: Theme.of(context).copyWith(disabledColor: appWhite),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<T>(
+                focusNode: focusNode,
+                value: value,
+                isExpanded: false,
+                iconEnabledColor: iconEnabledColor,
+                isDense: true,
+                style: style,
+                dropdownColor: dropdownColor,
+                onChanged: onChanged,
+                items: options.map((T value) {
+                  return DropdownMenuItem<T>(
+                    value: value,
+                    child: Text(getLabel(value)),
+                  );
+                }).toList(),
+              ),
             ),
           ),
         );

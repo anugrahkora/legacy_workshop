@@ -127,10 +127,10 @@ class AppLists {
     'Current Month',
     'Current Year',
     'Life Time',
-    'Custom'
   ];
 
   static const sortablePaymentModes = ['Cash', 'Card', 'Online', 'All'];
+  static const cashAdjustmentTypes=['Cash Added','Cash Reduced'];
 }
 
 class BillConstants {

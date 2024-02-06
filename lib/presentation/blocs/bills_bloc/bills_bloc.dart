@@ -33,6 +33,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   final EmployeeRepository employeeRepository;
   final AdminRepository adminRepository;
   final PrefsRepo prefsRepo;
+    Bill? returnBillBuffer;
   BillsBloc(
     super.initialState, {
     required this.partsRepository,
@@ -41,6 +42,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     required this.employeeRepository,
     required this.adminRepository,
   }) {
+    
     on<InitialiseBillsEvent>(_initialiseBills);
     on<ChangeSelectedBillIndex>(_changeBillIndex);
     on<AddNewBillsEvent>(_addNewBill);
@@ -63,6 +65,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<DeleteBillEvent>(_deleteBill);
     on<ReturnInvoiceItemEvent>(_returnInvoiceItem);
     on<GetAdminPasswordEvent>(_getAdminPassword);
+
+    returnBillBuffer = null;
   }
   Employee? _billGeneratedBy;
   final repository = DisksRepository();
@@ -70,6 +74,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   List<Bill> _bills = [];
   int _selectedBillIndex = 0;
 
+
+  
   int get selectedBill => _selectedBillIndex;
   List<Bill> get bills => _bills;
 
@@ -724,6 +730,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             .then((success) async {
           if (success) {
             await Future.delayed(const Duration(milliseconds: 500));
+            add(FetchAllBillEvent());
             emit(BillUpdatedState());
           }
         });
@@ -751,6 +758,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             .then((success) async {
           if (success) {
             await Future.delayed(const Duration(milliseconds: 500));
+            add(FetchAllBillEvent());
             emit(BillDeletedState());
           }
         });

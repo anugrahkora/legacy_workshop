@@ -75,15 +75,15 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
       listener: _adminListener,
       builder: (context, state) {
         return Scaffold(
-          backgroundColor: appGreyLight,
+          backgroundColor: appBgColor,
           appBar: AppBar(
             elevation: 0,
-            backgroundColor: secondaryColor,
+            backgroundColor: appBgColor,
             title: const Text(
               'Update Admin Password',
-              style: TextStyle(color: appGrey),
+              style: TextStyle(color: appWhite),
             ),
-            iconTheme: const IconThemeData(color: appGrey),
+            iconTheme: const IconThemeData(color: appWhite),
             automaticallyImplyLeading: true,
           ),
           body: SafeArea(
@@ -95,15 +95,7 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                   margin: const EdgeInsets.symmetric(horizontal: 8.0),
                   clipBehavior: Clip.hardEdge,
                   decoration: BoxDecoration(
-                    color: secondaryColor,
-                    boxShadow: [
-                      BoxShadow(
-                        color: shadowColor.withOpacity(0.6),
-                        offset: const Offset(16, 8),
-                        blurRadius: 28,
-                        spreadRadius: 10,
-                      ),
-                    ],
+                    color: appWhite.withOpacity(0.1),
                     borderRadius: const BorderRadius.all(
                       Radius.circular(15),
                     ),
@@ -113,14 +105,11 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: Container(
-                            color: appGrey,
-                            child: Center(
-                              child: SvgHelper.asset(
-                                  'assets/icons/tosi_spares.svg',
-                                  height:
-                                      MediaQuery.of(context).size.height * 0.3),
-                            ),
+                          child: Center(
+                            child: SvgHelper.asset(
+                                'assets/icons/tosi_spares.svg',
+                                height:
+                                    MediaQuery.of(context).size.height * 0.3),
                           ),
                         ),
                         Expanded(
@@ -140,10 +129,12 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                                           hintText: 'Enter Old Password',
                                           controller:
                                               _adminOldPasswordController,
-                                          fillColor: appGreyLight,
+                                          style:
+                                              const TextStyle(color: appWhite),
+                                          hintStyle: const TextStyle(
+                                              color: appGreyMedium),
                                           minLines: 1,
                                           maxLines: 1,
-                                          isFilled: true,
                                           onChanged: (oldPassword) {},
                                           validator: (val) {
                                             if (val == null || val.isEmpty) {
@@ -158,6 +149,7 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                                         children: [
                                           Expanded(
                                             child: MaterialButton(
+                                              elevation: 0,
                                               onPressed: () {
                                                 if (_formKey.currentState!
                                                     .validate()) {
@@ -165,7 +157,7 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                                                       GetAdminPasswordEvent());
                                                 }
                                               },
-                                              color: appGrey,
+                                              color: appRed,
                                               child: Padding(
                                                 padding:
                                                     const EdgeInsets.all(8.0),
@@ -203,7 +195,7 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                                             alignment: Alignment.centerRight,
                                             child: Text(
                                               'Forgot Password?',
-                                              style: TextStyle(color: greyDark),
+                                              style: TextStyle(color: appRed),
                                             )),
                                       ),
                                     ],
@@ -222,10 +214,12 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                                       textFormField(
                                           hintText: 'Enter Product Key',
                                           controller: _productKeyController,
-                                          fillColor: appGreyLight,
                                           minLines: 1,
                                           maxLines: 1,
-                                          isFilled: true,
+                                          style:
+                                              const TextStyle(color: appWhite),
+                                          hintStyle: const TextStyle(
+                                              color: appGreyMedium),
                                           autovalidateMode: AutovalidateMode
                                               .onUserInteraction,
                                           onChanged: (oldPassword) {},
@@ -244,6 +238,7 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                                         children: [
                                           Expanded(
                                             child: MaterialButton(
+                                              elevation: 0,
                                               onPressed: () {
                                                 if (_forgotPasswordFormKey
                                                     .currentState!
@@ -256,7 +251,7 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                                                                   .trim()));
                                                 }
                                               },
-                                              color: appGrey,
+                                              color: appRed,
                                               child: Padding(
                                                 padding:
                                                     const EdgeInsets.all(8.0),
@@ -321,8 +316,8 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
         autovalidateMode: AutovalidateMode.onUserInteraction,
         hintText: 'Confirm New Password',
         controller: _adminNewPasswordConfirmController,
-        fillColor: appGreyLight,
-        isFilled: true,
+        style: const TextStyle(color: appWhite),
+        hintStyle: const TextStyle(color: appGreyMedium),
         onChanged: (oldPassword) {},
         validator: (val) {
           if (val == null || val.isEmpty) {
@@ -339,8 +334,8 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
     return textFormField(
         hintText: 'Enter New Password',
         controller: _adminNewPasswordController,
-        fillColor: appGreyLight,
-        isFilled: true,
+        style: const TextStyle(color: appWhite),
+        hintStyle: const TextStyle(color: appGreyMedium),
         onChanged: (oldPassword) {},
         validator: (val) {
           if (val == null || val.isEmpty) {

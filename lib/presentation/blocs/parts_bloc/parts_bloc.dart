@@ -23,6 +23,7 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     on<CheckIfItemExists>(_checkIfItemExists);
     on<UpdateItemEvent>(_updateItem);
     on<FetchLowStockItemsListEvent>(_fetchLowStockItems);
+    on<AddStockEvent>(_addStockEvent);
   }
 
   Future<String?> _fetchPrimaryDirectory() async {
@@ -157,5 +158,30 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
       emit(PartsErrorState(e.toString()));
     }
     emit(PartsLoadingState(false));
+  }
+
+  FutureOr<void> _addStockEvent(AddStockEvent event, Emitter<PartsState> emit)async {
+     emit(AddStockLoadingState(true));
+   try {
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+Item itemToAddStock=event.item.copyWith(
+  stock: event.totalStock,
+);
+        await partsRepository.updateItem(path, itemToAddStock).then((updated) {
+          if (updated) {
+            add(FetchPartsListEvent());
+            emit(StockAddedState());
+          }
+        });
+      } else {
+        emit(PartsErrorState(
+          AppStrings.failedToFetchDefaultDirectory,
+        ));
+      }
+    } catch (e) {
+      emit(PartsErrorState(e.toString()));
+    }
+    emit(AddStockLoadingState(false));
   }
 }

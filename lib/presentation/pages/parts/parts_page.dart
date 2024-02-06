@@ -3,6 +3,7 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
@@ -32,6 +33,10 @@ class _PartsPageState extends State<PartsPage> {
   List<Item> _itemFilteredList = [];
   final _partsFormkey = GlobalKey<FormState>();
   final TextEditingController _itemIdTextController = TextEditingController();
+  final TextEditingController _additionalStockController =
+      TextEditingController();
+  final TextEditingController _existingStockController =
+      TextEditingController();
   final TextEditingController _taxableTextController = TextEditingController();
   final TextEditingController _mrpTextController = TextEditingController();
   final TextEditingController _itemNameTextController = TextEditingController();
@@ -780,10 +785,8 @@ class _PartsPageState extends State<PartsPage> {
           Expanded(
             child: TextButton(
               onPressed: () {
-                _taxableTextController.text = defaultGst;
-
                 _itemExists = false;
-                _showAddPartsDialog(context);
+                _showAddStockDialog(context);
               },
               style: ButtonStyle(
                 backgroundColor: MaterialStateProperty.all<Color>(
@@ -898,6 +901,398 @@ class _PartsPageState extends State<PartsPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<dynamic> _showAddStockDialog(BuildContext context) {
+    Item? selectedItemToAdd;
+    int tapCount = 0;
+    bool addStockLoading = false;
+    _existingStockController.clear();
+    _additionalStockController.clear();
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) =>
+          StatefulBuilder(builder: (context, StateSetter setInnerState) {
+        return BlocConsumer<PartsBloc, PartsState>(
+          listener: (context, state) {
+            if (state is ItemExistsStatusState) {
+              _itemExists = state.itemExists;
+            }
+            if (state is ItemCheckLoadingState) {
+              _itemCheckLoading = state.isLoading;
+            }
+            if (state is AddStockLoadingState) {
+              addStockLoading = state.isLoading;
+            }
+            if (state is StockAddedState) {
+              context.pop();
+              SnackBarHelper.showSuccess(context, 'Stock Added Successfully');
+            }
+            setInnerState(() {});
+          },
+          builder: (context, state) {
+            return StatefulBuilder(builder: (context, innerState) {
+              return AlertDialog(
+                title: const Text(
+                  'Add Stock',
+                  style: TextStyle(color: appWhite),
+                ),
+                backgroundColor: appBgColorLight,
+                content: Container(
+                  width: MediaQuery.of(context).size.width * 0.3,
+                  padding: const EdgeInsets.all(16),
+                  child: Form(
+                    key: _partsFormkey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                return RawAutocomplete(
+                                  displayStringForOption: (option) {
+                                    return option.itemName;
+                                  },
+                                  fieldViewBuilder: (context,
+                                      textEditingController,
+                                      focusNode,
+                                      onFieldSubmitted) {
+                                    return TextField(
+                                      autofocus: true,
+                                      controller: textEditingController,
+                                      style: const TextStyle(color: appWhite),
+                                      focusNode: focusNode,
+                                      onEditingComplete: () {
+                                        onFieldSubmitted();
+                                        if (tapCount == 0) {
+                                          tapCount = tapCount + 1;
+                                        } else if (tapCount == 1) {
+                                          if (selectedItemToAdd != null) {
+                                            _existingStockController.text =
+                                                selectedItemToAdd!.stock
+                                                    .toString();
+                                          }
+                                          tapCount = 0;
+                                        }
+                                      },
+                                      decoration: InputDecoration(
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                  vertical: 0, horizontal: 8),
+                                          fillColor: appWhite.withOpacity(0.1),
+                                          filled: true,
+                                          focusedBorder:
+                                              const OutlineInputBorder(
+                                                  borderSide: BorderSide(
+                                                      color: appRed)),
+                                          border: OutlineInputBorder(
+                                              borderSide: BorderSide(
+                                            color: appWhite.withOpacity(0.3),
+                                          )),
+                                          enabledBorder: OutlineInputBorder(
+                                              borderSide: BorderSide(
+                                            color: appWhite.withOpacity(0.3),
+                                          )),
+                                          hintText: 'Enter Part No/Name',
+                                          hintStyle: TextStyle(
+                                              color:
+                                                  appWhite.withOpacity(0.6))),
+                                    );
+                                  },
+                                  optionsViewBuilder:
+                                      (context, onSelected, options) {
+                                    return Align(
+                                      alignment: Alignment.topLeft,
+                                      child: Material(
+                                        color: appBgColorLight,
+                                        elevation: 20,
+                                        child: SizedBox(
+                                          height: 72.0 * (options.length + 1),
+                                          width: constraints.biggest.width,
+                                          child: ListView.builder(
+                                            padding: EdgeInsets.zero,
+                                            shrinkWrap: true,
+                                            itemCount: options.length,
+                                            itemBuilder: (context, index) {
+                                              final item =
+                                                  options.elementAt(index);
+                                              return InkWell(
+                                                onTap: () {
+                                                  onSelected(item);
+                                                },
+                                                child: Builder(builder:
+                                                    (BuildContext context) {
+                                                  final bool highlight =
+                                                      AutocompleteHighlightedOption
+                                                              .of(context) ==
+                                                          index;
+                                                  if (highlight) {
+                                                    SchedulerBinding.instance
+                                                        .addPostFrameCallback(
+                                                            (Duration
+                                                                timeStamp) {
+                                                      Scrollable.ensureVisible(
+                                                          context,
+                                                          alignment: 0.5);
+                                                    });
+                                                  }
+                                                  return Container(
+                                                    color: highlight
+                                                        ? appRed
+                                                            .withOpacity(0.6)
+                                                        : null,
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                            16.0),
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          item.itemName,
+                                                          style:
+                                                              const TextStyle(
+                                                                  fontSize: 17,
+                                                                  color:
+                                                                      appWhite),
+                                                        ),
+                                                        Text(
+                                                          item.itemId,
+                                                          style:
+                                                              const TextStyle(
+                                                                  fontSize: 15,
+                                                                  color:
+                                                                      appWhite),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  );
+                                                }),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  optionsBuilder: (TextEditingValue
+                                      expenseEditingTextValue) {
+                                    if (expenseEditingTextValue.text == '') {
+                                      return const Iterable<Item>.empty();
+                                    }
+
+                                    return _itemList.where((option) {
+                                      return option.itemName
+                                              .toLowerCase()
+                                              .startsWith(
+                                                  expenseEditingTextValue.text
+                                                      .toLowerCase()) ||
+                                          option.itemId
+                                              .toLowerCase()
+                                              .startsWith(
+                                                  expenseEditingTextValue.text
+                                                      .toLowerCase()) ||
+                                          option.itemId.toLowerCase().contains(
+                                              expenseEditingTextValue.text
+                                                  .toLowerCase()) ||
+                                          option.itemName
+                                              .toLowerCase()
+                                              .contains(expenseEditingTextValue
+                                                  .text
+                                                  .toLowerCase());
+                                    });
+                                  },
+                                  onSelected: (Item value) {
+                                    selectedItemToAdd = value;
+                                    if (selectedItemToAdd != null) {
+                                      _existingStockController.text =
+                                          selectedItemToAdd!.stock.toString();
+                                    }
+                                    setInnerState(() {});
+                                    setState(() {});
+                                  },
+                                );
+                              }),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(
+                          height: 16,
+                        ),
+                        _dialogTextField(
+                          readOnly: true,
+                          focusNode: _stockFocus,
+                          label: 'Available Stock',
+                          controller: _existingStockController,
+                          textAlign: TextAlign.end,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly
+                          ],
+                          hintText: 'Stock',
+                          onChanged: (val) {},
+                          onEditingComplete: () {
+                            _stockFocus.nextFocus();
+                          },
+                        ),
+                        const SizedBox(
+                          height: 16,
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogTextField(
+                                focusNode: _minStockFocus,
+                                label: 'Stock To Add',
+                                textAlign: TextAlign.end,
+                                controller: _additionalStockController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly
+                                ],
+                                hintText: 'Stock',
+                                onChanged: (val) {
+                                  setState(() {});
+                                  setInnerState(() {});
+                                },
+                                onEditingComplete: () {
+                                  _minStockFocus.nextFocus();
+                                },
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return "Stock Quantity is Mandatory";
+                                  } else if (selectedItemToAdd == null) {
+                                    return 'Please Select The product';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 8,
+                            ),
+                            Column(
+                              children: [
+                                InkWell(
+                                  onTap: () {
+                                    int count = int.tryParse(
+                                            _additionalStockController.text) ??
+                                        0;
+                                    count = count + 1;
+                                    _additionalStockController.text =
+                                        count.toString();
+                                    setState(() {});
+                                    setInnerState(() {});
+                                  },
+                                  child: const Icon(
+                                    Icons.expand_less,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: () {
+                                    int count = int.tryParse(
+                                            _additionalStockController.text) ??
+                                        0;
+                                    if (count > 0) {
+                                      count = count - 1;
+                                      _additionalStockController.text =
+                                          count.toString();
+                                    }
+                                    setState(() {});
+                                    setInnerState(() {});
+                                  },
+                                  child: const Icon(
+                                    Icons.expand_more,
+                                    color: appWhite,
+                                  ),
+                                )
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(
+                          height: 16,
+                        ),
+                        if (selectedItemToAdd != null &&
+                            selectedItemToAdd!.stock != null &&
+                            _additionalStockController.text.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(5),
+                              color: Colors.green.withOpacity(0.15),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Total New Stock',
+                                  style: TextStyle(
+                                      color: Colors.green, fontSize: 17),
+                                ),
+                                Text(
+                                  (selectedItemToAdd!.stock! +
+                                          (int.tryParse(
+                                                  _additionalStockController
+                                                      .text) ??
+                                              0))
+                                      .toString(),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green,
+                                      fontSize: 17),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      _onCancelPressed(context);
+                    },
+                    child: const Text(
+                      AppStrings.cancel,
+                      style: TextStyle(color: greyDark),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      if (selectedItemToAdd == null) {
+                        SnackBarHelper.showWarning(
+                            context, 'No Part Selected/Invalid Part');
+                      } else {
+                        final totalStock = (selectedItemToAdd!.stock! +
+                            (int.tryParse(_additionalStockController.text) ??
+                                0));
+                        _partsBloc.add(AddStockEvent(
+                            item: selectedItemToAdd!, totalStock: totalStock));
+                      }
+                    },
+                    child: addStockLoading
+                        ? const CircularProgressIndicator(
+                            color: appRed,
+                          )
+                        : const Text(
+                            'Add Stock',
+                            style: TextStyle(color: appRed),
+                          ),
+                  ),
+                ],
+              );
+            });
+          },
+        );
+      }),
     );
   }
 
@@ -1325,8 +1720,10 @@ class _PartsPageState extends State<PartsPage> {
       int? minLines,
       int? maxLines,
       Widget? suffixIcon,
+      bool readOnly = false,
       List<TextInputFormatter>? inputFormatters,
-      String? Function(String?)? validator}) {
+      String? Function(String?)? validator,
+      TextAlign textAlign = TextAlign.start}) {
     return Row(
       children: [
         SizedBox(
@@ -1345,6 +1742,8 @@ class _PartsPageState extends State<PartsPage> {
           focusNode: focusNode,
           controller: controller,
           onChanged: onChanged,
+          readOnly: readOnly,
+          textAlign: textAlign,
           // minLines: minLines,
           // maxLines: maxLines,
           onEditingComplete: onEditingComplete,
@@ -1415,6 +1814,7 @@ class _PartsPageState extends State<PartsPage> {
                   focusNode: focusNode,
                   controller: controller,
                   onChanged: onChanged,
+
                   // minLines: minLines,
                   // maxLines: maxLines,
                   style: const TextStyle(color: appWhite),
@@ -1783,7 +2183,7 @@ class _PartsPageState extends State<PartsPage> {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                           color: _selectedItem == _itemFilteredList[index]
-                              ? appRed.withOpacity(0.3)
+                              ? appWhite.withOpacity(0.1)
                               : null,
                           borderRadius: BorderRadius.circular(5)),
                       child: Column(

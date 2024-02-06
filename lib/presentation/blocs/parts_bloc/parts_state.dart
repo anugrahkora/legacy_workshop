@@ -54,3 +54,13 @@ class LowStockPartsListFetchedState extends PartsState {
 
   LowStockPartsListFetchedState({required this.parts});
 }
+
+class StockAddedState extends PartsState{
+
+}
+
+class AddStockLoadingState extends PartsState {
+  final bool isLoading;
+
+  AddStockLoadingState(this.isLoading);
+}

@@ -13,6 +13,7 @@ import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_event.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
+import 'package:legacy_workshop/presentation/widgets/dashed_line.dart';
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
@@ -44,7 +45,10 @@ class _ReturnsPageState extends State<ReturnsPage> {
   @override
   void initState() {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
-
+    if (_billsBloc.returnBillBuffer != null) {
+      _selectedBill = _billsBloc.returnBillBuffer;
+      _invoiceIDController.text = _selectedBill!.invoiceId;
+    }
     super.initState();
   }
 
@@ -96,22 +100,42 @@ class _ReturnsPageState extends State<ReturnsPage> {
         TextEditingController(text: '0'),
       );
       return DataRow(cells: [
-        DataCell(Text(items[index].itemId)),
-        DataCell(Text(items[index].itemName)),
+        DataCell(Text(
+          items[index].itemId,
+          style: const TextStyle(color: appWhite),
+        )),
+        DataCell(Text(
+          items[index].itemName,
+          style: const TextStyle(color: appWhite),
+        )),
         DataCell(
           Text(
-            Utils.parseString(items[index].mrp),
+            Utils.parseString(
+              items[index].mrp,
+            ),
+            style: const TextStyle(color: appWhite),
           ),
         ),
-        DataCell(Text(Utils.getItemTotalWithDiscountPercentage(
+        DataCell(Text(
+          Utils.getItemTotalWithDiscountPercentage(
+              Utils.parseStringFromInt(items[index].qty),
+              Utils.parseString(items[index].mrp),
+              Utils.parseString(items[index].discountPercentage)),
+          style: const TextStyle(color: appWhite),
+        )),
+        DataCell(
+          Text(
             Utils.parseStringFromInt(items[index].qty),
-            Utils.parseString(items[index].mrp),
-            Utils.parseString(items[index].discountPercentage)))),
-        DataCell(Text(Utils.parseStringFromInt(items[index].qty))),
+            style:
+                const TextStyle(color: appWhite, fontWeight: FontWeight.bold),
+          ),
+        ),
         DataCell(Row(
           children: [
             Expanded(
               child: textFormField(
+                  style: const TextStyle(color: appWhite),
+                  hintStyle: const TextStyle(color: appGreyMedium),
                   controller: returnQuantityTextControllers[index],
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   onChanged: (val) {
@@ -206,14 +230,14 @@ class _ReturnsPageState extends State<ReturnsPage> {
           padding: const EdgeInsets.all(4),
           child: Text(
             label,
-            style: const TextStyle(fontSize: 15),
+            style: const TextStyle(fontSize: 15, color: appWhite),
           ),
         ),
         Container(
           padding: const EdgeInsets.all(4),
           child: Text(
             value,
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: 17, color: appWhite),
           ),
         ),
       ],
@@ -222,8 +246,11 @@ class _ReturnsPageState extends State<ReturnsPage> {
 
   Widget _billDetailsHeadingSection() {
     return Container(
-      color: greyLightest,
       padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(5),
+        color: appWhite.withOpacity(0.15),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -303,11 +330,13 @@ class _ReturnsPageState extends State<ReturnsPage> {
 
       _selectedBill = _transactionsList.firstWhereOrNull((bill) =>
           bill.invoiceId.toLowerCase() ==
-          _invoiceIDController.text.toLowerCase());
+              _invoiceIDController.text.toLowerCase() &&
+          bill.transactionType == AppStrings.sales);
       if (_selectedBill == null) {
         SnackBarHelper.showError(context, 'Invoice Doesn\'t exist');
+      } else {
+        _billsBloc.returnBillBuffer = _selectedBill;
       }
-
       _isSearchLoading = false;
     }
 
@@ -329,6 +358,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
     bool loading = false;
     bool invalidState = false;
     String? adminPassword;
+    bool isPasswordVisible = false;
     return showDialog<bool>(
       barrierDismissible: false,
       context: context,
@@ -346,8 +376,10 @@ class _ReturnsPageState extends State<ReturnsPage> {
           builder: (context, state) {
             return AlertDialog(
               scrollable: true,
+              backgroundColor: appBgColorLight,
               title: const Text(
                 'Enter Admin Password',
+                style: TextStyle(color: appWhite),
               ),
               content: loading
                   ? const CircularProgressIndicator()
@@ -367,10 +399,22 @@ class _ReturnsPageState extends State<ReturnsPage> {
                               autofocus: true,
                               controller: adminPasswordController,
                               hintText: AppStrings.adminPassword,
-                              obscureText: true,
-                              fillColor: appGreyLight,
-                              isFilled: true,
+                              style: const TextStyle(color: appWhite),
+                              hintStyle: const TextStyle(color: appGreyMedium),
+                              obscureText: !isPasswordVisible,
                               onChanged: (password) {},
+                              suffixIcon: InkWell(
+                                onTap: () {
+                                  isPasswordVisible = !isPasswordVisible;
+                                  setState(() {});
+                                },
+                                child: Icon(
+                                  isPasswordVisible
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                  color: appWhite,
+                                ),
+                              ),
                               validator: (val) {
                                 if (val == null || val.isEmpty) {
                                   return ErrorMessages.requiredField;
@@ -417,48 +461,13 @@ class _ReturnsPageState extends State<ReturnsPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return BlocConsumer<BillsBloc, BillsState>(
-      listener: _listener,
-      builder: (context, state) {
-        return Scaffold(
-          backgroundColor: bgColor,
-          appBar: AppBar(
-            backgroundColor: bgColor,
-            elevation: 0,
-            title: const Text(
-              'Invoice Returns',
-              style: TextStyle(
-                color: primaryColor,
-              ),
-            ),
-          ),
-          body: SafeArea(
-              child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildSearchBar(context),
-                const SizedBox(
-                  height: 16,
-                ),
-                _buildBillDetails(),
-              ],
-            ),
-          )),
-        );
-      },
-    );
-  }
-
   Widget _buildBillDetails() {
     return Expanded(
       child: Row(
         children: [
           Expanded(
             child: CardWidget(
+              color: appWhite.withOpacity(0.1),
               child: Container(
                 constraints: const BoxConstraints.expand(),
                 child: _selectedBill == null
@@ -495,7 +504,8 @@ class _ReturnsPageState extends State<ReturnsPage> {
                                         Text(
                                           "Invoice Details",
                                           style: TextStyle(
-                                              fontWeight: FontWeight.bold),
+                                              fontWeight: FontWeight.bold,
+                                              color: appWhite),
                                         ),
                                         Spacer(),
                                       ],
@@ -508,23 +518,46 @@ class _ReturnsPageState extends State<ReturnsPage> {
                                         child: DataTable(
                                             columns: const [
                                               DataColumn(
-                                                label: Text('Part Code'),
-                                              ),
-                                              DataColumn(
-                                                label: Text('Part Name'),
-                                              ),
-                                              DataColumn(
-                                                label: Text('MRP $currency'),
+                                                label: Text(
+                                                  'Part Code',
+                                                  style: TextStyle(
+                                                      color: appWhite),
+                                                ),
                                               ),
                                               DataColumn(
                                                 label: Text(
-                                                    'Total$currency (Inc. Disc)'),
+                                                  'Part Name',
+                                                  style: TextStyle(
+                                                      color: appWhite),
+                                                ),
                                               ),
                                               DataColumn(
-                                                label: Text('Max Quantity'),
+                                                label: Text(
+                                                  'MRP $currency',
+                                                  style: TextStyle(
+                                                      color: appWhite),
+                                                ),
                                               ),
                                               DataColumn(
-                                                label: Text('Return Quantity'),
+                                                label: Text(
+                                                  'Total$currency (Inc. Disc)',
+                                                  style: TextStyle(
+                                                      color: appWhite),
+                                                ),
+                                              ),
+                                              DataColumn(
+                                                label: Text(
+                                                  'Max Quantity',
+                                                  style: TextStyle(
+                                                      color: appWhite),
+                                                ),
+                                              ),
+                                              DataColumn(
+                                                label: Text(
+                                                  'Return Quantity',
+                                                  style: TextStyle(
+                                                      color: appWhite),
+                                                ),
                                               ),
                                             ],
                                             rows: _buildItemRows(
@@ -549,7 +582,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
                                               'Billed Total',
                                               style: TextStyle(
                                                   fontSize: 17,
-                                                  color: greyDark,
+                                                  color: appWhite,
                                                   fontWeight: FontWeight.bold),
                                             ),
                                             Text(
@@ -558,7 +591,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
                                               style: const TextStyle(
                                                 fontSize: 17,
                                                 fontWeight: FontWeight.bold,
-                                                color: greyDark,
+                                                color: appWhite,
                                               ),
                                             ),
                                           ],
@@ -570,19 +603,50 @@ class _ReturnsPageState extends State<ReturnsPage> {
                                           mainAxisAlignment:
                                               MainAxisAlignment.spaceBetween,
                                           children: [
-                                            const Text(
+                                            Text(
                                               'Billed Mode',
                                               style: TextStyle(
                                                 fontSize: 17,
-                                                color: greyDark,
+                                                color:
+                                                    appWhite.withOpacity(0.8),
                                               ),
                                             ),
                                             Text(
                                               Utils.parseString(
                                                   _selectedBill?.paymentMode),
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 17,
-                                                color: greyDark,
+                                                color:
+                                                    appWhite.withOpacity(0.8),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(
+                                          height: 32,
+                                        ),
+                                        dashedLine(),
+                                        const SizedBox(
+                                          height: 16,
+                                        ),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            const Text(
+                                              'Return Total',
+                                              style: TextStyle(
+                                                  fontSize: 19,
+                                                  color: appWhite,
+                                                  fontWeight: FontWeight.bold),
+                                            ),
+                                            Text(
+                                              Utils.parseCash(_returnableAmount
+                                                  .toStringAsFixed(2)),
+                                              style: const TextStyle(
+                                                fontSize: 19,
+                                                fontWeight: FontWeight.bold,
+                                                color: appWhite,
                                               ),
                                             ),
                                           ],
@@ -595,35 +659,10 @@ class _ReturnsPageState extends State<ReturnsPage> {
                                               MainAxisAlignment.spaceBetween,
                                           children: [
                                             const Text(
-                                              'Return Total',
-                                              style: TextStyle(
-                                                  fontSize: 19,
-                                                  color: appGrey,
-                                                  fontWeight: FontWeight.bold),
-                                            ),
-                                            Text(
-                                              Utils.parseCash(_returnableAmount
-                                                  .toStringAsFixed(2)),
-                                              style: const TextStyle(
-                                                fontSize: 19,
-                                                fontWeight: FontWeight.bold,
-                                                color: appGrey,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(
-                                          height: 8,
-                                        ),
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            const Text(
                                               'Return Payment Mode',
                                               style: TextStyle(
                                                 fontSize: 17,
-                                                color: greyDark,
+                                                color: appWhite,
                                               ),
                                             ),
                                             SizedBox(
@@ -634,6 +673,14 @@ class _ReturnsPageState extends State<ReturnsPage> {
                                               child: AppDropdownInput<String?>(
                                                 getLabel: (value) =>
                                                     value ?? "",
+                                                fillColor:
+                                                    appWhite.withOpacity(0.1),
+                                                iconEnabledColor: appWhite,
+                                                labelStyle: const TextStyle(
+                                                    color: appWhite),
+                                                dropdownColor: appGreyMedium,
+                                                style: const TextStyle(
+                                                    color: appWhite),
                                                 options: AppLists.paymentMode,
                                                 value: _paymentMode,
                                                 onChanged: (val) {
@@ -723,15 +770,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
       padding: const EdgeInsets.all(16.0),
       margin: const EdgeInsets.symmetric(horizontal: 8.0),
       decoration: BoxDecoration(
-        color: secondaryColor,
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor.withOpacity(0.6),
-            offset: const Offset(16, 8),
-            blurRadius: 28,
-            spreadRadius: 10,
-          ),
-        ],
+        color: appWhite.withOpacity(0.1),
         borderRadius: const BorderRadius.all(
           Radius.circular(15),
         ),
@@ -745,14 +784,16 @@ class _ReturnsPageState extends State<ReturnsPage> {
             child: TextFormField(
               controller: _invoiceIDController,
               onChanged: (val) {},
+              style: const TextStyle(color: appWhite),
               decoration: InputDecoration(
                 hintText: 'Invoice Number',
+                hintStyle: const TextStyle(color: appGreyMedium),
                 isDense: true,
                 border: OutlineInputBorder(
                   borderSide: BorderSide.none,
                   borderRadius: BorderRadius.circular(24.0),
                 ),
-                fillColor: greyLightest,
+                fillColor: appWhite.withOpacity(0.15),
                 filled: true,
               ),
             ),
@@ -769,6 +810,42 @@ class _ReturnsPageState extends State<ReturnsPage> {
                     ))
         ],
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<BillsBloc, BillsState>(
+      listener: _listener,
+      builder: (context, state) {
+        return Scaffold(
+          backgroundColor: appBgColor,
+          appBar: AppBar(
+            backgroundColor: appBgColor,
+            elevation: 0,
+            title: const Text(
+              'Invoice Returns',
+              style: TextStyle(
+                color: appWhite,
+              ),
+            ),
+          ),
+          body: SafeArea(
+              child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildSearchBar(context),
+                const SizedBox(
+                  height: 16,
+                ),
+                _buildBillDetails(),
+              ],
+            ),
+          )),
+        );
+      },
     );
   }
 }

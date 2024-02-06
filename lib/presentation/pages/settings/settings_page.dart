@@ -1,4 +1,3 @@
-
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -87,7 +86,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: appBgColor,
       body: BlocConsumer<AdminBloc, AdminState>(
         bloc: _adminBloc,
         listener: _adminBlocListener,
@@ -121,19 +120,21 @@ class _SettingsPageState extends State<SettingsPage> {
                                 context
                                     .pushNamed(AppRoutes.adminUpdatePassword);
                               },
-                              child: const CardWidget(
-                                child: Row(
+                              child: CardWidget(
+                                color: appWhite.withOpacity(0.1),
+                                child: const Row(
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
                                         'Update Admin Password',
                                         style: TextStyle(
-                                            fontWeight: FontWeight.bold),
+                                            fontWeight: FontWeight.bold,
+                                            color: appWhite),
                                       ),
                                       Icon(
                                         Icons.arrow_forward_ios,
-                                        color: primaryColor,
+                                        color: appWhite,
                                       )
                                     ]),
                               ),
@@ -154,12 +155,13 @@ class _SettingsPageState extends State<SettingsPage> {
       height: MediaQuery.of(context).size.height * 0.3,
       width: double.infinity,
       child: CardWidget(
+        color: appWhite.withOpacity(0.1),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               "Backup Directory",
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(fontWeight: FontWeight.bold, color: appWhite),
             ),
             const SizedBox(
               height: 16.0,
@@ -167,13 +169,14 @@ class _SettingsPageState extends State<SettingsPage> {
             const Wrap(children: [
               Text(
                 "Selected Directory will be used for all Backup purpose.",
+                style: TextStyle(color: appGreyMedium),
               ),
               SizedBox(
                 width: 4,
               ),
               Icon(
                 Icons.info_outline,
-                color: primaryColor,
+                color: appGreyMedium,
               )
             ]),
             _isDriversLoading
@@ -207,17 +210,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                     MediaQuery.of(context).size.height * 0.1,
                                 width: MediaQuery.of(context).size.height * 0.1,
                                 clipBehavior: Clip.hardEdge,
-                                decoration: BoxDecoration(
+                                decoration: const BoxDecoration(
                                   color: secondaryColor1,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: shadowColor.withOpacity(0.6),
-                                      offset: const Offset(16, 8),
-                                      blurRadius: 28,
-                                      spreadRadius: 10,
-                                    ),
-                                  ],
-                                  borderRadius: const BorderRadius.all(
+                                  borderRadius: BorderRadius.all(
                                     Radius.circular(15),
                                   ),
                                 ),
@@ -262,12 +257,13 @@ class _SettingsPageState extends State<SettingsPage> {
       height: MediaQuery.of(context).size.height * 0.38,
       width: double.infinity,
       child: CardWidget(
+        color: appWhite.withOpacity(0.1),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               "Printers",
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(fontWeight: FontWeight.bold, color: appWhite),
             ),
             const SizedBox(
               height: 16.0,
@@ -275,13 +271,14 @@ class _SettingsPageState extends State<SettingsPage> {
             const Wrap(children: [
               Text(
                 "Selected Printer will be used for all printing purposes.",
+                style: TextStyle(color: appGreyMedium),
               ),
               SizedBox(
                 width: 4,
               ),
               Icon(
                 Icons.info_outline,
-                color: primaryColor,
+                color: appGreyMedium,
               )
             ]),
             _isDriversLoading
@@ -328,8 +325,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   _printersList[index].name,
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
-                                    fontSize: 13.0,
-                                  ),
+                                      fontSize: 13.0, color: appWhite),
                                 ),
                               ),
                               const SizedBox(
@@ -363,12 +359,13 @@ class _SettingsPageState extends State<SettingsPage> {
       height: MediaQuery.of(context).size.height * 0.3,
       width: double.infinity,
       child: CardWidget(
+        color: appWhite.withOpacity(0.1),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               "Primary Directory",
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(fontWeight: FontWeight.bold, color: appWhite),
             ),
             const SizedBox(
               height: 16.0,
@@ -376,13 +373,14 @@ class _SettingsPageState extends State<SettingsPage> {
             const Wrap(children: [
               Text(
                 "Selected Directory will be used for all data storage purpose.",
+                style: TextStyle(color: appGreyMedium),
               ),
               SizedBox(
                 width: 4,
               ),
               Icon(
                 Icons.info_outline,
-                color: primaryColor,
+                color: appGreyMedium,
               )
             ]),
             _isDriversLoading
@@ -416,17 +414,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                     MediaQuery.of(context).size.height * 0.1,
                                 width: MediaQuery.of(context).size.height * 0.1,
                                 clipBehavior: Clip.hardEdge,
-                                decoration: BoxDecoration(
+                                decoration: const BoxDecoration(
                                   color: primaryColor,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: shadowColor.withOpacity(0.6),
-                                      offset: const Offset(16, 8),
-                                      blurRadius: 28,
-                                      spreadRadius: 10,
-                                    ),
-                                  ],
-                                  borderRadius: const BorderRadius.all(
+                                  borderRadius: BorderRadius.all(
                                     Radius.circular(15),
                                   ),
                                 ),

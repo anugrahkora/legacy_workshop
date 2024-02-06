@@ -5,7 +5,10 @@ class SnackBarHelper {
   static void showInfo(BuildContext context, String? message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
         backgroundColor: primaryColor,
+        duration: const Duration(milliseconds: 1500),
         content: Text(message ?? AppStrings.failed),
       ),
     );
@@ -14,7 +17,10 @@ class SnackBarHelper {
   static void showSuccess(BuildContext context, String? message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: Colors.greenAccent,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        backgroundColor: Colors.green,
+        duration: const Duration(milliseconds: 1500),
         content: Text(message ?? AppStrings.failed),
       ),
     );
@@ -23,7 +29,10 @@ class SnackBarHelper {
   static void showWarning(BuildContext context, String? message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
         backgroundColor: Colors.amber,
+        duration: const Duration(milliseconds: 1500),
         content: Text(message ?? AppStrings.failed),
       ),
     );
@@ -32,7 +41,10 @@ class SnackBarHelper {
   static void showError(BuildContext context, String? message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
         backgroundColor: Colors.redAccent,
+        duration: const Duration(milliseconds: 1500),
         content: Text(message ?? AppStrings.failed),
       ),
     );

@@ -17,6 +17,7 @@ import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/presentation/pages/bills/widgets/heading_text_field.dart';
 import 'package:legacy_workshop/presentation/pages/bills/widgets/table_text_field.dart';
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
+import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/input_helper.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
@@ -65,7 +66,6 @@ class _EditBillsPageState extends State<EditBillsPage> {
     'MRP',
     'Discount %',
     'Item Total',
-    ''
   ];
   List<PartialPayment> _partialPayments = [];
   Item? _selectedItemToAdd;
@@ -120,7 +120,14 @@ class _EditBillsPageState extends State<EditBillsPage> {
           _subTotalController.text = Utils.parseString(_selectedBill?.subTotal);
           _balanceDueController.text =
               Utils.parseString(_selectedBill?.balanceDue);
-          _selectedPaymentMode = _selectedBill?.paymentMode;
+          final mode = _selectedBill?.paymentMode;
+
+          if (mode != null && mode.isEmpty) {
+            _selectedPaymentMode = null;
+          } else {
+            _selectedPaymentMode = mode;
+          }
+
           _partialPayment = _selectedBill?.isPartiallyPaid ?? false;
           _partialPayments = _selectedBill?.partialPayments ?? [];
           if (_partialPayments.isNotEmpty) {
@@ -189,171 +196,27 @@ class _EditBillsPageState extends State<EditBillsPage> {
                     child: SizedBox(
                       child: Text(
                         "${index + 1}",
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, color: appWhite),
                       ),
                     ),
                   )),
-              TableCell(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-                  child: SearchField<Item>(
-                    searchStyle: const TextStyle(fontWeight: FontWeight.w500),
-                    controller:
-                        TextEditingController(text: bill.items![index].itemId),
-                    autovalidateMode: AutovalidateMode.always,
-                    searchInputDecoration: const InputDecoration(
-                        contentPadding:
-                            EdgeInsets.symmetric(vertical: 0, horizontal: 8),
-                        border: InputBorder.none,
-                        fillColor: bgColor,
-                        filled: true),
-                    onSuggestionTap: (searchItem) {
-                      if (searchItem.item != null) {
-                        // _billsBloc.add(UpdateAddedBillItem(
-                        //     newItem: searchItem.item!,
-                        //     oldItem: bill.items![index]));
-                      }
-                    },
-                    maxSuggestionsInViewPort: 7,
-                    onSearchTextChanged: (searchEntry) {
-                      return _itemsList
-                          .where((element) =>
-                              element.itemName
-                                  .toLowerCase()
-                                  .contains(searchEntry) ||
-                              element.itemId
-                                  .toLowerCase()
-                                  .contains(searchEntry))
-                          .map((e) => SearchFieldListItem<Item>(
-                                e.itemName,
-                                item: e,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8.0),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        e.itemId,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ))
-                          .toList();
-                    },
-                    itemHeight: 72,
-                    suggestions: _itemsList
-                        .map(
-                          (e) => SearchFieldListItem<Item>(
-                            e.itemName,
-                            item: e,
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    e.itemId,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-              ),
-              TableCell(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-                  child: SearchField<Item>(
-                    searchStyle: const TextStyle(fontWeight: FontWeight.w500),
-                    controller: TextEditingController(
-                        text: bill.items![index].itemName),
-                    autovalidateMode: AutovalidateMode.always,
-                    searchInputDecoration: const InputDecoration(
-                        contentPadding:
-                            EdgeInsets.symmetric(vertical: 0, horizontal: 8),
-                        border: InputBorder.none,
-                        fillColor: bgColor,
-                        filled: true),
-                    onSuggestionTap: (searchItem) {
-                      if (searchItem.item != null) {
-                        // _billsBloc.add(
-                        //   UpdateAddedBillItem(
-                        //       newItem: searchItem.item!,
-                        //       oldItem: bill.items![index]),
-                        // );
-                      }
-                    },
-                    maxSuggestionsInViewPort: 7,
-                    onSearchTextChanged: (searchEntry) {
-                      return _itemsList
-                          .where((element) =>
-                              element.itemName
-                                  .toLowerCase()
-                                  .contains(searchEntry) ||
-                              element.itemId
-                                  .toLowerCase()
-                                  .contains(searchEntry))
-                          .map((e) => SearchFieldListItem<Item>(
-                                e.itemName,
-                                item: e,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8.0),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        e.itemName,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ))
-                          .toList();
-                    },
-                    itemHeight: 72,
-                    suggestions: _itemsList
-                        .map(
-                          (e) => SearchFieldListItem<Item>(
-                            e.itemName,
-                            item: e,
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    e.itemName,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
+              tableTextField(
+                isReadOnly: true,
+                controller:
+                    TextEditingController(text: bill.items![index].itemId),
+                onChanged: (mrp) {},
+                onEditingComplete: () {},
               ),
               tableTextField(
+                isReadOnly: true,
+                controller:
+                    TextEditingController(text: bill.items![index].itemName),
+                onChanged: (mrp) {},
+                onEditingComplete: () {},
+              ),
+              tableTextField(
+                isReadOnly: true,
                 textAlign: TextAlign.end,
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,
@@ -370,6 +233,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
                 },
               ),
               tableTextField(
+                isReadOnly: true,
                 textAlign: TextAlign.end,
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r"[0-9.]")),
@@ -384,6 +248,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
                 },
               ),
               tableTextField(
+                isReadOnly: true,
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r"[0-9.]")),
                 ],
@@ -409,41 +274,41 @@ class _EditBillsPageState extends State<EditBillsPage> {
                   // _saveBill(bill);
                 },
               ),
-              TableCell(
-                  child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.close,
-                    color: greyLight,
-                  ),
-                  onPressed: () {
-                    if (_selectedBill != null && _selectedBill!.items != null) {
-                      _selectedBill!.items!.removeAt(index);
-                      _itemTotalControllers =
-                          _buildItemTotalTextFields(_selectedBill!);
-                      _itemTotals = _generateItemTotalsList(_selectedBill!);
-                      _calculateItemTotal(_selectedBill!);
-                      _saveBill(_selectedBill);
-                      _subTotalController.text = Utils.getSubTotal(_itemTotals);
+              // TableCell(
+              //     child: Padding(
+              //   padding: const EdgeInsets.symmetric(vertical: 8),
+              //   child: IconButton(
+              //     icon: const Icon(
+              //       Icons.close,
+              //       color: greyLight,
+              //     ),
+              //     onPressed: () {
+              //       if (_selectedBill != null && _selectedBill!.items != null) {
+              //         _selectedBill!.items!.removeAt(index);
+              //         _itemTotalControllers =
+              //             _buildItemTotalTextFields(_selectedBill!);
+              //         _itemTotals = _generateItemTotalsList(_selectedBill!);
+              //         _calculateItemTotal(_selectedBill!);
+              //         _saveBill(_selectedBill);
+              //         _subTotalController.text = Utils.getSubTotal(_itemTotals);
 
-                      _selectedBill?.balanceDue = _balanceDueController.text;
-                      double cash =
-                          double.tryParse(_grandTotalController.text) ?? 0;
-                      double tenderCash =
-                          double.tryParse(_tenderCashController.text) ?? 0;
+              //         _selectedBill?.balanceDue = _balanceDueController.text;
+              //         double cash =
+              //             double.tryParse(_grandTotalController.text) ?? 0;
+              //         double tenderCash =
+              //             double.tryParse(_tenderCashController.text) ?? 0;
 
-                      _balanceController.text =
-                          (tenderCash - cash).toStringAsFixed(2);
-                      _selectedBill?.balance = _balanceController.text;
+              //         _balanceController.text =
+              //             (tenderCash - cash).toStringAsFixed(2);
+              //         _selectedBill?.balance = _balanceController.text;
 
-                      _dataRows = _buildDataRows(_selectedBill!);
-                    }
+              //         _dataRows = _buildDataRows(_selectedBill!);
+              //       }
 
-                    setState(() {});
-                  },
-                ),
-              ))
+              //       setState(() {});
+              //     },
+              //   ),
+              // ))
             ]);
       });
     } else {
@@ -533,17 +398,6 @@ class _EditBillsPageState extends State<EditBillsPage> {
     return discount.toStringAsFixed(2);
   }
 
-  String _calculatePaidAmount(String amount) {
-    String res = amount;
-    double tenderCash = double.tryParse(amount) ?? 0;
-    double grandTotal = double.tryParse(_grandTotalController.text) ?? 0;
-
-    if (tenderCash > grandTotal) {
-      res = _grandTotalController.text;
-    }
-    return res;
-  }
-
   List<Item> _getItems(List<Item>? items) {
     List<Item> data = [];
 
@@ -564,33 +418,6 @@ class _EditBillsPageState extends State<EditBillsPage> {
     }
 
     return data;
-  }
-
-  void _onEnterPressed() {
-    if (_selectedItemToAdd != null && _selectedBill != null) {
-      _billsBloc.add(AddNewItemToBillEvent(bill: _selectedBill!, items: [
-        Item(
-          itemId: _selectedItemToAdd!.itemId,
-          itemName: _selectedItemToAdd!.itemName,
-          mrp: _selectedItemToAdd!.mrp,
-          qty: 1,
-          mop: _selectedItemToAdd!.mop,
-          gst: _selectedItemToAdd!.gst,
-          discountPercentage: _selectedItemToAdd!.discountPercentage,
-          hsnCode: _selectedItemToAdd!.hsnCode,
-        )
-      ]));
-    } else {
-      if (_itemDetailsController.text.isNotEmpty) {
-        _selectedItemToAdd = _itemsList.firstWhereOrNull((element) =>
-            element.itemName
-                .toLowerCase()
-                .contains(_itemDetailsController.text) ||
-            element.itemId.toLowerCase().contains(_itemDetailsController.text));
-        _itemDetailsController.text = _selectedItemToAdd?.itemName ?? '';
-      }
-    }
-    setState(() {});
   }
 
   void _billsListener(BuildContext context, BillsState state) {
@@ -695,44 +522,16 @@ class _EditBillsPageState extends State<EditBillsPage> {
       _isUpdateLoading = state.isLoading;
     }
     if (state is BillUpdatedState) {
-      SnackBarHelper.showSuccess(context, 'Transaction Has Been Updated');
-
       context.pop();
     }
     if (state is BillDeleteLoadingStateState) {
       _isDeleteLoading = state.isLoading;
     }
     if (state is BillDeletedState) {
-      SnackBarHelper.showSuccess(context, 'Transaction Has Been Deleted');
-
       context.pop();
     }
 
     setState(() {});
-  }
-
-  void _calculateRoundOffs(Bill bill) {
-    _roundOffController.text =
-        ((double.tryParse(bill.subTotal ?? '0') ?? 0).floorToDouble() -
-                (double.tryParse(bill.subTotal ?? '0') ?? 0))
-            .abs()
-            .toStringAsFixed(2);
-
-    _grandTotalController.text =
-        (((double.tryParse(bill.subTotal ?? '0') ?? 0) -
-                ((double.tryParse(_roundOffController.text) ?? 0))))
-            .toStringAsFixed(2);
-
-    _cashController.text = _grandTotalController.text;
-    _saveBill(bill);
-  }
-
-  void _calculateBalance(Bill? bill) {
-    double cash = double.tryParse(_grandTotalController.text) ?? 0;
-    double tenderCash = double.tryParse(_tenderCashController.text) ?? 0;
-
-    _balanceController.text = (tenderCash - cash).toStringAsFixed(2);
-    _saveBill(bill);
   }
 
   void _settleDue(Bill? bill) {
@@ -749,17 +548,6 @@ class _EditBillsPageState extends State<EditBillsPage> {
     _selectedBill?.balanceDue = _balanceDueController.text;
   }
 
-  void _calculateBalanceDue(Bill? bill) {
-    double cash = double.tryParse(_grandTotalController.text) ?? 0;
-    double tenderCash = double.tryParse(_tenderCashController.text) ?? 0;
-    if ((cash - tenderCash).isNegative) {
-      _balanceDueController.text = '0';
-    } else {
-      _balanceDueController.text = (cash - tenderCash).toStringAsFixed(2);
-    }
-    _saveBill(bill);
-  }
-
   void _clearValues() {
     _cashController.clear();
 
@@ -774,660 +562,666 @@ class _EditBillsPageState extends State<EditBillsPage> {
     _paymentMode = 'Cash';
   }
 
-  List<String> _getPartialPaymentModes() {
-    List<String> res = [];
-    res.addAll(AppLists.paymentMode);
-    if (_partialPayments.isNotEmpty) {
-      for (var element in _partialPayments) {
-        res.remove(element.paymentMode);
-      }
-    }
-    return res;
-  }
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
         FocusScope.of(context).requestFocus(_keyBoardFocusNode);
       },
-      child: KeyboardListener(
-        autofocus: true,
-        focusNode: _keyBoardFocusNode,
-        onKeyEvent: (keyEvent) async {
-          if (keyEvent is KeyDownEvent) {
-            if (keyEvent.physicalKey == PhysicalKeyboardKey.controlLeft) {
-              _keyEvents.add(PhysicalKeyboardKey.controlLeft);
-            } else if (keyEvent.physicalKey ==
-                PhysicalKeyboardKey.controlRight) {
-              _keyEvents.add(PhysicalKeyboardKey.controlRight);
-            } else if (keyEvent.physicalKey == PhysicalKeyboardKey.keyP) {
-              if (_keyEvents.contains(PhysicalKeyboardKey.controlLeft) ||
-                  _keyEvents.contains(PhysicalKeyboardKey.controlRight)) {
-                if (_selectedBill != null && _selectedBill!.items == null ||
-                    _selectedBill!.items!.isEmpty) {
-                  SnackBarHelper.showWarning(context, 'No Items Added');
-                  return;
-                } else {
-                  _calculateRoundOffs(_selectedBill!);
-                  _clearValues();
-                }
-                await _showPrintPopup(context).then((print) {
-                  if (print != null && print) {
-                    _billsBloc.add(PrintBillEvent());
-                  }
-                });
-                _keyEvents.clear();
-              }
-            }
-          }
-        },
-        child: BlocConsumer<BillsBloc, BillsState>(
-          listener: _billsListener,
-          bloc: _billsBloc,
-          builder: (context, state) {
-            return _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : Row(
-                    children: [
-                      Expanded(
-                        child: Scaffold(
-                          bottomSheet: Row(
-                            children: [
-                              Expanded(
-                                child: Container(
-                                  padding: const EdgeInsets.all(16.0),
-                                  color: primaryColor.withOpacity(0.1),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      TextButton(
-                                          onPressed: () {
-                                            context.pop();
-                                          },
-                                          child: const Text(
-                                            'Discard',
-                                            style: TextStyle(
-                                              color: greyDark,
-                                            ),
-                                          )),
-                                      const SizedBox(
-                                        width: 16,
-                                      ),
-                                      TextButton(
-                                        onPressed: () {
-                                          if (_selectedBill != null) {
-                                            showDialog(
-                                              context: context,
-                                              barrierDismissible: false,
-                                              builder: (context) {
-                                                return AlertDialog(
-                                                  title: const Text(
-                                                      'This Process is Irreversible. Do you want to proceed?'),
-                                                  content: Container(
-                                                    padding:
-                                                        const EdgeInsets.all(
-                                                            16),
-                                                    decoration: BoxDecoration(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              8),
-                                                      color: greyLightest,
-                                                    ),
-                                                    child: Column(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .start,
-                                                      children: [
-                                                        Text(
-                                                          'Invoice ID  ${_selectedBill!.invoiceId}',
-                                                          style:
-                                                              const TextStyle(
-                                                                  color:
-                                                                      greyDark),
-                                                        ),
-                                                        const SizedBox(
-                                                          height: 8,
-                                                        ),
-                                                        Text(
-                                                          'No of Items  ${_selectedBill!.items?.length}',
-                                                          style:
-                                                              const TextStyle(
-                                                                  color:
-                                                                      greyDark),
-                                                        ),
-                                                        const SizedBox(
-                                                          height: 8,
-                                                        ),
-                                                        Text(
-                                                          'Grand Total  ${Utils.parseCash(_selectedBill!.grandTotal)}',
-                                                          style:
-                                                              const TextStyle(
-                                                            fontSize: 17,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  actions: [
-                                                    TextButton(
-                                                        onPressed: () {
-                                                          context.pop();
-                                                        },
-                                                        child: const Text(
-                                                          AppStrings.cancel,
-                                                          style: TextStyle(
-                                                              color: greyLight),
-                                                        )),
-                                                    TextButton(
-                                                        onPressed: () {
-                                                          _billsBloc.add(
-                                                              DeleteBillEvent(
-                                                                  billToDelete:
-                                                                      _selectedBill!));
-                                                          context.pop();
-                                                        },
-                                                        child: const Text(
-                                                          'Delete Transaction',
-                                                          style: TextStyle(
-                                                              color: Colors
-                                                                  .redAccent),
-                                                        )),
-                                                  ],
-                                                );
-                                              },
-                                            );
-                                          }
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.all(10),
-                                          child: _isDeleteLoading
-                                              ? const SizedBox(
-                                                  height: 25,
-                                                  width: 25,
-                                                  child: Center(
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                            strokeWidth: 2,
-                                                            color: Colors
-                                                                .redAccent),
-                                                  ),
-                                                )
-                                              : const Text(
-                                                  'Delete Transaction',
-                                                  style: TextStyle(
-                                                      color: Colors.redAccent),
-                                                ),
-                                        ),
-                                      ),
-                                      const SizedBox(
-                                        width: 16,
-                                      ),
-                                      TextButton(
-                                        style: const ButtonStyle(
-                                            backgroundColor:
-                                                MaterialStatePropertyAll(
-                                                    Colors.green)),
-                                        onPressed: () {
-                                          if (_selectedBill != null) {
-                                            log(_selectedBill!
-                                                .toJson()
-                                                .toString());
-                                            _billsBloc.add(UpdateBillEvent(
-                                                billToUpdate: _selectedBill!));
-                                          }
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.all(10),
-                                          child: _isUpdateLoading
-                                              ? const SizedBox(
-                                                  height: 25,
-                                                  width: 25,
-                                                  child: Center(
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                            strokeWidth: 2,
-                                                            color:
-                                                                Colors.white),
-                                                  ),
-                                                )
-                                              : const Text(
-                                                  'Update Transaction',
-                                                  style: TextStyle(
-                                                      color: Colors.white),
-                                                ),
-                                        ),
-                                      ),
-                                    ],
+      child: BlocConsumer<BillsBloc, BillsState>(
+        listener: _billsListener,
+        bloc: _billsBloc,
+        builder: (context, state) {
+          return Scaffold(
+            bottomSheet: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(16.0),
+                    color: appRed,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                            onPressed: () {
+                              context.pop();
+                            },
+                            child: Text(
+                              'Discard',
+                              style: TextStyle(
+                                color: appWhite.withOpacity(0.8),
+                              ),
+                            )),
+                        const SizedBox(
+                          width: 16,
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            if (_selectedBill != null) {
+                              _showDeleteTransactionDialog(context);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            child: _isDeleteLoading
+                                ? const SizedBox(
+                                    height: 25,
+                                    width: 25,
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.redAccent),
+                                    ),
+                                  )
+                                : const Text(
+                                    'Delete Transaction',
+                                    style: TextStyle(color: appWhite),
                                   ),
+                          ),
+                        ),
+                        const SizedBox(
+                          width: 16,
+                        ),
+                        TextButton(
+                          style: const ButtonStyle(
+                              backgroundColor:
+                                  MaterialStatePropertyAll(Colors.green)),
+                          onPressed: () {
+                            if (_selectedBill != null) {
+                              if (_selectedPaymentMode == null &&
+                                  !_partialPayment) {
+                                SnackBarHelper.showError(context,
+                                    'Please Select a payment mode if No partial payments are applicable');
+                              } else {
+                                log(_selectedBill!.toJson().toString());
+                                _billsBloc.add(UpdateBillEvent(
+                                    billToUpdate: _selectedBill!));
+                              }
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            child: _isUpdateLoading
+                                ? const SizedBox(
+                                    height: 25,
+                                    width: 25,
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2, color: Colors.white),
+                                    ),
+                                  )
+                                : const Text(
+                                    'Update Transaction',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: appBgColor,
+            appBar: AppBar(
+              backgroundColor: appBgColor,
+              elevation: 0,
+              iconTheme: const IconThemeData(color: appWhite),
+              title: Text(
+                Utils.parseString(_selectedBill?.customerName),
+                style: const TextStyle(
+                  color: appWhite,
+                ),
+              ),
+            ),
+            body: SafeArea(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _headingSection(context,
+                              customerName: TextEditingController(
+                                  text: _selectedBill?.customerName),
+                              onCustomerNameChanged: (name) {
+                                _selectedBill?.customerName = name;
+                              },
+                              customerNumber: TextEditingController(
+                                  text: _selectedBill?.customerMobile),
+                              onCustomerNumberChanged: (number) {
+                                _selectedBill?.customerMobile = number;
+                              },
+                              vehicleNumber: TextEditingController(
+                                  text: _selectedBill?.vehicleNumber),
+                              onVehicleNumberChanged: (reg) {
+                                _selectedBill?.vehicleNumber = reg;
+                              },
+                              dateText: TextEditingController(
+                                  text: DateHelper.convertDateToString(
+                                      _selectedBill?.invoiceDate)),
+                              billNumber: TextEditingController(
+                                  text: _selectedBill?.invoiceId),
+                              odometerReading: TextEditingController(
+                                  text: _selectedBill?.odometerReading),
+                              onOdometerChanged: (odo) {
+                                _selectedBill?.odometerReading = odo;
+                              },
+                              onDateSelected: null),
+                          // _addItemSectionNew(
+                          //   context,
+                          // ),
+                          _buildBody(
+                            context,
+                            dataRows: _dataRows,
+                          ),
+                          Container(
+                            width: MediaQuery.of(context).size.width * 0.35,
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _showCashSplit(
+                                  label: 'Sub Total',
+                                  value:
+                                      Utils.parseCash(_subTotalController.text),
                                 ),
-                              ),
-                            ],
-                          ),
-                          backgroundColor: secondaryColor,
-                          appBar: AppBar(
-                            backgroundColor: secondaryColor,
-                            elevation: 0,
-                            iconTheme: const IconThemeData(color: primaryColor),
-                            title: Text(
-                              Utils.parseString(_selectedBill?.customerName),
-                              style: const TextStyle(
-                                color: primaryColor,
-                              ),
-                            ),
-                          ),
-                          body: SafeArea(
-                            child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  _headingSection(context,
-                                      customerName: TextEditingController(
-                                          text: _selectedBill?.customerName),
-                                      onCustomerNameChanged: (name) {
-                                        _selectedBill?.customerName = name;
+                                _showCashSplitEditable(
+                                  controller: _roundOffController,
+                                  onChanged: (val) {
+                                    _grandTotalController.text =
+                                        (((double.tryParse(_selectedBill
+                                                            ?.subTotal ??
+                                                        '0') ??
+                                                    0)) -
+                                                ((double.tryParse(val) ?? 0)))
+                                            .toStringAsFixed(2);
+                                    _selectedBill?.grandTotal =
+                                        _grandTotalController.text;
+                                    _selectedBill?.roundoff = val;
+                                    _balanceController.text =
+                                        (((double.tryParse(_tenderCashController
+                                                        .text) ??
+                                                    0)) -
+                                                ((double.tryParse(
+                                                        _grandTotalController
+                                                            .text) ??
+                                                    0)))
+                                            .toStringAsFixed(2);
+                                    _selectedBill?.balance =
+                                        _balanceController.text;
+                                    setState(() {});
+                                  },
+                                  label: 'Round Off (-)',
+                                  value:
+                                      "- ${Utils.parseCash(_selectedBill?.roundoff)}",
+                                ),
+                                _dashedLine(),
+                                _showCashSplitHeading(
+                                  label: 'Grand Total',
+                                  value: Utils.parseCash(
+                                      _grandTotalController.text),
+                                ),
+                                _showCashSplitEditable(
+                                  controller: _receivedAmountController,
+                                  onChanged: (val) {
+                                    double cash = double.tryParse(
+                                            _grandTotalController.text) ??
+                                        0;
+                                    double received = double.tryParse(val) ?? 0;
+
+                                    if ((cash - received).isNegative) {
+                                      _balanceDueController.text = '0';
+                                      _balanceController.text =
+                                          (cash - received).toStringAsFixed(2);
+                                      _selectedBill?.balanceDue = '0';
+
+                                      _selectedBill?.balance =
+                                          (received - cash).toStringAsFixed(2);
+                                      _selectedBill?.cash = val;
+                                    } else {
+                                      _balanceDueController.text =
+                                          (cash - received).toStringAsFixed(2);
+                                      _tenderCashController.text = val;
+                                      _selectedBill?.balanceDue =
+                                          (cash - received).toStringAsFixed(2);
+                                      _selectedBill?.cash = val;
+                                      _selectedBill?.tenderCash = val;
+                                      _selectedBill?.balance =
+                                          (received - cash).isNegative
+                                              ? '0'
+                                              : (received - cash)
+                                                  .toStringAsFixed(2);
+                                    }
+                                    _selectedBill?.paidAmount = val;
+                                    _selectedBill?.tenderCash = val;
+                                    setState(() {});
+                                  },
+                                  label: 'Received Amount',
+                                  value: Utils.parseCash(
+                                      _selectedBill?.paidAmount),
+                                ),
+                                Row(
+                                  children: [
+                                    Checkbox(
+                                      value: _partialPayment,
+                                      activeColor: appRed,
+                                      side: const BorderSide(color: greyLight),
+                                      onChanged: (val) {
+                                        _partialPayment = val!;
+                                        if (!_partialPayment) {
+                                          _partialPayments = [];
+                                          _selectedBill?.partialPayments = [];
+                                          _selectedPaymentMode = 'Cash';
+                                        } else if (_partialPayment) {
+                                          _selectedPaymentMode = '';
+                                        }
+                                        _selectedBill?.isPartiallyPaid = val;
+
+                                        setState(() {});
                                       },
-                                      customerNumber: TextEditingController(
-                                          text: _selectedBill?.customerMobile),
-                                      onCustomerNumberChanged: (number) {
-                                        _selectedBill?.customerMobile = number;
-                                      },
-                                      vehicleNumber: TextEditingController(
-                                          text: _selectedBill?.vehicleNumber),
-                                      onVehicleNumberChanged: (reg) {
-                                        _selectedBill?.vehicleNumber = reg;
-                                      },
-                                      dateText: TextEditingController(
-                                          text: DateHelper.convertDateToString(
-                                              _selectedBill?.invoiceDate)),
-                                      billNumber: TextEditingController(
-                                          text: _selectedBill?.invoiceId),
-                                      odometerReading: TextEditingController(
-                                          text: _selectedBill?.odometerReading),
-                                      onOdometerChanged: (odo) {
-                                        _selectedBill?.odometerReading = odo;
-                                      },
-                                      onDateSelected: null),
-                                  // _addItemSectionNew(
-                                  //   context,
-                                  // ),
-                                  _buildBody(
-                                    context,
-                                    dataRows: _dataRows,
-                                  ),
-                                  Container(
-                                    width:
-                                        MediaQuery.of(context).size.width * 0.3,
-                                    padding: const EdgeInsets.all(16),
+                                    ),
+                                    const SizedBox(
+                                      width: 8,
+                                    ),
+                                    const Text(
+                                      'Partial Payment',
+                                      style: TextStyle(color: appGreyMedium),
+                                    ),
+                                  ],
+                                ),
+                                if (_partialPayment) ...[
+                                  DottedBorder(
+                                    borderType: BorderType.RRect,
+                                    color: appGreyMedium,
+                                    dashPattern: const [6, 6],
+                                    radius: const Radius.circular(8),
+                                    padding: const EdgeInsets.all(8),
                                     child: Column(
                                       crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
+                                          CrossAxisAlignment.end,
                                       children: [
-                                        _showCashSplit(
-                                          label: 'Sub Total',
-                                          value: Utils.parseCash(
-                                              _subTotalController.text),
-                                        ),
-                                        _showCashSplitEditable(
-                                          controller: _roundOffController,
-                                          onChanged: (val) {
-                                            _grandTotalController
-                                                .text = (((double.tryParse(
-                                                            _selectedBill
-                                                                    ?.subTotal ??
-                                                                '0') ??
-                                                        0)) -
-                                                    ((double.tryParse(val) ??
-                                                        0)))
-                                                .toStringAsFixed(2);
-                                            _selectedBill?.grandTotal =
-                                                _grandTotalController.text;
-                                            _selectedBill?.roundoff = val;
-                                            _balanceController
-                                                .text = (((double.tryParse(
-                                                            _tenderCashController
-                                                                .text) ??
-                                                        0)) -
-                                                    ((double.tryParse(
-                                                            _grandTotalController
-                                                                .text) ??
-                                                        0)))
-                                                .toStringAsFixed(2);
-                                            _selectedBill?.balance =
-                                                _balanceController.text;
-                                            setState(() {});
-                                          },
-                                          label: 'Round Off (-)',
-                                          value:
-                                              "- ${Utils.parseCash(_selectedBill?.roundoff)}",
-                                        ),
-                                        _dashedLine(),
-                                        _showCashSplitHeading(
-                                          label: 'Grand Total',
-                                          value: Utils.parseCash(
-                                              _grandTotalController.text),
-                                        ),
-                                        _showCashSplitEditable(
-                                          controller: _receivedAmountController,
-                                          onChanged: (val) {
-                                            double cash = double.tryParse(
-                                                    _grandTotalController
-                                                        .text) ??
-                                                0;
-                                            double received =
-                                                double.tryParse(val) ?? 0;
-                                            if ((cash - received).isNegative) {
-                                              _balanceDueController.text = '0';
-                                              _tenderCashController.text = '0';
-                                            } else {
-                                              _balanceDueController.text =
-                                                  (cash - received)
-                                                      .toStringAsFixed(2);
-                                              _tenderCashController.text = val;
-                                            }
-                                            _selectedBill?.balanceDue =
-                                                _balanceDueController.text;
-                                            _selectedBill?.tenderCash = '0';
-                                            _selectedBill?.balance = '0';
-                                            // _tenderCashController.text = '0';
-                                            _balanceController.clear();
-                                            _saveBill(_selectedBill!);
-                                            setState(() {});
-                                          },
-                                          label: 'Received Amount',
-                                          value: Utils.parseCash(
-                                              _selectedBill?.paidAmount),
-                                        ),
-                                        Row(
-                                          children: [
-                                            Checkbox(
-                                              value: _partialPayment,
-                                              side: const BorderSide(
-                                                  color: greyLight),
-                                              onChanged: (val) {
-                                                _partialPayment = val!;
-                                                if (!_partialPayment) {
-                                                  _partialPayments = [];
+                                        SizedBox(
+                                          width: MediaQuery.of(context)
+                                                  .size
+                                                  .width *
+                                              0.4,
+                                          child: ListView.builder(
+                                              shrinkWrap: true,
+                                              physics:
+                                                  const NeverScrollableScrollPhysics(),
+                                              itemCount:
+                                                  _partialPayments.length + 1,
+                                              itemBuilder: (context, index) {
+                                                if (index ==
+                                                    _partialPayments.length) {
+                                                  return TextButton(
+                                                      onPressed: () {
+                                                        _partialPayments.add(
+                                                            PartialPayment());
+                                                        _partialAmountControllers
+                                                            .add(
+                                                                TextEditingController());
+                                                        setState(() {});
+                                                      },
+                                                      child: const Text('Add'));
                                                 }
-                                                setState(() {});
-                                              },
-                                            ),
-                                            const SizedBox(
-                                              width: 8,
-                                            ),
-                                            const Text(
-                                              'Partial Payment',
-                                              style: TextStyle(
-                                                  color: appGreyMedium),
-                                            ),
-                                          ],
-                                        ),
-                                        if (_partialPayment) ...[
-                                          DottedBorder(
-                                            borderType: BorderType.RRect,
-                                            color: greyLight,
-                                            dashPattern: const [6, 6],
-                                            radius: const Radius.circular(8),
-                                            padding: const EdgeInsets.all(8),
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.end,
-                                              children: [
-                                                SizedBox(
-                                                  width: MediaQuery.of(context)
-                                                          .size
-                                                          .width *
-                                                      0.4,
-                                                  child: ListView.builder(
-                                                      shrinkWrap: true,
-                                                      physics:
-                                                          const NeverScrollableScrollPhysics(),
-                                                      itemCount:
-                                                          _partialPayments
-                                                                  .length +
-                                                              1,
-                                                      itemBuilder:
-                                                          (context, index) {
-                                                        if (index ==
-                                                            _partialPayments
-                                                                .length) {
-                                                          return TextButton(
-                                                              onPressed: () {
-                                                                _partialPayments
-                                                                    .add(
-                                                                        PartialPayment());
-                                                                _partialAmountControllers
-                                                                    .add(
-                                                                        TextEditingController());
-                                                                setState(() {});
-                                                              },
-                                                              child: const Text(
-                                                                  'Add'));
-                                                        }
-                                                        return Padding(
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .symmetric(
-                                                                  vertical: 2),
-                                                          child: Row(
-                                                            mainAxisAlignment:
-                                                                MainAxisAlignment
-                                                                    .spaceBetween,
-                                                            children: [
-                                                              Expanded(
-                                                                child:
-                                                                    AppDropdownInput<
-                                                                        String?>(
-                                                                  hintText:
-                                                                      'Payment Mode',
-                                                                  getLabel:
-                                                                      (value) =>
-                                                                          value ??
-                                                                          "",
-                                                                  options: AppLists
-                                                                      .paymentMode,
-                                                                  value: _partialPayments[
+                                                return Padding(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(vertical: 2),
+                                                  child: Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceBetween,
+                                                    children: [
+                                                      Expanded(
+                                                        child: AppDropdownInput<
+                                                            String?>(
+                                                          hintText:
+                                                              'Payment Mode',
+                                                          fillColor: appWhite
+                                                              .withOpacity(0.1),
+                                                          iconEnabledColor:
+                                                              appWhite,
+                                                          labelStyle:
+                                                              const TextStyle(
+                                                                  color:
+                                                                      appWhite),
+                                                          dropdownColor:
+                                                              appGreyMedium,
+                                                          style:
+                                                              const TextStyle(
+                                                                  color:
+                                                                      appWhite),
+                                                          getLabel: (value) =>
+                                                              value ?? "",
+                                                          options: AppLists
+                                                              .paymentMode,
+                                                          value:
+                                                              _partialPayments[
+                                                                      index]
+                                                                  .paymentMode,
+                                                          onChanged: (val) {
+                                                            setState(() {
+                                                              _partialPayments[
                                                                           index]
-                                                                      .paymentMode,
-                                                                  onChanged:
-                                                                      (val) {
-                                                                    setState(
-                                                                        () {
-                                                                      _partialPayments[
-                                                                              index]
-                                                                          .paymentMode = val;
-                                                                    });
-                                                                    _saveBill(
-                                                                        _selectedBill);
-                                                                  },
-                                                                ),
-                                                              ),
-                                                              const Spacer(),
-                                                              Expanded(
-                                                                child:
-                                                                    TextFormField(
-                                                                  textAlign:
-                                                                      TextAlign
-                                                                          .end,
-                                                                  controller:
-                                                                      _partialAmountControllers[
-                                                                          index],
-                                                                  style:
-                                                                      const TextStyle(
-                                                                    color:
-                                                                        greyDark,
-                                                                    fontSize:
-                                                                        19,
-                                                                  ),
-                                                                  decoration:
-                                                                      const InputDecoration(
-                                                                    isDense:
-                                                                        true,
-                                                                    enabledBorder:
-                                                                        OutlineInputBorder(
-                                                                            borderSide:
-                                                                                BorderSide(color: greyLight)),
-                                                                    border: OutlineInputBorder(
-                                                                        borderSide:
-                                                                            BorderSide(color: greyLight)),
-                                                                    prefix:
-                                                                        Text(
-                                                                      currency,
-                                                                      style: TextStyle(
-                                                                          fontWeight: FontWeight
-                                                                              .bold,
-                                                                          fontSize:
-                                                                              21),
-                                                                    ),
-                                                                  ),
-                                                                  onChanged:
-                                                                      (val) {
-                                                                    _partialPayments[
-                                                                            index]
-                                                                        .amount = val;
-                                                                    double
-                                                                        paidAmount =
-                                                                        0;
-                                                                    if (_partialPayments
-                                                                        .isNotEmpty) {
-                                                                      for (var payment
-                                                                          in _partialPayments) {
-                                                                        paidAmount =
-                                                                            paidAmount +
-                                                                                (double.tryParse(payment.amount ?? '0') ?? 0);
-                                                                      }
-                                                                    }
-                                                                    _partialBalanceController
-                                                                        .text = ((double.tryParse(_tenderCashController.text) ??
-                                                                                0) -
-                                                                            paidAmount)
-                                                                        .toStringAsFixed(
-                                                                            2);
-                                                                    _balanceDueController
-                                                                            .text =
-                                                                        _partialBalanceController
-                                                                            .text;
-                                                                    _saveBill(
-                                                                        _selectedBill);
-                                                                    setState(
-                                                                        () {});
-                                                                  },
-                                                                ),
-                                                              ),
-                                                            ],
+                                                                      .paymentMode =
+                                                                  val;
+                                                            });
+                                                            _saveBill(
+                                                                _selectedBill);
+                                                          },
+                                                        ),
+                                                      ),
+                                                      const Spacer(),
+                                                      Expanded(
+                                                        child: TextFormField(
+                                                          textAlign:
+                                                              TextAlign.end,
+                                                          controller:
+                                                              _partialAmountControllers[
+                                                                  index],
+                                                          style:
+                                                              const TextStyle(
+                                                            color: appWhite,
+                                                            fontSize: 19,
                                                           ),
-                                                        );
-                                                      }),
-                                                ),
-                                                Text(
-                                                  "Balance ${_partialBalanceController.text}",
-                                                  style: const TextStyle(
-                                                      color: greyDark),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                        // _showCashSplitEditableSub(
-                                        //   controller: _tenderCashController,
-                                        //   onChanged: (val) {
-                                        //     _calculateBalance(_selectedBill);
-                                        //   },
-                                        //   label: 'Tender Cash',
-                                        //   value: Utils.parseCash(
-                                        //       _tenderCashController.text),
-                                        // ),
-                                        // _showCashSplitSub(
-                                        //   label: 'Balance',
-                                        //   value: Utils.parseCash(
-                                        //       _balanceController.text),
-                                        // ),
-                                        _showCashSplit(
-                                          label: 'Balance Due',
-                                          value: Utils.parseCash(
-                                              _balanceDueController.text),
-                                        ),
-                                        if (!_partialPayment)
-                                          Padding(
-                                            padding: const EdgeInsets.all(8.0),
-                                            child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment
-                                                      .spaceBetween,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                const Expanded(
-                                                  flex: 2,
-                                                  child: Text(
-                                                    'Payment Mode',
-                                                    style: TextStyle(
-                                                      color: appGrey,
-                                                      fontSize: 17.0,
-                                                    ),
+                                                          decoration:
+                                                              InputDecoration(
+                                                            isDense: true,
+                                                            hintStyle:
+                                                                const TextStyle(
+                                                                    color:
+                                                                        appGreyMedium),
+                                                            border:
+                                                                OutlineInputBorder(
+                                                              borderSide:
+                                                                  BorderSide
+                                                                      .none,
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                          5.0),
+                                                            ),
+                                                            fillColor: appWhite
+                                                                .withOpacity(
+                                                                    0.1),
+                                                            filled: true,
+                                                            prefix: const Text(
+                                                              currency,
+                                                              style: TextStyle(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                  fontSize: 21),
+                                                            ),
+                                                          ),
+                                                          onChanged: (val) {
+                                                            _partialPayments[
+                                                                    index]
+                                                                .amount = val;
+                                                            double paidAmount =
+                                                                0;
+                                                            if (_partialPayments
+                                                                .isNotEmpty) {
+                                                              for (var payment
+                                                                  in _partialPayments) {
+                                                                paidAmount =
+                                                                    paidAmount +
+                                                                        (double.tryParse(payment.amount ??
+                                                                                '0') ??
+                                                                            0);
+                                                              }
+                                                            }
+                                                            _partialBalanceController
+                                                                .text = ((double.tryParse(_tenderCashController
+                                                                            .text) ??
+                                                                        0) -
+                                                                    paidAmount)
+                                                                .toStringAsFixed(
+                                                                    2);
+                                                            _balanceDueController
+                                                                    .text =
+                                                                _partialBalanceController
+                                                                    .text;
+                                                            _saveBill(
+                                                                _selectedBill);
+                                                            setState(() {});
+                                                          },
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                ),
-                                                Expanded(
-                                                  child:
-                                                      AppDropdownInput<String?>(
-                                                    hintText: 'Payment Mode',
-                                                    getLabel: (value) =>
-                                                        value ?? "",
-                                                    options:
-                                                        AppLists.paymentMode,
-                                                    value: _selectedPaymentMode,
-                                                    onChanged: (val) {
-                                                      _selectedPaymentMode =
-                                                          val!;
-
-                                                      setState(() {});
-                                                    },
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        const SizedBox(
-                                          height: 32,
+                                                );
+                                              }),
                                         ),
-                                        if (_checkIfPending())
-                                          TextButton(
-                                              onPressed: () {
-                                                _settleDue(_selectedBill);
-                                                setState(() {});
-                                              },
-                                              style: ButtonStyle(
-                                                  backgroundColor:
-                                                      MaterialStatePropertyAll(
-                                                          Colors.green
-                                                              .withOpacity(
-                                                                  0.2))),
-                                              child: Text(
-                                                'Settle Due  ${Utils.parseCash(_selectedBill?.balanceDue)}',
-                                                style: const TextStyle(
-                                                    color: Colors.green),
-                                              )),
+                                        Text(
+                                          "Balance ${_partialBalanceController.text}",
+                                          style:
+                                              const TextStyle(color: greyDark),
+                                        ),
                                       ],
                                     ),
                                   ),
-
-                                  const SizedBox(
-                                    height: 150,
-                                  ),
                                 ],
-                              ),
+                                _showCashSplit(
+                                  label: 'Balance Due',
+                                  value: Utils.parseCash(
+                                      _balanceDueController.text),
+                                ),
+                                if (!_partialPayment)
+                                  Padding(
+                                    padding: const EdgeInsets.all(8.0),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Expanded(
+                                          flex: 2,
+                                          child: Text(
+                                            'Payment Mode',
+                                            style: TextStyle(
+                                              color: appWhite,
+                                              fontSize: 17.0,
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: AppDropdownInput<String?>(
+                                            hintText: 'Payment Mode',
+                                            getLabel: (value) => value ?? "",
+                                            options: AppLists.paymentMode,
+                                            value: _selectedPaymentMode,
+                                            onChanged: (val) {
+                                              _selectedPaymentMode = val!;
+                                              _selectedBill?.paymentMode = val;
+                                              setState(() {});
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                const SizedBox(
+                                  height: 32,
+                                ),
+                                if (_checkIfPending())
+                                  TextButton(
+                                      onPressed: () {
+                                        _settleDue(_selectedBill);
+                                        setState(() {});
+                                      },
+                                      style: ButtonStyle(
+                                          backgroundColor:
+                                              MaterialStatePropertyAll(Colors
+                                                  .green
+                                                  .withOpacity(0.2))),
+                                      child: Text(
+                                        'Settle Due  ${Utils.parseCash(_selectedBill?.balanceDue)}',
+                                        style: const TextStyle(
+                                            color: Colors.green),
+                                      )),
+                              ],
                             ),
                           ),
-                        ),
+
+                          const SizedBox(
+                            height: 150,
+                          ),
+                        ],
                       ),
-                    ],
-                  );
-          },
-        ),
+                    ),
+            ),
+          );
+        },
       ),
+    );
+  }
+
+  Future<dynamic> _showDeleteTransactionDialog(BuildContext context) {
+    _billsBloc.add(GetAdminPasswordEvent());
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+    String? adminPassword;
+    bool isPasswordVisible = false;
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(builder: (BuildContext context, setState) {
+          return BlocConsumer<BillsBloc, BillsState>(
+            listener: (context, state) {
+              if (state is AdminLoadingState) {
+                loading = state.isLoading;
+              }
+              if (state is AdminPasswordFetchState) {
+                adminPassword = state.adminPassword;
+              }
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appBgColorLight,
+                title: const Text(
+                  'This Process is Irreversible. Do you want to proceed?',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: loading
+                      ? const CircularProgressIndicator(
+                          color: appRed,
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Invoice ID  ${_selectedBill!.invoiceId}',
+                              style: const TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            Text(
+                              'No of Items  ${_selectedBill!.items?.length}',
+                              style: const TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            Text(
+                              'Grand Total  ${Utils.parseCash(_selectedBill!.grandTotal)}',
+                              style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                  color: appWhite),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            const Text(
+                              'Enter Password To Proceed',
+                              style: TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            textFormField(
+                                autofocus: true,
+                                controller: adminPasswordController,
+                                hintText: AppStrings.adminPassword,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                obscureText: !isPasswordVisible,
+                                suffixIcon: InkWell(
+                                  onTap: () {
+                                    isPasswordVisible = !isPasswordVisible;
+                                    setState(() {});
+                                  },
+                                  child: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                onChanged: (password) {},
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return ErrorMessages.requiredField;
+                                  }
+
+                                  return null;
+                                }),
+                            if (invalidState) ...[
+                              const Text(
+                                ErrorMessages.wrongPassword,
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ]
+                          ],
+                        ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () {
+                        context.pop();
+                      },
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      )),
+                  TextButton(
+                      onPressed: () {
+                        if (adminPassword != null &&
+                            adminPasswordController.text.trim() ==
+                                adminPassword) {
+                          _billsBloc.add(
+                              DeleteBillEvent(billToDelete: _selectedBill!));
+                          context.pop();
+                        } else {
+                          invalidState = true;
+                          setState(() {});
+                        }
+                      },
+                      child: const Text(
+                        'Delete Transaction',
+                        style: TextStyle(color: Colors.redAccent),
+                      )),
+                ],
+              );
+            },
+          );
+        });
+      },
     );
   }
 
@@ -1441,7 +1235,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
           71,
           (index) => Expanded(
                 child: Container(
-                  color: index % 2 == 0 ? Colors.transparent : greyLight,
+                  color: index % 2 == 0 ? Colors.transparent : appGrey,
                   height: 1,
                 ),
               )),
@@ -1461,7 +1255,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
           Text(
             label,
             style: const TextStyle(
-              color: appGrey,
+              color: appWhite,
               fontWeight: FontWeight.bold,
               fontSize: 19.0,
             ),
@@ -1469,7 +1263,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
           Text(
             value,
             style: const TextStyle(
-              color: appGrey,
+              color: appWhite,
               fontWeight: FontWeight.bold,
               fontSize: 19.0,
             ),
@@ -1496,7 +1290,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
             child: Text(
               label,
               style: const TextStyle(
-                color: appGrey,
+                color: appWhite,
                 fontSize: 17.0,
               ),
             ),
@@ -1505,52 +1299,12 @@ class _EditBillsPageState extends State<EditBillsPage> {
             child: TextField(
               controller: controller,
               textAlign: TextAlign.end,
+              style: const TextStyle(color: appWhite),
               decoration: const InputDecoration(
                 border: InputBorder.none,
                 prefixIcon: Icon(
                   Icons.edit,
-                  size: 16,
-                ),
-              ),
-              onChanged: onChanged,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _showCashSplitEditableSub({
-    required String label,
-    required String value,
-    required TextEditingController controller,
-    required Function(String)? onChanged,
-  }) {
-    return Container(
-      padding: const EdgeInsets.only(left: 32, right: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: appGreyMedium,
-                fontSize: 15.0,
-              ),
-            ),
-          ),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              textAlign: TextAlign.end,
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                isDense: true,
-                prefixIcon: Icon(
-                  Icons.edit,
+                  color: appWhite,
                   size: 16,
                 ),
               ),
@@ -1575,495 +1329,15 @@ class _EditBillsPageState extends State<EditBillsPage> {
           Text(
             label,
             style: const TextStyle(
-              color: appGrey,
+              color: appWhite,
               fontSize: 17.0,
             ),
           ),
           Text(
             value,
             style: const TextStyle(
-              color: greyDark,
+              color: appWhite,
               fontSize: 17.0,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _showCashSplitSub({
-    required String label,
-    required String value,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 32, right: 8, bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: appGreyMedium,
-              fontSize: 15.0,
-            ),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: appGreyMedium,
-              fontSize: 15.0,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<bool?> _showPrintPopup(BuildContext context) {
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return StatefulBuilder(builder: (context, innerState) {
-          return CallbackShortcuts(
-            bindings: <ShortcutActivator, VoidCallback>{
-              const SingleActivator(LogicalKeyboardKey.keyP,
-                  includeRepeats: false, control: true): () async {
-                _billsBloc.add(PrintBillEvent());
-                context.pop();
-              },
-            },
-            child: AlertDialog(
-              title: const Text('Bill Details'),
-              content: SizedBox(
-                width: MediaQuery.of(context).size.width * 0.4,
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: <Widget>[
-                      // _buildItemCount(),
-                      // const SizedBox(
-                      //   height: 4,
-                      // ),
-                      _buildSubTotal(),
-                      const SizedBox(
-                        height: 8,
-                      ),
-                      _buildRoundOff(),
-                      const SizedBox(
-                        height: 8,
-                      ),
-                      _buildGrandTotal(),
-                      const SizedBox(
-                        height: 8,
-                      ),
-
-                      _buildTenderCash(innerState),
-                      _partialPaymentCheckBox(innerState),
-                      if (_partialPayment) ...[
-                        DottedBorder(
-                          borderType: BorderType.RRect,
-                          color: greyLight,
-                          dashPattern: const [6, 6],
-                          radius: const Radius.circular(8),
-                          padding: const EdgeInsets.all(8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              SizedBox(
-                                width: MediaQuery.of(context).size.width * 0.4,
-                                child: ListView.builder(
-                                    shrinkWrap: true,
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    itemCount: _partialPayments.length + 1,
-                                    itemBuilder: (context, index) {
-                                      if (index == _partialPayments.length) {
-                                        return TextButton(
-                                            onPressed: () {
-                                              _partialPayments
-                                                  .add(PartialPayment());
-                                              _partialAmountControllers
-                                                  .add(TextEditingController());
-                                              innerState(() {});
-                                            },
-                                            child: const Text('Add'));
-                                      }
-                                      return Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            vertical: 2),
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: AppDropdownInput<String?>(
-                                                hintText: 'Payment Mode',
-                                                getLabel: (value) =>
-                                                    value ?? "",
-                                                options: AppLists.paymentMode,
-                                                value: _partialPayments[index]
-                                                    .paymentMode,
-                                                onChanged: (val) {
-                                                  innerState(() {
-                                                    _partialPayments[index]
-                                                        .paymentMode = val;
-                                                  });
-                                                  _saveBill(_selectedBill);
-                                                },
-                                              ),
-                                            ),
-                                            const Spacer(),
-                                            Expanded(
-                                              child: TextFormField(
-                                                textAlign: TextAlign.end,
-                                                controller:
-                                                    _partialAmountControllers[
-                                                        index],
-                                                style: const TextStyle(
-                                                  color: greyDark,
-                                                  fontSize: 19,
-                                                ),
-                                                decoration:
-                                                    const InputDecoration(
-                                                  isDense: true,
-                                                  enabledBorder:
-                                                      OutlineInputBorder(
-                                                          borderSide: BorderSide(
-                                                              color:
-                                                                  greyLight)),
-                                                  border: OutlineInputBorder(
-                                                      borderSide: BorderSide(
-                                                          color: greyLight)),
-                                                  prefix: Text(
-                                                    currency,
-                                                    style: TextStyle(
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        fontSize: 21),
-                                                  ),
-                                                ),
-                                                onChanged: (val) {
-                                                  _partialPayments[index]
-                                                      .amount = val;
-                                                  double paidAmount = 0;
-                                                  if (_partialPayments
-                                                      .isNotEmpty) {
-                                                    for (var payment
-                                                        in _partialPayments) {
-                                                      paidAmount = paidAmount +
-                                                          (double.tryParse(payment
-                                                                      .amount ??
-                                                                  '0') ??
-                                                              0);
-                                                    }
-                                                  }
-                                                  _partialBalanceController
-                                                      .text = ((double.tryParse(
-                                                                  _tenderCashController
-                                                                      .text) ??
-                                                              0) -
-                                                          paidAmount)
-                                                      .toStringAsFixed(2);
-                                                  _saveBill(_selectedBill);
-                                                  innerState(() {});
-                                                },
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                    }),
-                              ),
-                              Text(
-                                "Balance ${_partialBalanceController.text}",
-                                style: const TextStyle(color: greyDark),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const SizedBox(child: Text("Balance Due")),
-                          const Spacer(),
-                          Expanded(
-                            child: TextFormField(
-                              focusNode: _balanceDueFocusNode,
-                              autofocus: true,
-                              textAlign: TextAlign.end,
-                              controller: _balanceDueController,
-                              style: const TextStyle(
-                                color: greyDark,
-                                // fontWeight: FontWeight.bold,
-                                fontSize: 19,
-                              ),
-                              decoration: const InputDecoration(
-                                border: InputBorder.none,
-                                prefix: Text(
-                                  currency,
-                                  style:
-                                      TextStyle(color: greyDark, fontSize: 21),
-                                ),
-                              ),
-                              onChanged: (val) {},
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (!_partialPayment)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text("Payment Mode"),
-                            const SizedBox(
-                              width: 16,
-                            ),
-                            SizedBox(
-                              width: MediaQuery.of(context).size.width * 0.08,
-                              child: AppDropdownInput<String?>(
-                                getLabel: (value) => value ?? "",
-                                options: AppLists.paymentMode,
-                                value: _paymentMode,
-                                onChanged: (val) {
-                                  innerState(() {
-                                    _paymentMode = val;
-                                  });
-                                  _saveBill(_selectedBill);
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      const SizedBox(
-                        height: 8,
-                      ),
-                      const SizedBox(
-                        height: 8,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: <Widget>[
-                TextButton(
-                  child: const Text(
-                    AppStrings.cancel,
-                    style: TextStyle(color: greyLight),
-                  ),
-                  onPressed: () {
-                    // _clearValues();
-                    Navigator.pop(context, false);
-                  },
-                ),
-                TextButton(
-                  child: const Text(
-                    AppStrings.print,
-                    style: TextStyle(color: greyDark),
-                  ),
-                  onPressed: () {
-                    // _clearValues();
-                    Navigator.pop(context, true);
-                  },
-                ),
-              ],
-            ),
-          );
-        });
-      },
-    );
-  }
-
-  Container _buildItemCount() {
-    return Container(
-      color: bgColor,
-      padding: const EdgeInsets.all(8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text("No of Items: "),
-          Container(
-            padding: const EdgeInsets.all(8),
-            child: Text(
-              "${_selectedBill?.items?.length ?? 0}",
-              style: const TextStyle(
-                  color: primaryColor, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Container _buildSubTotal() {
-    return Container(
-      color: bgColor,
-      padding: const EdgeInsets.all(8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text("Sub Total: "),
-          Container(
-            padding: const EdgeInsets.all(8),
-            child: Text(
-              "$currency ${_selectedBill?.subTotal ?? 0}",
-              style: const TextStyle(
-                  color: primaryColor, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Row _buildRoundOff() {
-    return Row(
-      children: [
-        const SizedBox(width: 100, child: Text("Round Off")),
-        Expanded(
-          child: TextFormField(
-            controller: _roundOffController,
-            textAlign: TextAlign.end,
-            decoration: const InputDecoration(
-              hintText: 'Round Off',
-              isDense: true,
-              enabledBorder: OutlineInputBorder(
-                borderSide: BorderSide(
-                  color: greyLight,
-                ),
-              ),
-              prefix: Text(
-                '-$currency',
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-              ),
-              border: OutlineInputBorder(
-                borderSide: BorderSide(
-                  color: greyLight,
-                ),
-              ),
-            ),
-            onChanged: (val) {
-              _grandTotalController.text =
-                  (((double.tryParse(_selectedBill?.subTotal ?? '0') ?? 0)) -
-                          ((double.tryParse(val) ?? 0)))
-                      .toStringAsFixed(2);
-              _saveBill(_selectedBill);
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Row _partialPaymentCheckBox(StateSetter innerState) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const Text('Partial Payment'),
-        Checkbox(
-            side: const BorderSide(
-              color: greyLight,
-            ),
-            value: _partialPayment,
-            onChanged: (val) {
-              _partialPayment = val!;
-              if (_partialPayment) {
-                _partialPayments.add(PartialPayment());
-                _partialAmountControllers.add(TextEditingController());
-                _partialBalanceController.text = _tenderCashController.text;
-              } else {
-                _partialPayments.clear();
-                _partialBalanceController.text = '0';
-                _partialAmountControllers.clear();
-              }
-              _saveBill(_selectedBill);
-              innerState(() {});
-            }),
-      ],
-    );
-  }
-
-  Row _buildTenderCash(StateSetter innerState) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Checkbox(
-            side: const BorderSide(
-              color: greyLight,
-            ),
-            value: _amountReceived,
-            onChanged: (val) {
-              _amountReceived = val!;
-              if (_amountReceived) {
-                _tenderCashController.text = _grandTotalController.text;
-              } else {
-                _tenderCashController.text = '0';
-              }
-
-              _calculateBalance(_selectedBill);
-              _calculateBalanceDue(_selectedBill);
-              innerState(() {});
-            }),
-        const SizedBox(child: Text("Received")),
-        const Spacer(),
-        Expanded(
-          child: TextFormField(
-            focusNode: _tenderCashFocusNode,
-            autofocus: true,
-            textAlign: TextAlign.end,
-            controller: _tenderCashController,
-            style: const TextStyle(
-              color: greyDark,
-              fontWeight: FontWeight.bold,
-              fontSize: 19,
-            ),
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              prefix: Text(
-                currency,
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 21),
-              ),
-            ),
-            onChanged: (val) {
-              _calculateBalance(_selectedBill);
-              _calculateBalanceDue(_selectedBill);
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Container _buildGrandTotal() {
-    return Container(
-      color: secondaryColor1.withOpacity(0.1),
-      padding: const EdgeInsets.all(8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const SizedBox(child: Text("Grand Total")),
-          const Spacer(),
-          Expanded(
-            child: TextFormField(
-              readOnly: true,
-              textAlign: TextAlign.end,
-              controller: _grandTotalController,
-              style: const TextStyle(
-                  color: secondaryColor1,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 21),
-              decoration: const InputDecoration(
-                  hintText: 'Grand Total',
-                  prefix: Text(
-                    currency,
-                    style: TextStyle(
-                        color: secondaryColor1,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 21),
-                  ),
-                  border: InputBorder.none),
-              onChanged: null,
             ),
           ),
         ],
@@ -2084,12 +1358,11 @@ class _EditBillsPageState extends State<EditBillsPage> {
             1: FlexColumnWidth(2),
             2: FlexColumnWidth(2),
             3: FlexColumnWidth(0.7),
-            7: FlexColumnWidth(0.4),
           },
           children: [
             TableRow(
-                decoration: const BoxDecoration(
-                  color: bgColor,
+                decoration: BoxDecoration(
+                  color: appWhite.withOpacity(0.1),
                 ),
                 children: [
                   ..._dataHeadings
@@ -2099,7 +1372,8 @@ class _EditBillsPageState extends State<EditBillsPage> {
                           padding: const EdgeInsets.all(8.0),
                           child: Text(
                             headings,
-                            style: const TextStyle(fontWeight: FontWeight.w500),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w500, color: appWhite),
                           ),
                         )),
                       )
@@ -2109,175 +1383,6 @@ class _EditBillsPageState extends State<EditBillsPage> {
           ],
         ),
       ],
-    );
-  }
-
-  Widget _addItemSectionNew(
-    BuildContext context,
-  ) {
-    return Container(
-      color: bgColor,
-      padding: const EdgeInsets.all(8),
-      child: Row(
-        children: [
-          const SizedBox(
-            width: 72.0,
-            child: Text(
-              'Item',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-          SizedBox(
-            width: MediaQuery.of(context).size.width * 0.5,
-            child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: LayoutBuilder(builder: (context, constraints) {
-                return RawAutocomplete(
-                  displayStringForOption: (option) {
-                    return option.itemName;
-                  },
-                  fieldViewBuilder: (context, textEditingController, focusNode,
-                      onFieldSubmitted) {
-                    return TextField(
-                      controller: textEditingController,
-                      focusNode: focusNode,
-                      onEditingComplete: () {
-                        onFieldSubmitted();
-                        if (tapCount == 0) {
-                          tapCount = tapCount + 1;
-                        } else if (tapCount == 1) {
-                          _onEnterPressed();
-                          tapCount = 0;
-                          textEditingController.clear();
-                        }
-                      },
-                      decoration: const InputDecoration(
-                          contentPadding:
-                              EdgeInsets.symmetric(vertical: 0, horizontal: 8),
-                          fillColor: Colors.white,
-                          filled: true,
-                          border: OutlineInputBorder(
-                              borderSide: BorderSide(color: greyLight)),
-                          enabledBorder: OutlineInputBorder(
-                              borderSide: BorderSide(color: greyLight)),
-                          hintText: 'Part Code/Name'),
-                    );
-                  },
-                  optionsViewBuilder: (context, onSelected, options) {
-                    return Align(
-                      alignment: Alignment.topLeft,
-                      child: Material(
-                        elevation: 20,
-                        child: SizedBox(
-                          height: 52.0 * options.length,
-                          width: constraints.biggest.width,
-                          child: ListView.builder(
-                            padding: EdgeInsets.zero,
-                            shrinkWrap: true,
-                            itemCount: options.length,
-                            itemBuilder: (context, index) {
-                              final item = options.elementAt(index);
-                              return InkWell(
-                                onTap: () {
-                                  onSelected(item);
-                                },
-                                child: Builder(builder: (BuildContext context) {
-                                  final bool highlight =
-                                      AutocompleteHighlightedOption.of(
-                                              context) ==
-                                          index;
-                                  if (highlight) {
-                                    SchedulerBinding.instance
-                                        .addPostFrameCallback(
-                                            (Duration timeStamp) {
-                                      Scrollable.ensureVisible(context,
-                                          alignment: 0.5);
-                                    });
-                                  }
-                                  return Container(
-                                    color: highlight
-                                        ? Theme.of(context).focusColor
-                                        : null,
-                                    padding: const EdgeInsets.all(16.0),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.itemName,
-                                          style: const TextStyle(
-                                            fontSize: 17,
-                                          ),
-                                        ),
-                                        Text(
-                                          item.itemId,
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  optionsBuilder: (TextEditingValue expenseEditingTextValue) {
-                    if (expenseEditingTextValue.text == '') {
-                      return const Iterable<Item>.empty();
-                    }
-
-                    return _itemsList.where((option) {
-                      return option.itemId.toLowerCase().contains(
-                              expenseEditingTextValue.text.toLowerCase()) ||
-                          option.itemName.toLowerCase().contains(
-                              expenseEditingTextValue.text.toLowerCase());
-                    });
-                  },
-                  onSelected: (Item value) {
-                    _selectedItemToAdd = value;
-                  },
-                );
-              }),
-            ),
-          ),
-          MaterialButton(
-            padding: const EdgeInsets.all(16.0),
-            color: primaryColor,
-            onPressed: () {
-              if (_selectedItemToAdd != null) {
-                _billsBloc
-                    .add(AddNewItemToBillEvent(bill: _selectedBill!, items: [
-                  Item(
-                    itemId: _selectedItemToAdd!.itemId,
-                    itemName: _selectedItemToAdd!.itemName,
-                    mrp: _selectedItemToAdd!.mrp,
-                    qty: 1,
-                    gst: _selectedItemToAdd!.gst,
-                    discountPercentage: _selectedItemToAdd!.discountPercentage,
-                  )
-                ]));
-              }
-            },
-            child: const Row(
-              children: [
-                Icon(
-                  Icons.add,
-                  color: secondaryColor,
-                ),
-                Text(
-                  'Add',
-                  style: TextStyle(color: secondaryColor),
-                ),
-              ],
-            ),
-          )
-        ],
-      ),
     );
   }
 
@@ -2349,21 +1454,27 @@ class _EditBillsPageState extends State<EditBillsPage> {
                     width: 72.0,
                     child: Text(
                       'Date',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold, color: appWhite),
                     ),
                   ),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: TextFormField(
+                        readOnly: true,
                         controller: dateText,
                         onTap: onDateSelected,
+                        style: const TextStyle(color: appGreyLight),
                         decoration: const InputDecoration(
                             contentPadding: EdgeInsets.symmetric(
                                 vertical: 0, horizontal: 8),
+                            hintStyle: TextStyle(color: appGreyMedium),
                             border: OutlineInputBorder(),
+                            focusedBorder: OutlineInputBorder(
+                                borderSide: BorderSide(color: appWhite)),
                             enabledBorder: OutlineInputBorder(
-                                borderSide: BorderSide(color: greyLight)),
+                                borderSide: BorderSide(color: appGrey)),
                             hintText: 'Date'),
                       ),
                     ),

@@ -146,7 +146,7 @@ class _BillsPageState extends State<BillsPage> {
                 const EdgeInsets.only(left: 64, right: 64, top: 12, bottom: 72),
             child: DottedBorder(
               borderType: BorderType.RRect,
-              color: primaryColor,
+              color: appWhite.withOpacity(0.5),
               dashPattern: const [6, 6],
               radius: const Radius.circular(8),
               padding: const EdgeInsets.all(8),
@@ -161,7 +161,7 @@ class _BillsPageState extends State<BillsPage> {
                         'Previous Bill',
                         style: TextStyle(
                           fontSize: 21,
-                          color: primaryColor,
+                          color: appWhite,
                         ),
                       ),
                       Row(
@@ -180,7 +180,7 @@ class _BillsPageState extends State<BillsPage> {
                             ),
                             style: const TextStyle(
                                 fontSize: 24,
-                                color: greyDark,
+                                color: appWhite,
                                 fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -201,7 +201,7 @@ class _BillsPageState extends State<BillsPage> {
                             ),
                             style: const TextStyle(
                                 fontSize: 24,
-                                color: greyDark,
+                                color: appWhite,
                                 fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -219,7 +219,7 @@ class _BillsPageState extends State<BillsPage> {
                               'Balance Due',
                               style: TextStyle(
                                 fontSize: 24,
-                                color: greyDark,
+                                color: appWhite,
                               ),
                             ),
                             Text(
@@ -228,7 +228,7 @@ class _BillsPageState extends State<BillsPage> {
                               ),
                               style: const TextStyle(
                                   fontSize: 24,
-                                  color: greyDark,
+                                  color: appWhite,
                                   fontWeight: FontWeight.bold),
                             ),
                           ],
@@ -253,7 +253,7 @@ class _BillsPageState extends State<BillsPage> {
                               ),
                               style: const TextStyle(
                                   fontSize: 24,
-                                  color: greyDark,
+                                  color: appWhite,
                                   fontWeight: FontWeight.bold),
                             ),
                           ],
@@ -898,11 +898,12 @@ class _BillsPageState extends State<BillsPage> {
           barrierDismissible: false,
           builder: (BuildContext context) {
             return const AlertDialog(
+              backgroundColor: appBgColorLight,
               title: CircleAvatar(
-                backgroundColor: secondaryColor,
+                backgroundColor: appBgColorLight,
                 radius: 56,
                 child: CircularProgressIndicator(
-                  color: primaryColor,
+                  color: appRed,
                 ),
               ),
             );
@@ -2051,7 +2052,7 @@ class _BillsPageState extends State<BillsPage> {
                                   }
                                   return Container(
                                     color: highlight
-                                        ? appRed.withOpacity(0.6)
+                                        ? appWhite.withOpacity(0.2)
                                         : null,
                                     padding: const EdgeInsets.all(16.0),
                                     child: Column(

@@ -101,7 +101,7 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
         elevation: 0,
         backgroundColor: appBgColor,
         title: const Text(
-          'Setup Software Configurations',
+          'Setup Configurations',
           style: TextStyle(color: Colors.white),
         ),
         // iconTheme: const IconThemeData(color: primaryColor),
@@ -140,8 +140,8 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 8.0),
                       clipBehavior: Clip.hardEdge,
-                      decoration: const BoxDecoration(
-                        color: secondaryColor,
+                      decoration: BoxDecoration(
+                        color: appWhite.withOpacity(0.1),
                         // boxShadow: [
                         //   BoxShadow(
                         //     color: shadowColor.withOpacity(0.6),
@@ -150,7 +150,7 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
                         //     spreadRadius: 10,
                         //   ),
                         // ],
-                        borderRadius: BorderRadius.all(
+                        borderRadius: const BorderRadius.all(
                           Radius.circular(15),
                         ),
                       ),
@@ -159,15 +159,11 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(
-                              child: Container(
-                                color: appGrey,
-                                child: Center(
-                                  child: SvgHelper.asset(
-                                      'assets/icons/tosi_spares.svg',
-                                      height:
-                                          MediaQuery.of(context).size.height *
-                                              0.3),
-                                ),
+                              child: Center(
+                                child: SvgHelper.asset(
+                                    'assets/icons/tosi_spares.svg',
+                                    height: MediaQuery.of(context).size.height *
+                                        0.3),
                               ),
                             ),
                             Expanded(
@@ -187,8 +183,10 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
                                             const Spacer(),
                                             textFormField(
                                                 hintText: 'Enter Product Code',
-                                                fillColor: appGreyLight,
-                                                isFilled: true,
+                                                style: const TextStyle(
+                                                    color: appWhite),
+                                                hintStyle: const TextStyle(
+                                                    color: appGreyMedium),
                                                 controller:
                                                     _productCodeTextController,
                                                 onChanged: (code) {},
@@ -240,10 +238,11 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
       children: [
         Expanded(
           child: MaterialButton(
+            elevation: 0,
             onPressed: () {
               _setConfig();
             },
-            color: appGrey,
+            color: appRed,
             child: Padding(
               padding: const EdgeInsets.all(8.0),
               child: _isSetupLoading
@@ -266,8 +265,8 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
     return textFormField(
         hintText: 'Confirm New Admin Password',
         controller: _adminNewPasswordConfirmController,
-        fillColor: appGreyLight,
-        isFilled: true,
+        style: const TextStyle(color: appWhite),
+        hintStyle: const TextStyle(color: appGreyMedium),
         onChanged: (password) {},
         validator: (val) {
           if (val == null || val.isEmpty) {
@@ -282,8 +281,8 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
   TextFormField _adminPassword() {
     return textFormField(
         hintText: 'Enter New Admin Password',
-        fillColor: appGreyLight,
-        isFilled: true,
+        style: const TextStyle(color: appWhite),
+        hintStyle: const TextStyle(color: appGreyMedium),
         controller: _adminNewPasswordController,
         onChanged: (password) {},
         validator: (val) {
@@ -300,10 +299,18 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
       children: [
         const Padding(
           padding: EdgeInsets.only(bottom: 8),
-          child: Text('Printer'),
+          child: Text(
+            'Printer',
+            style: TextStyle(color: appWhite),
+          ),
         ),
         AppDropdownInput<Printer?>(
           hintText: 'Select Printer',
+          fillColor: appWhite.withOpacity(0.1),
+          iconEnabledColor: appWhite,
+          labelStyle: const TextStyle(color: appWhite),
+          dropdownColor: appGreyMedium,
+          style: const TextStyle(color: appWhite),
           getLabel: (val) => Utils.parseString(val?.name),
           value: _selectedPrinter,
           options: _printersList,
@@ -322,10 +329,18 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
       children: [
         const Padding(
           padding: EdgeInsets.only(bottom: 8),
-          child: Text('Backup Directory'),
+          child: Text(
+            'Backup Directory',
+            style: TextStyle(color: appWhite),
+          ),
         ),
         AppDropdownInput<Mountpoint?>(
           hintText: 'Select Backup Directory',
+          fillColor: appWhite.withOpacity(0.1),
+          iconEnabledColor: appWhite,
+          labelStyle: const TextStyle(color: appWhite),
+          dropdownColor: appGreyMedium,
+          style: const TextStyle(color: appWhite),
           getLabel: (val) => Utils.parseString(val?.path),
           value: _selectedDefaultBackupDir,
           options: _dirList,
@@ -344,10 +359,18 @@ class _SetupConfiguratonsPageState extends State<SetupConfiguratonsPage> {
       children: [
         const Padding(
           padding: EdgeInsets.only(bottom: 8),
-          child: Text('Primary Directory'),
+          child: Text(
+            'Primary Directory',
+            style: TextStyle(color: appWhite),
+          ),
         ),
         AppDropdownInput<Mountpoint?>(
           hintText: 'Select Primary Directory',
+          fillColor: appWhite.withOpacity(0.1),
+          iconEnabledColor: appWhite,
+          labelStyle: const TextStyle(color: appWhite),
+          dropdownColor: appGreyMedium,
+          style: const TextStyle(color: appWhite),
           getLabel: (val) => Utils.parseString(val?.path),
           value: _selectedDefaultPrimaryDir,
           options: _dirList,
