@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
+import 'package:legacy_workshop/domain/entities/bills_entity.dart';
+import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
 import 'package:legacy_workshop/domain/repositories/bills_repository/bills_repository.dart';
 import 'package:legacy_workshop/domain/repositories/employee_repository/employee_repository.dart';
@@ -13,7 +14,6 @@ import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_ev
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_state.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/report_helpers.dart';
-import 'package:syncfusion_flutter_xlsio/xlsio.dart';
 
 class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
   final PartsRepository partsRepository;
@@ -21,6 +21,8 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
   final EmployeeRepository employeeRepository;
   final AdminRepository adminRepository;
   final PrefsRepo prefsRepo;
+  List<Bill> billBuffer = [];
+  List<Item> partsBuffer = [];
   DashBoardBloc(
     super.initialState, {
     required this.partsRepository,
@@ -36,6 +38,8 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     on<FetchEmployeesEvent>(_fetchEmployees);
     on<CreateNewEmployeeEvent>(_createEmployee);
     on<GenerateSalesReportEvent>(_generateSalesReport);
+    billBuffer = [];
+    partsBuffer = [];
   }
 
   Future<String?> _fetchPrimaryDirectory() async {
@@ -51,21 +55,22 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     FetchPartsListEvent event,
     Emitter<DashBoardState> emit,
   ) async {
-    emit(DashBoardLoadingState(true));
+    emit(FetchItemsLoadingState(true));
 
     try {
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
-        await partsRepository
-            .getItems(path)
-            .then((parts) => emit(PartsListFetchedState(parts: parts)));
+        await partsRepository.getItems(path).then((parts) {
+          partsBuffer = parts;
+          emit(PartsListFetchedState(parts: parts));
+        });
       } else {
         emit(DashBoardErrorState(AppStrings.failedToFetchDefaultDirectory));
       }
     } catch (e) {
       emit(DashBoardErrorState(e.toString()));
     }
-    emit(DashBoardLoadingState(false));
+    emit(FetchItemsLoadingState(false));
   }
 
   FutureOr<void> _fetchTransactions(
@@ -73,10 +78,12 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     Emitter<DashBoardState> emit,
   ) async {
     try {
-      emit(DashBoardLoadingState(true));
+      emit(FetchTransactionLoadingState(true));
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
         await billsRepository.fetchBills(path).then((bills) async {
+          billBuffer = bills;
+
           emit(TransactionsFetchedState(bills: bills));
         });
       } else {
@@ -87,7 +94,7 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
         "Failed To Fetch Transactions",
       ));
     }
-    emit(DashBoardLoadingState(false));
+    emit(FetchTransactionLoadingState(false));
   }
 
   FutureOr<void> _createExpense(
@@ -138,7 +145,7 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
 
   FutureOr<void> _fetchEmployees(
       FetchEmployeesEvent event, Emitter<DashBoardState> emit) async {
-    emit(DashBoardLoadingState(true));
+    emit(FetchEmployeesLoadingState(true));
 
     try {
       final path = await _fetchPrimaryDirectory();
@@ -151,7 +158,7 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     } catch (e) {
       emit(DashBoardErrorState(e.toString()));
     }
-    emit(DashBoardLoadingState(false));
+    emit(FetchEmployeesLoadingState(false));
   }
 
   FutureOr<void> _createEmployee(

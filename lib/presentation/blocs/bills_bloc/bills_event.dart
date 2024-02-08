@@ -98,5 +98,11 @@ class ReturnInvoiceItemEvent extends BillsEvent{
   ReturnInvoiceItemEvent({required this.invoice, required this.itemsToReturn,required this.returnTotal,required this.returnPaymentMode});
 }
 class GetAdminPasswordEvent extends BillsEvent{
+final String adminPassword;
 
+  GetAdminPasswordEvent({required this.adminPassword});
+}
+
+class SaveBillPdfAndTransactionEvent extends BillsEvent{
+  
 }

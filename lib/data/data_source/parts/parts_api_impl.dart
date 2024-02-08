@@ -202,6 +202,7 @@ class PartsApiImpl extends PartsApi {
                 brand: newItem.brand,
                 category: newItem.category,
                 location: newItem.location,
+                minStock: newItem.minStock,
               );
 
               items[index] = itemToModify;

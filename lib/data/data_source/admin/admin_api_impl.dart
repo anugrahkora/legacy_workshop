@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:developer';
 import 'dart:io';
 
 import 'package:encrypt/encrypt.dart';
@@ -7,6 +6,8 @@ import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/api/admin_api/admin_api.dart';
 import 'package:legacy_workshop/domain/entities/config_entity.dart';
+import 'package:legacy_workshop/utils/encrypt_decrypt.dart';
+import 'package:path_provider/path_provider.dart';
 
 class AdminApiImpl extends AdminApi {
   @override
@@ -101,13 +102,16 @@ class AdminApiImpl extends AdminApi {
     if (file.existsSync()) {
       final jsonData = json.decode(await file.readAsString());
       Config config = Config.fromJson(jsonData);
+    
+      Encrypted encrypted = encrypt(securityKey, password);
 
-      config = config.copyWith(
-        admin: password,
+      final configToSet = config.copyWith(
+        admin: encrypted.base64,
       );
+
       await file.writeAsString(
         json.encode(
-          config.toJson(),
+          configToSet.toJson(),
         ),
       );
       res = true;
@@ -355,21 +359,6 @@ class AdminApiImpl extends AdminApi {
     return res;
   }
 
-  String decrypt(String keyString, Encrypted encryptedData) {
-    final key = Key.fromUtf8(keyString);
-    final encrypter = Encrypter(AES(key, mode: AESMode.cbc));
-    final initVector = IV.fromUtf8(keyString.substring(0, 16));
-    return encrypter.decrypt(encryptedData, iv: initVector);
-  }
-
-  Encrypted encrypt(String keyString, String plainText) {
-    final key = Key.fromUtf8(keyString);
-    final encrypter = Encrypter(AES(key, mode: AESMode.cbc));
-    final initVector = IV.fromUtf8(keyString.substring(0, 16));
-    Encrypted encryptedData = encrypter.encrypt(plainText, iv: initVector);
-    return encryptedData;
-  }
-
   @override
   Future<bool> setConfig(Config config, String path) async {
     String fullPath = '';
@@ -385,13 +374,18 @@ class AdminApiImpl extends AdminApi {
     }
 
     File file = File("$fullPath/$configFile");
+    final adminPassword = config.admin;
+    Encrypted encrypted = encrypt(securityKey, adminPassword!);
 
+    final configToSet = config.copyWith(
+      admin: encrypted.base64,
+    );
     if (file.existsSync()) {
       res = false;
     } else {
       await file.writeAsString(
         json.encode(
-          config.toJson(),
+          configToSet.toJson(),
         ),
       );
       res = true;
@@ -508,16 +502,26 @@ class AdminApiImpl extends AdminApi {
   @override
   Future<String> generateSalesReport(
       List<int> bytes, String fileName, String path) async {
-    String fullPath = '';
 
-    final Directory appDocDirFolder =
-        Directory('$path/$appFolderName/$reportsFolderName');
-    if (await appDocDirFolder.exists()) {
-      fullPath = appDocDirFolder.path;
-    } else {
-      final Directory appDocDirNewFolder =
-          await appDocDirFolder.create(recursive: true);
-      fullPath = appDocDirNewFolder.path;
+
+
+
+    String fullPath = '';
+    final Directory? appDownloadsDir = await getDownloadsDirectory();
+   
+    
+   
+    if (appDownloadsDir != null && await appDownloadsDir.exists()) {
+      final Directory reportSaveDir = Directory(
+          '${appDownloadsDir.path}/$reportsFolderName');
+
+      if (await reportSaveDir.exists()) {
+        fullPath = reportSaveDir.path;
+      } else {
+        final Directory reportSaveDirNew =
+            await reportSaveDir.create(recursive: true);
+        fullPath = reportSaveDirNew.path;
+      }
     }
 
     File file = File("$fullPath/sales_report_$fileName.xlsx");

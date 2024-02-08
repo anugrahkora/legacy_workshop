@@ -131,3 +131,9 @@ class BackupDirUpdatedState extends AdminState{
 class DefaultPrinterUpdatedState extends AdminState{
 
 }
+
+class AdminPasswordState extends AdminState {
+  final bool isValid;
+
+  AdminPasswordState({required this.isValid});
+}

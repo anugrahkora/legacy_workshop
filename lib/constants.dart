@@ -98,7 +98,7 @@ class ErrorMessages {
 }
 
 class AppLists {
-  static const List<String> paymentMode = ['Cash', 'Card', 'Online'];
+  static const List<String> paymentMode = ['Cash', 'Card'];
   static const List<String> transactionTypes = [
     'Sales',
     'Expenses',
@@ -129,7 +129,7 @@ class AppLists {
     'Life Time',
   ];
 
-  static const sortablePaymentModes = ['Cash', 'Card', 'Online', 'All'];
+  static const sortablePaymentModes = ['Cash', 'Card', 'All'];
   static const cashAdjustmentTypes=['Cash Added','Cash Reduced'];
 }
 

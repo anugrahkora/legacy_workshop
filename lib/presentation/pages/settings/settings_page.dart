@@ -457,23 +457,30 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<bool?> showCheckPasswordDialog(BuildContext context) {
-    _adminBloc.add(GetAdminPasswordEvent());
+    
     final TextEditingController adminPasswordController =
         TextEditingController();
     bool loading = false;
     bool invalidState = false;
-    String? adminPassword;
     return showDialog<bool>(
       barrierDismissible: false,
       context: context,
       builder: (_) => StatefulBuilder(builder: (context, setState) {
+        
         return BlocConsumer<AdminBloc, AdminState>(
           listener: (context, state) {
             if (state is AdminLoadingState) {
               loading = state.isLoading;
             }
-            if (state is AdminPasswordFetchState) {
-              adminPassword = state.adminPassword;
+             if (state is AdminPasswordState) {
+              if (state.isValid) {
+               
+                loading = false;
+                Navigator.pop(context, true);
+                context.pop();
+              } else {
+                invalidState = true;
+              }
             }
             setState(() {});
           },
@@ -531,14 +538,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     )),
                 TextButton(
                     onPressed: () {
-                      if (adminPassword != null &&
-                          adminPasswordController.text.trim() ==
-                              adminPassword) {
-                        Navigator.pop(context, true);
-                      } else {
-                        invalidState = true;
-                        setState(() {});
-                      }
+                      _adminBloc.add(GetAdminPasswordEvent(
+                        adminPassword: adminPasswordController.text.trim()
+                      ));
+                     
                     },
                     child: const Text(
                       'Confirm',

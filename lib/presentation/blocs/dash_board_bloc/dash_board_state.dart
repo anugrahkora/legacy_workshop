@@ -23,6 +23,21 @@ class DashBoardLoadingState extends DashBoardState {
 
   DashBoardLoadingState(this.isLoading);
 }
+class FetchTransactionLoadingState extends DashBoardState {
+  final bool isLoading;
+
+  FetchTransactionLoadingState(this.isLoading);
+}
+class FetchItemsLoadingState extends DashBoardState {
+  final bool isLoading;
+
+  FetchItemsLoadingState(this.isLoading);
+}
+class FetchEmployeesLoadingState extends DashBoardState {
+  final bool isLoading;
+
+  FetchEmployeesLoadingState(this.isLoading);
+}
 
 class DashBoardErrorState extends DashBoardState{
   final String message;

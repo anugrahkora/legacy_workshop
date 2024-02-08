@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:disks_desktop/disks_desktop.dart';
+import 'package:encrypt/encrypt.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
 import 'package:legacy_workshop/domain/repositories/bills_repository/bills_repository.dart';
 import 'package:legacy_workshop/domain/repositories/employee_repository/employee_repository.dart';
@@ -10,6 +12,7 @@ import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repos
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_events.dart';
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_states.dart';
+import 'package:legacy_workshop/utils/encrypt_decrypt.dart';
 import 'package:printing/printing.dart';
 
 class AdminBloc extends Bloc<AdminEvents, AdminState> {
@@ -106,7 +109,15 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
       final path = disks.last.mountpoints.first.path;
       await adminRepository.getAdminPassword(path).then((password) {
         if (password != null) {
-          emit(AdminPasswordFetchState(adminPassword: password));
+       
+          Encrypted encrypted = encrypt(securityKey, event.adminPassword);
+         
+       
+          if (encrypted.base64 == password) {
+            emit(AdminPasswordState(isValid: true));
+          } else {
+            emit(AdminPasswordState(isValid: false));
+          }
         }
       });
     } catch (e) {
@@ -404,7 +415,10 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     emit(AdminLoadingState(false));
   }
 
-  FutureOr<void> _updateBackupDir(UpdateBackupDirectoryEvent event, Emitter<AdminState> emit,)async {
+  FutureOr<void> _updateBackupDir(
+    UpdateBackupDirectoryEvent event,
+    Emitter<AdminState> emit,
+  ) async {
     emit(AdminLoadingState(true));
     final repository = DisksRepository();
     List<Disk> disks = [];
@@ -435,8 +449,9 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     emit(AdminLoadingState(false));
   }
 
-  FutureOr<void> _updateDefaultPrinter(UpdateDefaultPrinterEvent event, Emitter<AdminState> emit)async {
-     emit(AdminLoadingState(true));
+  FutureOr<void> _updateDefaultPrinter(
+      UpdateDefaultPrinterEvent event, Emitter<AdminState> emit) async {
+    emit(AdminLoadingState(true));
     final repository = DisksRepository();
     List<Disk> disks = [];
 

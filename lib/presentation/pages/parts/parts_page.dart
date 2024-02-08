@@ -45,6 +45,8 @@ class _PartsPageState extends State<PartsPage> {
   final TextEditingController _discountPercentageTextController =
       TextEditingController();
   final TextEditingController _stockTextController = TextEditingController();
+  final TextEditingController _itemTotalPriceController =
+      TextEditingController();
   final TextEditingController _minStockTextController = TextEditingController();
   final TextEditingController _brandTextController = TextEditingController();
   final TextEditingController _categoryTextController = TextEditingController();
@@ -72,6 +74,8 @@ class _PartsPageState extends State<PartsPage> {
       TextEditingController();
   final TextEditingController _hsnEditTextController = TextEditingController();
   final TextEditingController _mopEditTextController = TextEditingController();
+  final TextEditingController _minStockEditTextController =
+      TextEditingController();
   final TextEditingController _marginEditTextController =
       TextEditingController();
   final TextEditingController _locationEditTextController =
@@ -139,6 +143,8 @@ class _PartsPageState extends State<PartsPage> {
       _brandEditTextController.text = Utils.parseString(item.brand);
       _categoryEditTextController.text = Utils.parseString(item.category);
       _locationEditTextController.text = Utils.parseString(item.location);
+      _minStockEditTextController.text =
+          Utils.parseStringFromInt(item.minStock);
     } else {
       _itemIdEditTextController.clear();
       _itemNameEditTextController.clear();
@@ -182,9 +188,11 @@ class _PartsPageState extends State<PartsPage> {
   int _getLowStockItemsCount(List<Item> items) {
     int res = 0;
     for (var item in items) {
-      if (item.stock == null) {
+      if (item.stock == null && item.minStock == null) {
         res = res + 1;
-      } else if (item.stock != null && item.stock! < _lowStockLimit) {
+      } else if (item.stock != null &&
+          item.minStock != null &&
+          item.stock! < item.minStock!) {
         res = res + 1;
       }
     }
@@ -212,6 +220,7 @@ class _PartsPageState extends State<PartsPage> {
         brand: _brandTextController.text.trim(),
         category: _categoryTextController.text.trim(),
         location: _locationTextController.text.trim(),
+        minStock: Utils.parseIntFromString(_minStockTextController.text.trim()),
       );
 
       _partsBloc.add(
@@ -241,7 +250,7 @@ class _PartsPageState extends State<PartsPage> {
     _marginTextController.clear();
     _descriptionTextController.clear();
     _hsnTextController.clear();
-
+    _itemTotalPriceController.clear();
     _stockTextController.clear();
     _minStockTextController.clear();
     _discountPercentageTextController.clear();
@@ -266,6 +275,8 @@ class _PartsPageState extends State<PartsPage> {
         brand: _brandEditTextController.text.trim(),
         category: _categoryEditTextController.text.trim(),
         location: _locationEditTextController.text.trim(),
+        minStock:
+            Utils.parseIntFromString(_minStockEditTextController.text.trim()),
       );
       _partsBloc.add(UpdateItemEvent(item: newItem));
     }
@@ -1296,8 +1307,13 @@ class _PartsPageState extends State<PartsPage> {
     );
   }
 
+  String _calculateItemTotal(String mrp, String discount) {
+    return Utils.getItemDiscountedPrice(mrp, discount);
+  }
+
   Future<dynamic> _showAddPartsDialog(BuildContext context) {
     _selectedDiscountPercentage = '%';
+
     return showDialog(
       context: context,
       barrierDismissible: false,
@@ -1539,35 +1555,6 @@ class _PartsPageState extends State<PartsPage> {
                                 onChanged: (val) {},
                               ),
                             ),
-                            // Expanded(
-                            //   child: _dialogTextField(
-                            //     autovalidateMode:
-                            //         AutovalidateMode.onUserInteraction,
-                            //     focusNode: _marginFocus,
-                            //     label: 'Margin',
-                            //     inputFormatters: [
-                            //       FilteringTextInputFormatter.digitsOnly
-                            //     ],
-                            //     controller: _marginTextController,
-                            //     suffixIcon: const Icon(
-                            //       Icons.percent,
-                            //       size: 15,
-                            //       color: appRed,
-                            //     ),
-                            //     onChanged: (val) {},
-                            //     onEditingComplete: () {
-                            //       _marginFocus.nextFocus();
-                            //     },
-                            //     validator: (val) {
-                            //       if (val != null &&
-                            //           val.isNotEmpty &&
-                            //           double.parse(val) > 100) {
-                            //         return "Maximum is 100%";
-                            //       }
-                            //       return null;
-                            //     },
-                            //   ),
-                            // ),
                           ],
                         ),
                         Row(
@@ -1581,7 +1568,21 @@ class _PartsPageState extends State<PartsPage> {
                                   FilteringTextInputFormatter.digitsOnly
                                 ],
                                 hintText: '$currency Rate',
-                                onChanged: (val) {},
+                                onChanged: (val) {
+                                  _itemTotalPriceController.text =
+                                      _calculateItemTotal(
+                                    val.trim(),
+                                    _selectedDiscountPercentage == '%'
+                                        ? _discountPercentageTextController.text
+                                        : _getDiscountPercentageFromRate(
+                                            _discountPercentageTextController
+                                                .text
+                                                .trim(),
+                                            val.trim(),
+                                          ),
+                                  );
+                                  setState(() {});
+                                },
                                 onEditingComplete: () {
                                   _mrpFocus.nextFocus();
                                 },
@@ -1611,10 +1612,35 @@ class _PartsPageState extends State<PartsPage> {
                                 dropdownValue: _selectedDiscountPercentage,
                                 onDropDownSelected: (val) {
                                   _selectedDiscountPercentage = val;
+                                  _itemTotalPriceController.text =
+                                      _calculateItemTotal(
+                                    _mrpTextController.text.trim(),
+                                    _selectedDiscountPercentage == '%'
+                                        ? _discountPercentageTextController.text
+                                            .trim()
+                                        : _getDiscountPercentageFromRate(
+                                            _discountPercentageTextController
+                                                .text
+                                                .trim(),
+                                            _mrpTextController.text.trim(),
+                                          ),
+                                  );
                                   innerState(() {});
                                   setState(() {});
                                 },
-                                onChanged: (val) {},
+                                onChanged: (val) {
+                                  _itemTotalPriceController.text =
+                                      _calculateItemTotal(
+                                    _mrpTextController.text.trim(),
+                                    _selectedDiscountPercentage == '%'
+                                        ? val
+                                        : _getDiscountPercentageFromRate(
+                                            val.trim(),
+                                            _mrpTextController.text.trim(),
+                                          ),
+                                  );
+                                  setState(() {});
+                                },
                                 onEditingComplete: () {
                                   _discountFocus.nextFocus();
                                 },
@@ -1675,6 +1701,15 @@ class _PartsPageState extends State<PartsPage> {
                               ),
                             ),
                           ],
+                        ),
+                        _dialogTextField(
+                          textAlign: TextAlign.end,
+                          readOnly: true,
+                          label: 'Total Price',
+                          controller: _itemTotalPriceController,
+                          hintText: 'Total Price',
+                          onChanged: (val) {},
+                          onEditingComplete: () {},
                         ),
                       ],
                     ),
@@ -1948,6 +1983,16 @@ class _PartsPageState extends State<PartsPage> {
                                 onChanged: (val) {
                                   _setAsEdited();
                                 },
+                                controller: _minStockEditTextController,
+                                label: 'Min Stock',
+                                value: _selectedItem?.minStock.toString()),
+                          ),
+                          Expanded(
+                            child: _partDetailTextField(
+                                readOnly: !_canEdit,
+                                onChanged: (val) {
+                                  _setAsEdited();
+                                },
                                 controller: _locationEditTextController,
                                 label: 'Location',
                                 value: _selectedItem?.location),
@@ -2014,6 +2059,16 @@ class _PartsPageState extends State<PartsPage> {
                           const Spacer(),
                         ],
                       ),
+                      _partDetailTextField(
+                          readOnly: true,
+                          onChanged: (val) {},
+                          controller: TextEditingController(
+                              text: _calculateItemTotal(
+                                  _selectedItem?.mrp ?? '0',
+                                  _selectedItem?.discountPercentage ?? '0')),
+                          label: 'Item Total',
+                          value: _calculateItemTotal(_selectedItem?.mrp ?? '0',
+                              _selectedItem?.discountPercentage ?? '0')),
                     ],
                   ),
                 ),

@@ -15,6 +15,7 @@ import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_event.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
+import 'package:legacy_workshop/presentation/widgets/loader.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
@@ -41,6 +42,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   bool _expenseUpdateLoading = false;
   List<Bill> _billsList = [];
   List<Bill> _billsFilteredList = [];
+  List<Bill> _selectedBillsList = [];
   Bill? _selectedBill;
   TextEditingController _fromDateController = TextEditingController();
   TextEditingController _toDateController = TextEditingController();
@@ -494,29 +496,42 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       children: [
                         Expanded(
                           child: DataTable(
+                            border: TableBorder(
+                              horizontalInside: BorderSide(
+                                width: 1,
+                                color: appGreyMedium.withOpacity(0.5),
+                              ),
+                            ),
+                            dataRowColor: MaterialStatePropertyAll(
+                                appWhite.withOpacity(0.05)),
                             columns: const [
                               DataColumn(
-                                label: Text('No',
+                                label: Text(
+                                  'No',
                                   style: TextStyle(color: appWhite),
                                 ),
                               ),
                               DataColumn(
-                                label: Text('Part Code',
+                                label: Text(
+                                  'Part Code',
                                   style: TextStyle(color: appWhite),
                                 ),
                               ),
                               DataColumn(
-                                label: Text('Part Name',
+                                label: Text(
+                                  'Part Name',
                                   style: TextStyle(color: appWhite),
                                 ),
                               ),
                               DataColumn(
-                                label: Text('Qty',
+                                label: Text(
+                                  'Qty',
                                   style: TextStyle(color: appWhite),
                                 ),
                               ),
                               DataColumn(
-                                label: Text('Total Amount(Inc. Disc)',
+                                label: Text(
+                                  'Total Amount(Inc. Disc)',
                                   style: TextStyle(color: appWhite),
                                 ),
                               ),
@@ -533,53 +548,33 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                   TextEditingController(text: grandTotal);
 
                               return DataRow(cells: [
-                                DataCell(Text((index + 1).toString(),
-                                    style:const TextStyle(color: appWhite),
-                                  ),),
-                                DataCell(Text(Utils.parseString(
-                                    _selectedBill?.invoiceId),
+                                DataCell(
+                                  Text(
+                                    (index + 1).toString(),
+                                    style: const TextStyle(color: appWhite),
+                                  ),
+                                ),
+                                DataCell(Text(
+                                  Utils.parseString(
+                                      _selectedBill!.items![index].itemId),
                                   style: const TextStyle(color: appWhite),
                                 )),
-                                DataCell(textFormField(
-                                   style: const TextStyle(color: appWhite),
-                                    hintStyle:
-                                        const TextStyle(color: appGreyMedium),
-                                    autovalidateMode:
-                                        AutovalidateMode.onUserInteraction,
-                                    isReadOnly: true,
-                                    controller: itemNameController,
-                                    onChanged: (val) {
-                                      if (_selectedBill != null &&
-                                          _selectedBill!.items != null) {
-                                        _selectedBill!.items![index] =
-                                            _selectedBill!.items![index]
-                                                .copyWith(itemName: val);
-                                      }
-                                    },
-                                    validator: (val) {
-                                      if (val == null || val.isEmpty) {
-                                        return ErrorMessages.requiredField;
-                                      } else {
-                                        return null;
-                                      }
-                                    })),
-                                DataCell(Text(Utils.parseStringFromInt(
-                                    _selectedBill!.items![index].qty))),
-                                DataCell(textFormField(
-                                  isReadOnly: true,
-                                   style: const TextStyle(color: appWhite),
-                                  hintStyle:
-                                      const TextStyle(color: appGreyMedium),
-                                  autovalidateMode:
-                                      AutovalidateMode.onUserInteraction,
-                                  controller: itemAmountController,
-                                  onChanged: (val) {
-                                    if (_selectedBill != null) {
-                                      _selectedBill = _selectedBill!
-                                          .copyWith(grandTotal: val);
-                                    }
-                                  },
+                                DataCell(Text(
+                                  Utils.parseString(
+                                      _selectedBill!.items![index].itemName),
+                                  style: const TextStyle(color: appWhite),
                                 )),
+                                DataCell(Text(
+                                  Utils.parseStringFromInt(
+                                      _selectedBill!.items![index].qty),
+                                  style: const TextStyle(color: appWhite),
+                                )),
+                                DataCell(
+                                  Text(
+                                    grandTotal,
+                                    style: const TextStyle(color: appWhite),
+                                  ),
+                                ),
                               ]);
                             }),
                           ),
@@ -1377,7 +1372,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Future<dynamic> _showDeleteTransactionDialog() {
-    _billsBloc.add(GetAdminPasswordEvent());
     final TextEditingController adminPasswordController =
         TextEditingController();
     bool loading = false;
@@ -1392,10 +1386,18 @@ class _TransactionsPageState extends State<TransactionsPage> {
           return BlocConsumer<BillsBloc, BillsState>(
             listener: (context, state) {
               if (state is AdminLoadingState) {
-                loading = state.isLoading;
+                if (state.isLoading) {
+                  loading = state.isLoading;
+                }
               }
-              if (state is AdminPasswordFetchState) {
-                adminPassword = state.adminPassword;
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                  _billsBloc.add(DeleteBillEvent(billToDelete: _selectedBill!));
+                  loading = false;
+                  context.pop();
+                } else {
+                  invalidState = true;
+                }
               }
             },
             builder: (context, state) {
@@ -1411,14 +1413,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     borderRadius: BorderRadius.circular(8),
                     color: appWhite.withOpacity(0.1),
                   ),
-                  child: loading
-                      ? const CircularProgressIndicator(
-                          color: appRed,
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
                             Text(
                               'Invoice ID  ${_selectedBill!.invoiceId}',
                               style: const TextStyle(color: appGreyMedium),
@@ -1485,7 +1487,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                               ),
                             ]
                           ],
-                        ),
+                  ),
                 ),
                 actions: [
                   TextButton(
@@ -1498,16 +1500,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       )),
                   TextButton(
                       onPressed: () {
-                        if (adminPassword != null &&
-                            adminPasswordController.text.trim() ==
-                                adminPassword) {
-                          _billsBloc.add(
-                              DeleteBillEvent(billToDelete: _selectedBill!));
-                          context.pop();
-                        } else {
-                          invalidState = true;
-                          setState(() {});
-                        }
+                        _billsBloc.add(GetAdminPasswordEvent(
+                          adminPassword: adminPasswordController.text.trim(),
+                        ));
                       },
                       child: const Text(
                         'Delete Transaction',
@@ -2306,7 +2301,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     shrinkWrap: true,
                     itemCount: _billsFilteredList.length,
                     itemBuilder: (BuildContext context, int index) {
-                      return GestureDetector(
+                      return InkWell(
                         onTap: () {
                           setState(() {
                             _selectedBill = _billsFilteredList[index];

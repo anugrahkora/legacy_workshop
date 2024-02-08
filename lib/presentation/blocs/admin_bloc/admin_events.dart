@@ -20,7 +20,9 @@ class UpdateAdminPasswordEvent extends AdminEvents{
 }
 
 class GetAdminPasswordEvent extends AdminEvents{
-  
+  final String adminPassword;
+
+  GetAdminPasswordEvent({required this.adminPassword});
 }
 
 class GetDrivesListEvent extends AdminEvents {}

@@ -17,6 +17,7 @@ import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/presentation/pages/bills/widgets/heading_text_field.dart';
 import 'package:legacy_workshop/presentation/pages/bills/widgets/table_text_field.dart';
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
+import 'package:legacy_workshop/presentation/widgets/loader.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/input_helper.dart';
@@ -1080,25 +1081,32 @@ class _EditBillsPageState extends State<EditBillsPage> {
   }
 
   Future<dynamic> _showDeleteTransactionDialog(BuildContext context) {
-    _billsBloc.add(GetAdminPasswordEvent());
     final TextEditingController adminPasswordController =
         TextEditingController();
     bool loading = false;
     bool invalidState = false;
+    
     String? adminPassword;
     bool isPasswordVisible = false;
     return showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) {
+    
         return StatefulBuilder(builder: (BuildContext context, setState) {
           return BlocConsumer<BillsBloc, BillsState>(
             listener: (context, state) {
               if (state is AdminLoadingState) {
                 loading = state.isLoading;
               }
-              if (state is AdminPasswordFetchState) {
-                adminPassword = state.adminPassword;
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                  _billsBloc.add(DeleteBillEvent(billToDelete: _selectedBill!));
+                  loading = false;
+                  context.pop();
+                } else {
+                  invalidState = true;
+                }
               }
             },
             builder: (context, state) {
@@ -1114,14 +1122,14 @@ class _EditBillsPageState extends State<EditBillsPage> {
                     borderRadius: BorderRadius.circular(8),
                     color: appWhite.withOpacity(0.1),
                   ),
-                  child: loading
-                      ? const CircularProgressIndicator(
-                          color: appRed,
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
                             Text(
                               'Invoice ID  ${_selectedBill!.invoiceId}',
                               style: const TextStyle(color: appGreyMedium),
@@ -1186,9 +1194,10 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                 ErrorMessages.wrongPassword,
                                 style: TextStyle(color: Colors.red),
                               ),
-                            ]
+                            ],
+                           
                           ],
-                        ),
+                  ),
                 ),
                 actions: [
                   TextButton(
@@ -1201,16 +1210,9 @@ class _EditBillsPageState extends State<EditBillsPage> {
                       )),
                   TextButton(
                       onPressed: () {
-                        if (adminPassword != null &&
-                            adminPasswordController.text.trim() ==
-                                adminPassword) {
-                          _billsBloc.add(
-                              DeleteBillEvent(billToDelete: _selectedBill!));
-                          context.pop();
-                        } else {
-                          invalidState = true;
-                          setState(() {});
-                        }
+                            _billsBloc.add(GetAdminPasswordEvent(adminPassword:
+                                adminPasswordController.text.trim() ));
+                       
                       },
                       child: const Text(
                         'Delete Transaction',

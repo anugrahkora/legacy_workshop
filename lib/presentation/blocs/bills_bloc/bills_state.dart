@@ -191,3 +191,22 @@ class AdminPasswordFetchState extends BillsState{
 
   AdminPasswordFetchState({required this.adminPassword});
 }
+
+class AdminPasswordState extends BillsState{
+  final bool isValid;
+
+  AdminPasswordState({required this.isValid});
+}
+
+class SavingLoadingState extends BillsState {
+  final bool isLoading;
+
+  SavingLoadingState(this.isLoading);
+}
+
+class BillPdfTransactionSavedState extends BillsState{
+  final Bill bill;
+  final List<Bill> bills;
+
+  BillPdfTransactionSavedState({required this.bill, required this.bills});
+}

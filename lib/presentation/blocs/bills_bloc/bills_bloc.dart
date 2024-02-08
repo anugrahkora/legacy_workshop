@@ -5,10 +5,13 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:disks_desktop/disks_desktop.dart';
+import 'package:encrypt/encrypt.dart';
 import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
+import 'package:legacy_workshop/utils/encrypt_decrypt.dart';
 import 'package:legacy_workshop/utils/print_helper.dart';
+import 'package:path_provider/path_provider.dart';
 // ignore: depend_on_referenced_packages
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -33,7 +36,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   final EmployeeRepository employeeRepository;
   final AdminRepository adminRepository;
   final PrefsRepo prefsRepo;
-    Bill? returnBillBuffer;
+  Bill? returnBillBuffer;
   BillsBloc(
     super.initialState, {
     required this.partsRepository,
@@ -42,7 +45,6 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     required this.employeeRepository,
     required this.adminRepository,
   }) {
-    
     on<InitialiseBillsEvent>(_initialiseBills);
     on<ChangeSelectedBillIndex>(_changeBillIndex);
     on<AddNewBillsEvent>(_addNewBill);
@@ -65,6 +67,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<DeleteBillEvent>(_deleteBill);
     on<ReturnInvoiceItemEvent>(_returnInvoiceItem);
     on<GetAdminPasswordEvent>(_getAdminPassword);
+    on<SaveBillPdfAndTransactionEvent>(_saveBillPdfAndTransaction);
 
     returnBillBuffer = null;
   }
@@ -74,8 +77,6 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   List<Bill> _bills = [];
   int _selectedBillIndex = 0;
 
-
-  
   int get selectedBill => _selectedBillIndex;
   List<Bill> get bills => _bills;
 
@@ -536,19 +537,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
               );
               doc.addPage(generatedPage);
 
-              final Directory appDocDirFolder = Directory(
-                  '$path/$appFolderName/$billsFile/${DateHelper.convertDateToString(_bills[_selectedBillIndex].invoiceDate)}');
-              if (await appDocDirFolder.exists()) {
-                fullPath = appDocDirFolder.path;
-              } else {
-                final Directory appDocDirNewFolder =
-                    await appDocDirFolder.create(recursive: true);
-                fullPath = appDocDirNewFolder.path;
-              }
-              File file =
-                  File("$fullPath/${_bills[_selectedBillIndex].invoiceId}.pdf");
-
-              await file.writeAsBytes(await doc.save());
+              await _saveBillPdf(_bills[_selectedBillIndex]);
               final res = await Printing.directPrintPdf(
                 printer: defaultPrinter,
                 onLayout: (_) => doc.save(),
@@ -823,14 +812,64 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
 
       disks = await repository.query;
       final path = disks.last.mountpoints.first.path;
-      await adminRepository.getAdminPassword(path).then((password) {
+      await adminRepository.getAdminPassword(path).then((password) async {
         if (password != null) {
-          emit(AdminPasswordFetchState(adminPassword: password));
+          Encrypted encrypted = encrypt(securityKey, event.adminPassword);
+          if (encrypted.base64 == password) {
+            emit(AdminPasswordState(isValid: true));
+          } else {
+            emit(AdminPasswordState(isValid: false));
+          }
+          // emit(AdminPasswordFetchState(adminPassword: password));
         }
       });
     } catch (e) {
       emit(BillsErrorState("Failed To Check Admin Password", ErrorType.error));
     }
     emit(AdminLoadingState(false));
+  }
+
+  FutureOr<void> _saveBillPdfAndTransaction(
+      SaveBillPdfAndTransactionEvent event, Emitter<BillsState> emit) async {
+    emit(SavingLoadingState(true));
+    try {
+      await _saveBillPdf(_bills[_selectedBillIndex]);
+      _bills[_selectedBillIndex] = _bills[_selectedBillIndex].copyWith(
+        transactionCompleted: true,
+      );
+      emit(BillPdfTransactionSavedState(
+        bill: _bills[_selectedBillIndex],
+        bills: _bills,
+      ));
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState(e.toString(), ErrorType.error));
+    }
+    emit(SavingLoadingState(false));
+  }
+
+  Future<void> _saveBillPdf(Bill bill) async {
+    String fullPath = '';
+    final Directory? appDownloadsDir = await getDownloadsDirectory();
+    final doc = pw.Document();
+    final generatedPage = await generatePage(
+      _bills[_selectedBillIndex],
+    );
+    doc.addPage(generatedPage);
+    if (appDownloadsDir != null && await appDownloadsDir.exists()) {
+      final Directory billSaveDirectory = Directory(
+          '${appDownloadsDir.path}/$billsFile/${DateHelper.convertDateToString(bill.invoiceDate)}');
+
+      if (await billSaveDirectory.exists()) {
+        fullPath = billSaveDirectory.path;
+      } else {
+        final Directory billSaveDirectoryNew =
+            await billSaveDirectory.create(recursive: true);
+        fullPath = billSaveDirectoryNew.path;
+      }
+    }
+    File file = File("$fullPath/${bill.invoiceId}.pdf");
+
+    await file.writeAsBytes(await doc.save());
   }
 }

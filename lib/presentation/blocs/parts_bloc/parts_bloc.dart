@@ -139,10 +139,10 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
         await partsRepository.getItems(path).then((parts) {
           List<Item> lowStockItems = [];
           for (var item in parts) {
-            if (item.stock == null) {
+            if (item.stock == null && item.minStock==null) {
               lowStockItems.add(item);
-            } else if (item.stock != null &&
-                item.stock! < event.lowStockItemLimit) {
+            } else if (item.stock != null && item.minStock!=null&&
+                item.stock! < item.minStock!) {
               lowStockItems.add(item);
             }
           }

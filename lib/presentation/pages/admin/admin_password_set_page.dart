@@ -48,9 +48,8 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
     if (state is AdminErrorState) {
       SnackBarHelper.showError(context, state.message);
     }
-    if (state is AdminPasswordFetchState) {
-      _adminSavedPassword = state.adminPassword;
-      if (_adminOldPasswordController.text.trim() == _adminSavedPassword) {
+    if (state is AdminPasswordState) {
+      if (state.isValid) {
         _adminBloc.add(UpdateAdminPasswordEvent(
             password: _adminNewPasswordConfirmController.text.trim()));
       } else {
@@ -154,7 +153,11 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                                                 if (_formKey.currentState!
                                                     .validate()) {
                                                   _adminBloc.add(
-                                                      GetAdminPasswordEvent());
+                                                      GetAdminPasswordEvent(
+                                                          adminPassword:
+                                                              _adminOldPasswordController
+                                                                  .text
+                                                                  .trim()));
                                                 }
                                               },
                                               color: appRed,
@@ -220,8 +223,8 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
                                               const TextStyle(color: appWhite),
                                           hintStyle: const TextStyle(
                                               color: appGreyMedium),
-                                          autovalidateMode: AutovalidateMode
-                                              .onUserInteraction,
+                                          // autovalidateMode: AutovalidateMode
+                                          //     .onUserInteraction,
                                           onChanged: (oldPassword) {},
                                           validator: (val) {
                                             if (val == null || val.isEmpty) {
@@ -313,7 +316,7 @@ class _AdminPasswordSetPageState extends State<AdminPasswordSetPage> {
 
   TextFormField _buildConfirmPassword() {
     return textFormField(
-        autovalidateMode: AutovalidateMode.onUserInteraction,
+        // autovalidateMode: AutovalidateMode.onUserInteraction,
         hintText: 'Confirm New Password',
         controller: _adminNewPasswordConfirmController,
         style: const TextStyle(color: appWhite),

@@ -1,8 +1,4 @@
-import 'dart:developer';
-import 'dart:ui';
-
 import 'package:collection/collection.dart';
-import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -352,7 +348,6 @@ class _ReturnsPageState extends State<ReturnsPage> {
   }
 
   Future<bool?> showCheckPasswordDialog(BuildContext context) {
-    _billsBloc.add(GetAdminPasswordEvent());
     final TextEditingController adminPasswordController =
         TextEditingController();
     bool loading = false;
@@ -368,8 +363,13 @@ class _ReturnsPageState extends State<ReturnsPage> {
             if (state is AdminLoadingState) {
               loading = state.isLoading;
             }
-            if (state is AdminPasswordFetchState) {
-              adminPassword = state.adminPassword;
+            if (state is AdminPasswordState) {
+              if (state.isValid) {
+                loading = false;
+                Navigator.pop(context, true);
+              } else {
+                invalidState = true;
+              }
             }
             setState(() {});
           },
@@ -441,14 +441,8 @@ class _ReturnsPageState extends State<ReturnsPage> {
                     )),
                 TextButton(
                     onPressed: () {
-                      if (adminPassword != null &&
-                          adminPasswordController.text.trim() ==
-                              adminPassword) {
-                        Navigator.pop(context, true);
-                      } else {
-                        invalidState = true;
-                        setState(() {});
-                      }
+                      _billsBloc.add(GetAdminPasswordEvent(
+                          adminPassword: adminPasswordController.text.trim()));
                     },
                     child: const Text(
                       'Confirm',
