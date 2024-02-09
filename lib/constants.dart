@@ -75,6 +75,8 @@ class AppStrings {
   static const cash = 'Cash';
   static const card = 'Card';
   static const online = 'Online';
+  static const noUser = 'No User';
+  static const advance = 'Advance';
 }
 
 // Dont change indexes
@@ -104,6 +106,7 @@ class AppLists {
     'Expenses',
     'Cash Adjustment',
     'Return',
+    'Advance',
     'All',
   ];
   static const List<String> sortTypes = ['Newest First', 'Oldest First'];
@@ -130,7 +133,7 @@ class AppLists {
   ];
 
   static const sortablePaymentModes = ['Cash', 'Card', 'All'];
-  static const cashAdjustmentTypes=['Cash Added','Cash Reduced'];
+  static const cashAdjustmentTypes = ['Cash Added', 'Cash Reduced'];
 }
 
 class BillConstants {

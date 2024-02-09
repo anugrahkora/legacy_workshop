@@ -88,6 +88,11 @@ class DeleteBillEvent extends BillsEvent{
 
   DeleteBillEvent({required this.billToDelete});
 }
+class DeleteSelectedBillEvent extends BillsEvent{
+  final Set<String> selectedBills;
+
+  DeleteSelectedBillEvent({required this.selectedBills});
+}
 
 class ReturnInvoiceItemEvent extends BillsEvent{
   final Bill invoice;
@@ -105,4 +110,10 @@ final String adminPassword;
 
 class SaveBillPdfAndTransactionEvent extends BillsEvent{
   
+}
+
+class CreateAdvancePaymentEvent extends BillsEvent{
+  final Bill advancePayment;
+
+  CreateAdvancePaymentEvent({required this.advancePayment});
 }

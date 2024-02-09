@@ -210,3 +210,11 @@ class BillPdfTransactionSavedState extends BillsState{
 
   BillPdfTransactionSavedState({required this.bill, required this.bills});
 }
+
+class AdvancePaymentCreatedState extends BillsState{
+  final Bill bill;
+    final List<Bill> bills;
+  final Bill advance;
+
+  AdvancePaymentCreatedState({required this.bill, required this.bills,required this.advance});
+}

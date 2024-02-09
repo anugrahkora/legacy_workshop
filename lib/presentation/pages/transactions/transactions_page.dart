@@ -38,11 +38,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
   bool _isPrinting = false;
   bool _isDeleteLoading = false;
   bool _enableExpenseEditing = false;
+  bool _enableAdvanceEditing = false;
   bool _enableCashAdjustmentEditing = false;
   bool _expenseUpdateLoading = false;
+  bool _isTransactionMultiSelectEnabled = false;
+  bool _isTransactionSelectAll = false;
   List<Bill> _billsList = [];
   List<Bill> _billsFilteredList = [];
-  List<Bill> _selectedBillsList = [];
+  Set<String> _selectedBillsList = {};
   Bill? _selectedBill;
   TextEditingController _fromDateController = TextEditingController();
   TextEditingController _toDateController = TextEditingController();
@@ -64,6 +67,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   bool _isFromDateHovering = false;
   bool _isToDateHovering = false;
   final _expenseEditFormKey = GlobalKey<FormState>();
+  final _advanceEditFormKey = GlobalKey<FormState>();
   @override
   void initState() {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
@@ -109,34 +113,24 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Widget _getIcon(String? transactionType, String? itemId) {
-    if (transactionType == AppStrings.sales) {
+    if (transactionType == AppStrings.sales ||
+        transactionType == AppStrings.cashAdjustment ||
+        transactionType == AppStrings.advance) {
       return _buildIcon(
         icon: Icons.arrow_upward_rounded,
         backgroundColor: Colors.greenAccent.withOpacity(0.2),
         color: Colors.green,
       );
     } else if (transactionType == AppStrings.expenses ||
-        transactionType == AppStrings.returns) {
+        transactionType == AppStrings.returns ||
+        itemId == AppStrings.cashReduced) {
       return _buildIcon(
         icon: Icons.arrow_downward_rounded,
         backgroundColor: Colors.redAccent.withOpacity(0.2),
         color: Colors.red,
       );
-    } else if (transactionType == AppStrings.cashAdjustment) {
-      if (itemId == AppStrings.cashAdded) {
-        return _buildIcon(
-          icon: Icons.arrow_upward_rounded,
-          backgroundColor: Colors.greenAccent.withOpacity(0.2),
-          color: Colors.green,
-        );
-      } else if (itemId == AppStrings.cashReduced) {
-        return _buildIcon(
-          icon: Icons.arrow_downward_rounded,
-          backgroundColor: Colors.redAccent.withOpacity(0.2),
-          color: Colors.red,
-        );
-      }
     }
+
     return const SizedBox();
   }
 
@@ -262,7 +256,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
     } else {
       _selectedBill = null;
     }
-
+    _selectedBillsList = {};
+    _isTransactionMultiSelectEnabled = false;
+    _isTransactionSelectAll = false;
     setState(() {});
   }
 
@@ -383,6 +379,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
       return _buildCashAdjustmentDetails();
     } else if (transactionType == AppStrings.returns) {
       return _buildReturnDetails();
+    } else if (transactionType == AppStrings.advance) {
+      return _buildAdvanceDetails();
     }
     return const SizedBox();
   }
@@ -538,14 +536,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             ],
                             rows: List.generate(
                                 _selectedBill?.items?.length ?? 0, (index) {
-                              final itemName = Utils.parseString(
-                                  _selectedBill?.items?[index].itemName);
                               final grandTotal =
                                   Utils.parseString(_selectedBill?.grandTotal);
-                              final itemNameController =
-                                  TextEditingController(text: itemName);
-                              final itemAmountController =
-                                  TextEditingController(text: grandTotal);
 
                               return DataRow(cells: [
                                 DataCell(
@@ -1047,6 +1039,318 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
+  Widget _buildAdvanceDetails() {
+    return CardWidget(
+      color: appWhite.withOpacity(0.1),
+      child: Container(
+        constraints: const BoxConstraints.expand(),
+        child: Stack(
+          children: [
+            Form(
+              key: _advanceEditFormKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(4.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          "Advance Details",
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, color: appWhite),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            if (_selectedBill != null) {
+                              _enableAdvanceEditing = !_enableAdvanceEditing;
+                              if (!_enableAdvanceEditing) {
+                                if (_advanceEditFormKey.currentState!
+                                    .validate()) {
+                                  if (_selectedBill != null) {
+                                    _billsBloc.add(UpdateBillEvent(
+                                        billToUpdate: _selectedBill!));
+
+                                    setState(() {});
+                                  }
+                                }
+                              }
+                              setState(() {});
+                            }
+                          },
+                          child: Row(
+                            children: [
+                              Text(
+                                _enableAdvanceEditing ? 'Save' : 'Edit',
+                                style: TextStyle(
+                                    color: _enableAdvanceEditing
+                                        ? secondaryColor1
+                                        : Colors.amber),
+                              ),
+                              const SizedBox(
+                                width: 8,
+                              ),
+                              Icon(
+                                _enableAdvanceEditing
+                                    ? Icons.done
+                                    : Icons.edit_document,
+                                color: _enableAdvanceEditing
+                                    ? secondaryColor1
+                                    : Colors.amber,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    color: appWhite.withOpacity(0.15),
+                    padding: const EdgeInsets.all(8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                _buildHeadingText(
+                                  label: 'Transaction No',
+                                  value: Utils.parseString(
+                                      _selectedBill?.invoiceId),
+                                ),
+                                IconButton(
+                                    onPressed: () async {
+                                      await Clipboard.setData(ClipboardData(
+                                        text: Utils.parseString(
+                                            _selectedBill?.invoiceId),
+                                      ));
+                                      // ignore: use_build_context_synchronously
+                                      SnackBarHelper.showSuccess(
+                                          context, 'Invoice ID copied');
+                                    },
+                                    icon: const Icon(
+                                      Icons.copy,
+                                      color: appGreyMedium,
+                                      size: 16,
+                                    ))
+                              ],
+                            ),
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          children: [
+                            _buildHeadingText(
+                              label: 'Transaction Date',
+                              value: DateHelper.convertDateToString(
+                                  _selectedBill?.invoiceDate),
+                            ),
+                          ],
+                        )
+                      ],
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DataTable(
+                          columns: const [
+                            DataColumn(
+                              label: Text(
+                                'Invoice No',
+                                style: TextStyle(color: appWhite),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Vehicle Number',
+                                style: TextStyle(color: appWhite),
+                              ),
+                            ),
+                            DataColumn(
+                              label: Text(
+                                'Advance Amount',
+                                style: TextStyle(color: appWhite),
+                              ),
+                            ),
+                          ],
+                          rows: List.generate(1, (index) {
+                            final grandTotal =
+                                Utils.parseString(_selectedBill?.grandTotal);
+
+                            final itemAmountController =
+                                TextEditingController(text: grandTotal);
+
+                            return DataRow(cells: [
+                              DataCell(Text(
+                                Utils.parseString(
+                                    _selectedBill!.advanceInvoiceId),
+                                style: const TextStyle(color: appWhite),
+                              )),
+                              DataCell(Text(
+                                Utils.parseString(_selectedBill!.vehicleNumber),
+                                style: const TextStyle(color: appWhite),
+                              )),
+                              DataCell(textFormField(
+                                isReadOnly: !_enableAdvanceEditing,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                controller: itemAmountController,
+                                onChanged: (val) {
+                                  if (_selectedBill != null) {
+                                    _selectedBill = _selectedBill!
+                                        .copyWith(grandTotal: val);
+                                  }
+                                },
+                              )),
+                            ]);
+                          }),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(
+                    height: 56,
+                  ),
+                  Expanded(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        const Text(
+                          'Selected Payment Mode',
+                          style: TextStyle(color: appWhite),
+                        ),
+                        const SizedBox(
+                          width: 16,
+                        ),
+                        SizedBox(
+                          width: MediaQuery.of(context).size.width * 0.1,
+                          child: AppDropdownInput<String?>(
+                            hintText: 'Payment Mode',
+                            fillColor: appWhite.withOpacity(0.1),
+                            iconEnabledColor: appWhite,
+                            labelStyle: const TextStyle(color: appWhite),
+                            dropdownColor: appGreyMedium,
+                            style: const TextStyle(color: appWhite),
+                            getLabel: (value) => Utils.parseString(value),
+                            options: AppLists.paymentMode,
+                            value: _selectedBill?.paymentMode,
+                            onChanged: !_enableAdvanceEditing
+                                ? null
+                                : (val) {
+                                    if (_selectedBill != null && val != null) {
+                                      _selectedBill = _selectedBill!
+                                          .copyWith(paymentMode: val);
+                                    }
+
+                                    setState(() {});
+                                  },
+                          ),
+                        ),
+                        const SizedBox(
+                          width: 8,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: CardWidget(
+                color: primaryColor.withOpacity(0.1),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        if (_selectedBill != null) {
+                          _showDeleteTransactionDialog();
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        child: _isDeleteLoading
+                            ? const SizedBox(
+                                height: 25,
+                                width: 25,
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.redAccent),
+                                ),
+                              )
+                            : const Text(
+                                'Delete Transaction',
+                                style: TextStyle(color: Colors.redAccent),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(
+                      width: 16,
+                    ),
+                    const SizedBox(
+                      width: 16,
+                    ),
+                    if (_selectedBill != null &&
+                        !_selectedBill!.transactionCompleted)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 8, horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.shade200,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: const Text(
+                          'Due',
+                          style: TextStyle(
+                              color: Colors.white, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    const SizedBox(
+                      width: 16,
+                    ),
+                    Row(
+                      children: [
+                        const Text(
+                          'Total:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: primaryColor,
+                            fontSize: 17,
+                          ),
+                        ),
+                        const SizedBox(
+                          width: 8,
+                        ),
+                        Text(
+                          "$currency${Utils.parseString(_selectedBill?.grandTotal)}",
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: primaryColor,
+                            fontSize: 17,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildExpenseDetails() {
     return CardWidget(
       color: appWhite.withOpacity(0.1),
@@ -1368,6 +1672,147 @@ class _TransactionsPageState extends State<TransactionsPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<dynamic> _showDeleteSelectedTransactionDialog(
+      Set<String> selectedBills) {
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+    String? adminPassword;
+    bool isPasswordVisible = false;
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(builder: (BuildContext context, setState) {
+          return BlocConsumer<BillsBloc, BillsState>(
+            listener: (context, state) {
+              if (state is AdminLoadingState) {
+                if (state.isLoading) {
+                  loading = state.isLoading;
+                }
+              }
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                  _billsBloc.add(
+                      DeleteSelectedBillEvent(selectedBills: selectedBills));
+                  loading = false;
+                  // context.pop();
+                } else {
+                  invalidState = true;
+                  loading = false;
+                }
+              }
+              if (state is BillDeletedState) {
+                context.pop();
+              }
+              if (state is BillDeleteLoadingStateState) {
+                loading = state.isLoading;
+              }
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appBgColorLight,
+                title: const Text(
+                  'This Process is Irreversible. Do you want to proceed?',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
+                            Text(
+                              'You Have Selected ${selectedBills.length} to Delete',
+                              style: const TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            const Text(
+                              'Enter Password To Proceed',
+                              style: TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            textFormField(
+                                autofocus: true,
+                                controller: adminPasswordController,
+                                hintText: AppStrings.adminPassword,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                obscureText: !isPasswordVisible,
+                                suffixIcon: InkWell(
+                                  onTap: () {
+                                    isPasswordVisible = !isPasswordVisible;
+                                    setState(() {});
+                                  },
+                                  child: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                onChanged: (password) {},
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return ErrorMessages.requiredField;
+                                  }
+
+                                  return null;
+                                }),
+                            if (invalidState) ...[
+                              const Text(
+                                ErrorMessages.wrongPassword,
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ]
+                          ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () {
+                        context.pop();
+                      },
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      )),
+                  TextButton(
+                      onPressed: () {
+                        _billsBloc.add(GetAdminPasswordEvent(
+                          adminPassword: adminPasswordController.text.trim(),
+                        ));
+                      },
+                      child: const Text(
+                        'Delete Transaction',
+                        style: TextStyle(color: Colors.redAccent),
+                      )),
+                ],
+              );
+            },
+          );
+        });
+      },
     );
   }
 
@@ -2220,15 +2665,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
       }
     } else if (transactionType == AppStrings.returns) {
       label = AppStrings.returns;
+    } else if (transactionType == AppStrings.advance) {
+      label = AppStrings.advance;
     }
 
     return label;
   }
 
   Color? _getColor(String? transactionType, String? itemId) {
-    if (transactionType == AppStrings.sales) {
+    if (transactionType == AppStrings.sales ||
+        transactionType == AppStrings.advance) {
       return Colors.green;
-    } else if (transactionType == AppStrings.expenses) {
+    } else if (transactionType == AppStrings.expenses ||
+        transactionType == AppStrings.returns) {
       return Colors.red;
     } else if (transactionType == AppStrings.cashAdjustment) {
       if (itemId == AppStrings.cashAdded) {
@@ -2236,8 +2685,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
       } else {
         return Colors.red;
       }
-    } else if (transactionType == AppStrings.returns) {
-      return Colors.red;
     } else {
       return null;
     }
@@ -2274,6 +2721,47 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             color: appGreyMedium,
                           )),
                       const Spacer(),
+                      TextButton(
+                        style: ButtonStyle(
+                            backgroundColor: MaterialStatePropertyAll(
+                                _isTransactionMultiSelectEnabled
+                                    ? appWhite.withOpacity(0.1)
+                                    : appGreyMedium.withOpacity(0.1))),
+                        onPressed: () {
+                          _isTransactionMultiSelectEnabled =
+                              !_isTransactionMultiSelectEnabled;
+                          if (!_isTransactionMultiSelectEnabled) {
+                            _selectedBillsList = {};
+                          }
+                          setState(() {});
+                        },
+                        child: Text(
+                          'Select',
+                          style: TextStyle(
+                              color: _isTransactionMultiSelectEnabled
+                                  ? appWhite
+                                  : appGreyMedium),
+                        ),
+                      ),
+                      IconButton(
+                          onPressed: () {
+                            _isTransactionSelectAll = !_isTransactionSelectAll;
+                            if (_isTransactionSelectAll) {
+                              _selectedBillsList = {};
+                              for (var element in _billsFilteredList) {
+                                _selectedBillsList.add(element.invoiceId);
+                              }
+                            } else if (!_isTransactionSelectAll) {
+                              _selectedBillsList = {};
+                            }
+                            setState(() {});
+                          },
+                          icon: Icon(
+                            Icons.select_all_rounded,
+                            color: _isTransactionSelectAll
+                                ? appWhite
+                                : appGreyMedium,
+                          )),
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
@@ -2317,6 +2805,26 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              if (_isTransactionMultiSelectEnabled ||
+                                  _isTransactionSelectAll)
+                                Checkbox(
+                                    value: _selectedBillsList.contains(
+                                        _billsFilteredList[index].invoiceId),
+                                    activeColor: appRed,
+                                    side:
+                                        const BorderSide(color: appGreyMedium),
+                                    onChanged: (selected) {
+                                      if (selected!) {
+                                        _selectedBillsList.add(
+                                            _billsFilteredList[index]
+                                                .invoiceId);
+                                      } else {
+                                        _selectedBillsList.remove(
+                                            _billsFilteredList[index]
+                                                .invoiceId);
+                                      }
+                                      setState(() {});
+                                    }),
                               _getIcon(
                                 _billsFilteredList[index].transactionType,
                                 (_billsFilteredList[index].items != null &&
@@ -2429,20 +2937,37 @@ class _TransactionsPageState extends State<TransactionsPage> {
               child: CardWidget(
                 color: primaryColor.withOpacity(0.14),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Total',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold, color: primaryColor),
-                    ),
-                    const SizedBox(
-                      width: 8,
-                    ),
-                    Text(
-                      "$currency${_getTotalAmount(_billsFilteredList)}",
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, color: primaryColor),
+                    if (_selectedBillsList.isNotEmpty)
+                      TextButton(
+                          onPressed: () {
+                            if (_selectedBill != null) {
+                              _showDeleteSelectedTransactionDialog(
+                                _selectedBillsList,
+                              );
+                            }
+                          },
+                          child: const Text(
+                            'Delete Selected',
+                            style: TextStyle(color: Colors.red),
+                          )),
+                    Row(
+                      children: [
+                        const Text(
+                          'Total',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, color: primaryColor),
+                        ),
+                        const SizedBox(
+                          width: 8,
+                        ),
+                        Text(
+                          "$currency${_getTotalAmount(_billsFilteredList)}",
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, color: primaryColor),
+                        ),
+                      ],
                     ),
                   ],
                 ),

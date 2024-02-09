@@ -1608,6 +1608,10 @@ class _PartsPageState extends State<PartsPage> {
                                   size: 15,
                                   color: appRed,
                                 ),
+                                onEditingComplete: () {
+                                  FocusScope.of(context)
+                                      .requestFocus(_taxFocus);
+                                },
                                 controller: _discountPercentageTextController,
                                 dropdownValue: _selectedDiscountPercentage,
                                 onDropDownSelected: (val) {
@@ -1640,9 +1644,6 @@ class _PartsPageState extends State<PartsPage> {
                                           ),
                                   );
                                   setState(() {});
-                                },
-                                onEditingComplete: () {
-                                  _discountFocus.nextFocus();
                                 },
                                 validator: (val) {
                                   if (val != null &&
@@ -1973,7 +1974,8 @@ class _PartsPageState extends State<PartsPage> {
                                 },
                                 controller: _stockEditTextController,
                                 label: 'Stock',
-                                color: getStockColor(_selectedItem?.stock),
+                                color: getStockColor(_selectedItem?.stock,
+                                    _selectedItem?.minStock),
                                 value: Utils.parseStringFromInt(
                                     _selectedItem?.stock)),
                           ),
@@ -2107,17 +2109,11 @@ class _PartsPageState extends State<PartsPage> {
     );
   }
 
-  Color getStockColor(int? stock) {
-    if (stock != null && stock < _lowStockLimit) {
+  Color? getStockColor(int? stock, int? minStock) {
+    if (stock != null && minStock != null && stock < minStock) {
       return Colors.red.withOpacity(0.2);
-    } else if (stock != null &&
-        stock > _lowStockLimit &&
-        stock < _moderateStockItemLimit) {
-      return Colors.amber.withOpacity(0.2);
-    } else if (stock != null && stock > _moderateStockItemLimit) {
-      return Colors.green.withOpacity(0.2);
     } else {
-      return bgColor;
+      return null;
     }
   }
 
@@ -2191,7 +2187,7 @@ class _PartsPageState extends State<PartsPage> {
                 color: appWhite,
               ),
             ),
-            fillColor: appWhite.withOpacity(0.1),
+            fillColor: color ?? appWhite.withOpacity(0.1),
             filled: true,
             enabledBorder: OutlineInputBorder(
               borderSide: BorderSide(

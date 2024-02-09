@@ -52,6 +52,7 @@ class _DashboadPageState extends State<DashboadPage> {
   double _cashReduced = 0;
   double _cashInHand = 0;
   double _expenses = 0;
+  double _advancePayments = 0;
   DateTime _fromDate = DateTime.now();
   DateTime _toDate = DateTime.now();
   double _maxCash = 0;
@@ -73,6 +74,8 @@ class _DashboadPageState extends State<DashboadPage> {
   List<Employee> _employeeList = [];
   final _newEmployeeIdController = TextEditingController();
   final _newEmployeeNameController = TextEditingController();
+  final FocusNode _expenseNameFocusNode = FocusNode();
+  final FocusNode _expenseAmount = FocusNode();
 
   @override
   void initState() {
@@ -117,23 +120,87 @@ class _DashboadPageState extends State<DashboadPage> {
     return res;
   }
 
+// void _calculateAllTransactions(List<Bill> bills){
+// double profit=0;
+// double returned=0;
+//   for (var bill in bills){
+//     if(bill.transactionType==AppStrings.sales &&_transactionValid(bill)){
+//  for (var item in bill.items!) {
+//           if (_validatePrices(item)) {
+//             final purchasePrice = double.tryParse(item.mop!) ?? 0;
+//             final salePrice = double.tryParse(item.mrp!) ?? 0;
+//             final discount = double.tryParse(item.discountPercentage!) ?? 0;
+//             final discountedPrice =
+//                 (salePrice - (salePrice * (discount / 100)));
+//             final pr = (discountedPrice - purchasePrice) * item.qty!;
+
+//               profit = profit + pr;
+
+//           }
+//         }
+//     }
+//     if (bill.transactionType == AppStrings.returns && _transactionValid(bill)) {
+//         for (var item in bill.items!) {
+//           if (_validatePrices(item)) {
+//             final purchasePrice = double.tryParse(item.mop!) ?? 0;
+//             final salePrice = double.tryParse(item.mrp!) ?? 0;
+//             final discount = double.tryParse(item.discountPercentage!) ?? 0;
+//             final discountedPrice =
+//                 (salePrice - (salePrice * (discount / 100)));
+//             final pr = (discountedPrice - purchasePrice) * item.qty!;
+
+//               returned = returned - pr;
+
+//           }
+//         }
+//       }
+//   }
+// }
+
+  bool _validatePrices(Item item) {
+    return item.mop != null &&
+        item.mrp != null &&
+        item.discountPercentage != null &&
+        item.qty != null;
+  }
+
+  bool _transactionValid(Bill bill) {
+    return bill.transactionCompleted &&
+        bill.items != null &&
+        bill.grandTotal != null &&
+        bill.items!.isNotEmpty;
+  }
+
   double _getCashTransactions(List<Bill> bills) {
     double res = 0;
     double expenses = 0;
     for (var bill in bills) {
       if (bill.transactionCompleted &&
           (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
-          bill.paymentMode == 'Cash' &&
-          bill.paidAmount != null) {
+          bill.paymentMode == AppStrings.cash &&
+          bill.paidAmount != null &&
+          bill.items != null &&
+          bill.items!.isNotEmpty &&
+          bill.items!.first.itemId != AppStrings.cashReduced) {
         final amount = double.tryParse(bill.paidAmount!) ?? 0;
 
         res = res + amount;
+      } else if (bill.transactionCompleted &&
+          (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
+          bill.paymentMode == AppStrings.cash &&
+          bill.paidAmount != null &&
+          bill.items != null &&
+          bill.items!.isNotEmpty &&
+          bill.items!.first.itemId == AppStrings.cashReduced) {
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+
+        res = res - amount;
       } else if (bill.transactionCompleted &&
           (bill.isPartiallyPaid != null && bill.isPartiallyPaid!) &&
           bill.paidAmount != null &&
           (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
         for (var payments in bill.partialPayments!) {
-          if (payments.paymentMode == 'Cash') {
+          if (payments.paymentMode == AppStrings.cash) {
             if (payments.amount != null) {
               final amount = double.tryParse(payments.amount!) ?? 0;
 
@@ -144,7 +211,7 @@ class _DashboadPageState extends State<DashboadPage> {
       } else if (bill.transactionType == AppStrings.expenses &&
           bill.transactionCompleted &&
           bill.grandTotal != null &&
-          (bill.paymentMode == 'Cash')) {
+          (bill.paymentMode == AppStrings.cash)) {
         expenses = expenses + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
       }
     }
@@ -217,22 +284,35 @@ class _DashboadPageState extends State<DashboadPage> {
     double res = 0;
     double expenses = 0;
     for (var bill in bills) {
-      if (bill.transactionType == AppStrings.sales &&
+      if ((bill.paymentMode == AppStrings.card ||
+              bill.paymentMode == AppStrings.online) &&
           bill.transactionCompleted &&
           (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
-          (bill.paymentMode == 'Card' || bill.paymentMode == 'Online') &&
-          bill.paidAmount != null) {
+          bill.paidAmount != null &&
+          bill.items != null &&
+          bill.items!.isNotEmpty &&
+          bill.items!.first.itemId != AppStrings.cashReduced) {
         final amount = double.tryParse(bill.paidAmount!) ?? 0;
 
         res = res + amount;
-      } else if (bill.transactionType == AppStrings.sales &&
+      } else if ((bill.paymentMode == AppStrings.card ||
+              bill.paymentMode == AppStrings.online) &&
           bill.transactionCompleted &&
+          (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
+          bill.paidAmount != null &&
+          bill.items != null &&
+          bill.items!.isNotEmpty &&
+          bill.items!.first.itemId == AppStrings.cashReduced) {
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+
+        res = res - amount;
+      } else if (bill.transactionCompleted &&
           (bill.isPartiallyPaid != null && bill.isPartiallyPaid!) &&
           bill.paidAmount != null &&
           (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
         for (var payments in bill.partialPayments!) {
-          if (payments.paymentMode == 'Card' ||
-              payments.paymentMode == 'Online') {
+          if (payments.paymentMode == AppStrings.card ||
+              payments.paymentMode == AppStrings.online) {
             if (payments.amount != null) {
               final amount = double.tryParse(payments.amount!) ?? 0;
 
@@ -243,7 +323,8 @@ class _DashboadPageState extends State<DashboadPage> {
       } else if (bill.transactionType == AppStrings.expenses &&
           bill.transactionCompleted &&
           bill.grandTotal != null &&
-          (bill.paymentMode == 'Card' || bill.paymentMode == 'Online')) {
+          (bill.paymentMode == AppStrings.card ||
+              bill.paymentMode == AppStrings.online)) {
         expenses = expenses + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
       }
     }
@@ -272,6 +353,21 @@ class _DashboadPageState extends State<DashboadPage> {
         final price = double.tryParse(item.mop!) ?? 0;
 
         res = res + (qty * price);
+      }
+    }
+    return res;
+  }
+
+  double _getAllAdvancePayments(List<Bill> bills) {
+    double res = 0;
+
+    for (var bill in bills) {
+      if (bill.transactionType == AppStrings.advance &&
+          bill.transactionCompleted &&
+          bill.grandTotal != null) {
+        final amount = double.tryParse(bill.grandTotal!) ?? 0;
+
+        res = res + amount;
       }
     }
     return res;
@@ -308,6 +404,7 @@ class _DashboadPageState extends State<DashboadPage> {
         cashReduced = cashReduced + amount;
       }
     }
+
     _salesCash = salesCash;
     _cashAdded = cashAdded;
     _cashReduced = cashReduced;
@@ -408,16 +505,20 @@ class _DashboadPageState extends State<DashboadPage> {
   }
 
   void _getAllTransactionsValue() {
-    _getAllSalesCash(_transactionsList);
+    _getAllSalesCash(_transactionsFilteredList);
 
-    _expenses = _getAllExpenses(_transactionsList);
-    _bankTransactionAmount = _getBankTransactions(_transactionsList);
-    _cashTransactionAmount = _getCashTransactions(_transactionsList);
-    _profit = _getProfit(_transactionsList);
-    _pendingAmount = _getPendingAmount(_transactionsList);
-    _payableAmount = _getPayableAmount(_transactionsList);
-    _paidExpense = _getPaidExpenses(_transactionsList);
-    _cashInHand = (_salesCash + _cashAdded) - (_paidExpense + _cashReduced);
+    _expenses = _getAllExpenses(_transactionsFilteredList);
+    _bankTransactionAmount = _getBankTransactions(_transactionsFilteredList);
+    _cashTransactionAmount = _getCashTransactions(_transactionsFilteredList);
+    _cashAdded = _getCashAdded(_transactionsFilteredList);
+    _cashReduced = _getCashReduced(_transactionsFilteredList);
+    _profit = _getProfit(_transactionsFilteredList);
+    _pendingAmount = _getPendingAmount(_transactionsFilteredList);
+    _payableAmount = _getPayableAmount(_transactionsFilteredList);
+    _paidExpense = _getPaidExpenses(_transactionsFilteredList);
+    _advancePayments = _getAllAdvancePayments(_transactionsFilteredList);
+    _cashInHand = (_salesCash + _cashAdded + _advancePayments) -
+        (_paidExpense + _cashReduced);
   }
 
   @override
@@ -467,9 +568,9 @@ class _DashboadPageState extends State<DashboadPage> {
                                     height: 16,
                                   ),
                                   // _buildPendingBills(),
-                                  const SizedBox(
-                                    height: 16,
-                                  ),
+                                  // const SizedBox(
+                                  //   height: 16,
+                                  // ),
                                   SizedBox(
                                     width:
                                         MediaQuery.of(context).size.width * 0.4,
@@ -1326,7 +1427,7 @@ class _DashboadPageState extends State<DashboadPage> {
                         barrierDismissible: false,
                         context: context,
                         builder: (context) {
-                          String selectedPaymentMode = 'Cash';
+                          String selectedPaymentMode = AppStrings.cash;
 
                           DateTime date = DateTime.now();
                           TextEditingController amountController =
@@ -1649,6 +1750,9 @@ class _DashboadPageState extends State<DashboadPage> {
                                                     ),
                                                   ),
                                                 ),
+                                                const SizedBox(
+                                                  width: 8,
+                                                ),
                                                 TextButton(
                                                   style: ButtonStyle(
                                                     backgroundColor:
@@ -1894,7 +1998,7 @@ class _DashboadPageState extends State<DashboadPage> {
                         barrierDismissible: false,
                         context: context,
                         builder: (context) {
-                          String selectedPaymentMode = 'Cash';
+                          String selectedPaymentMode = AppStrings.cash;
                           String? selectedExpense;
 
                           DateTime date = DateTime.now();
@@ -1914,7 +2018,7 @@ class _DashboadPageState extends State<DashboadPage> {
                           FocusNode dateFocusNode = FocusNode();
                           FocusNode amountFocusNode = FocusNode();
                           FocusNode paymentTypeFocusNode = FocusNode();
-                          bool isPaid = false;
+
                           return AlertDialog(
                             backgroundColor: appBgColorLight,
                             content: StatefulBuilder(
@@ -1971,6 +2075,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                                         selectedExpense =
                                                             textEditingController
                                                                 .text;
+                                                        focusNode.nextFocus();
                                                       },
                                                       onChanged: (val) {
                                                         selectedExpense = val;
@@ -2109,6 +2214,35 @@ class _DashboadPageState extends State<DashboadPage> {
                                             const SizedBox(
                                               height: 16,
                                             ),
+                                            textFormField(
+                                                focusNode: amountFocusNode,
+                                                controller: amountController,
+                                                maxLines: 1,
+                                                minLines: 1,
+                                                hintText: "Total Amount",
+                                                style: const TextStyle(
+                                                    color: appWhite),
+                                                hintStyle: const TextStyle(
+                                                    color: appGreyMedium),
+                                                inputFormatters: [
+                                                  FilteringTextInputFormatter
+                                                      .allow(RegExp(
+                                                          r'^\d+\.?\d{0,2}')),
+                                                ],
+                                                onChanged: (val) {},
+                                                onEditingComplete: () {
+                                                  amountFocusNode.nextFocus();
+                                                },
+                                                validator: (val) {
+                                                  if (val == null ||
+                                                      val.isEmpty) {
+                                                    return 'Mandatory';
+                                                  }
+                                                  return null;
+                                                }),
+                                            const SizedBox(
+                                              height: 16,
+                                            ),
                                             TextFormField(
                                               focusNode: dateFocusNode,
                                               controller: dateText,
@@ -2160,35 +2294,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                             const SizedBox(
                                               height: 16,
                                             ),
-                                            textFormField(
-                                                focusNode: amountFocusNode,
-                                                controller: amountController,
-                                                maxLines: 1,
-                                                minLines: 1,
-                                                hintText: "Total Amount",
-                                                style: const TextStyle(
-                                                    color: appWhite),
-                                                hintStyle: const TextStyle(
-                                                    color: appGreyMedium),
-                                                inputFormatters: [
-                                                  FilteringTextInputFormatter
-                                                      .allow(RegExp(
-                                                          r'^\d+\.?\d{0,2}')),
-                                                ],
-                                                onChanged: (val) {},
-                                                onEditingComplete: () {
-                                                  amountFocusNode.nextFocus();
-                                                },
-                                                validator: (val) {
-                                                  if (val == null ||
-                                                      val.isEmpty) {
-                                                    return 'Mandatory';
-                                                  }
-                                                  return null;
-                                                }),
-                                            const SizedBox(
-                                              height: 16,
-                                            ),
+
                                             AppDropdownInput<String?>(
                                               focusNode: paymentTypeFocusNode,
                                               hintText: "Payment mode",
@@ -2243,6 +2349,9 @@ class _DashboadPageState extends State<DashboadPage> {
                                                           color: greyLight),
                                                     ),
                                                   ),
+                                                ),
+                                                const SizedBox(
+                                                  width: 8,
                                                 ),
                                                 TextButton(
                                                   style: ButtonStyle(

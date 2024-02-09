@@ -100,7 +100,7 @@ class MainApp extends StatelessWidget {
             PartsInitialState(),
             partsRepository: getIt<PartsRepository>(),
             prefsRepo: getIt<PrefsRepo>(),
-                adminRepository: getIt<AdminRepository>(),
+            adminRepository: getIt<AdminRepository>(),
           ),
         ),
         BlocProvider<CashCounterBloc>(

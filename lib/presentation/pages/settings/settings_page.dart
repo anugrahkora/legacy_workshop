@@ -113,32 +113,41 @@ class _SettingsPageState extends State<SettingsPage> {
                           const SizedBox(
                             height: 16,
                           ),
-                          SizedBox(
-                            width: double.infinity,
-                            child: GestureDetector(
-                              onTap: () {
-                                context
-                                    .pushNamed(AppRoutes.adminUpdatePassword);
-                              },
-                              child: CardWidget(
-                                color: appWhite.withOpacity(0.1),
-                                child: const Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Update Admin Password',
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: appWhite),
-                                      ),
-                                      Icon(
-                                        Icons.arrow_forward_ios,
-                                        color: appWhite,
-                                      )
-                                    ]),
+                          _updateAdminPasswordSection(context),
+                          const SizedBox(
+                            height: 72,
+                          ),
+                          const SizedBox(
+                            height: 72,
+                          ),
+                          Column(
+                            children: [
+                              SvgHelper.asset(
+                                  'assets/icons/LOGO_WITHOUT_BG.svg',
+                                  height: 64),
+                              const SizedBox(
+                                height: 16,
                               ),
-                            ),
+                              SvgHelper.asset(
+                                  'assets/icons/tosi_spares_text_white.svg',
+                                  height: 32),
+                              const SizedBox(
+                                height: 16,
+                              ),
+                              Text(
+                                'Crafted by',
+                                style: TextStyle(
+                                    color: appWhite.withOpacity(0.6),
+                                    fontWeight: FontWeight.w200),
+                              ),
+                              const Text(
+                                'Anugrah Korembeth.',
+                                style: TextStyle(color: appWhite, fontSize: 19),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(
+                            height: 72,
                           ),
                         ],
                       ),
@@ -146,6 +155,33 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  SizedBox _updateAdminPasswordSection(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: GestureDetector(
+        onTap: () {
+          context.pushNamed(AppRoutes.adminUpdatePassword);
+        },
+        child: CardWidget(
+          color: appWhite.withOpacity(0.1),
+          child: const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Update Admin Password',
+                  style:
+                      TextStyle(fontWeight: FontWeight.bold, color: appWhite),
+                ),
+                Icon(
+                  Icons.arrow_forward_ios,
+                  color: appWhite,
+                )
+              ]),
+        ),
       ),
     );
   }
@@ -457,7 +493,6 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<bool?> showCheckPasswordDialog(BuildContext context) {
-    
     final TextEditingController adminPasswordController =
         TextEditingController();
     bool loading = false;
@@ -466,15 +501,13 @@ class _SettingsPageState extends State<SettingsPage> {
       barrierDismissible: false,
       context: context,
       builder: (_) => StatefulBuilder(builder: (context, setState) {
-        
         return BlocConsumer<AdminBloc, AdminState>(
           listener: (context, state) {
             if (state is AdminLoadingState) {
               loading = state.isLoading;
             }
-             if (state is AdminPasswordState) {
+            if (state is AdminPasswordState) {
               if (state.isValid) {
-               
                 loading = false;
                 Navigator.pop(context, true);
                 context.pop();
@@ -539,9 +572,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 TextButton(
                     onPressed: () {
                       _adminBloc.add(GetAdminPasswordEvent(
-                        adminPassword: adminPasswordController.text.trim()
-                      ));
-                     
+                          adminPassword: adminPasswordController.text.trim()));
                     },
                     child: const Text(
                       'Confirm',

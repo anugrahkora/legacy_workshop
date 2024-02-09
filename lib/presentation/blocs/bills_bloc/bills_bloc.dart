@@ -68,6 +68,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<ReturnInvoiceItemEvent>(_returnInvoiceItem);
     on<GetAdminPasswordEvent>(_getAdminPassword);
     on<SaveBillPdfAndTransactionEvent>(_saveBillPdfAndTransaction);
+    on<DeleteSelectedBillEvent>(_deleteSelectedBills);
+    on<CreateAdvancePaymentEvent>(_createAdvancePayment);
 
     returnBillBuffer = null;
   }
@@ -519,7 +521,6 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     try {
       final repository = DisksRepository();
       List<Disk> disks = [];
-      String fullPath = '';
       disks = await repository.query;
       final configPath = disks.last.mountpoints.first.path;
 
@@ -718,7 +719,6 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             .updateBill(event.billToUpdate, path)
             .then((success) async {
           if (success) {
-            await Future.delayed(const Duration(milliseconds: 500));
             add(FetchAllBillEvent());
             emit(BillUpdatedState());
           }
@@ -746,7 +746,6 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             .deleteBill(event.billToDelete, path)
             .then((success) async {
           if (success) {
-            await Future.delayed(const Duration(milliseconds: 500));
             add(FetchAllBillEvent());
             emit(BillDeletedState());
           }
@@ -786,7 +785,6 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
               paymentMode: event.returnPaymentMode,
             );
             await billsRepository.saveBill(returnTransaction, path);
-            await Future.delayed(const Duration(milliseconds: 500));
             emit(InvoiceReturnSuccessState());
           }
         });
@@ -871,5 +869,72 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     File file = File("$fullPath/${bill.invoiceId}.pdf");
 
     await file.writeAsBytes(await doc.save());
+  }
+
+  FutureOr<void> _deleteSelectedBills(
+    DeleteSelectedBillEvent event,
+    Emitter<BillsState> emit,
+  ) async {
+    try {
+      emit(BillDeleteLoadingStateState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        List<Bill> selectedBills = [];
+        List<Bill> savedBills = await billsRepository.fetchBills(path);
+        for (var selectedBill in event.selectedBills) {
+          final bill = savedBills
+              .firstWhereOrNull((element) => element.invoiceId == selectedBill);
+
+          if (bill != null) {
+            selectedBills.add(bill);
+          }
+        }
+
+        for (var element in selectedBills) {
+          await billsRepository.deleteBill(element, path);
+        }
+        add(FetchAllBillEvent());
+        emit(BillDeletedState());
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState("Failed To Delete Selected Transactions", ErrorType.error));
+    }
+    emit(BillDeleteLoadingStateState(false));
+  }
+
+  FutureOr<void> _createAdvancePayment(CreateAdvancePaymentEvent event, Emitter<BillsState> emit)async {
+    bool res = true;
+    try {
+      emit(BillsSavingLoadingState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        
+         await billsRepository
+            .saveBill(event.advancePayment, path)
+            .then((success) async {
+          if (success) {
+            _bills[_selectedBillIndex] = _bills[_selectedBillIndex].copyWith(
+              hasAdvance: true,
+            );
+
+            if (res) {
+              emit(AdvancePaymentCreatedState(bill: _bills[_selectedBillIndex],
+              bills: _bills,
+              advance: event.advancePayment,
+              ));
+            } 
+          }
+        });
+      }
+    } catch (e) {
+      emit(BillsErrorState("Failed To Save Bill", ErrorType.error));
+      log(e.toString());
+    }
+    emit(BillsSavingLoadingState(false));
+
   }
 }

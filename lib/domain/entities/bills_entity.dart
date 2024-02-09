@@ -46,6 +46,7 @@ class Bill {
   String? discount;
   DateTime invoiceDate;
   String invoiceId;
+  String? advanceInvoiceId;
   String? returnInvoiceId;
   String? vat;
   String? paid;
@@ -66,6 +67,7 @@ class Bill {
   String? balanceDue;
   String? paidAmount;
   bool? isPartiallyPaid;
+  bool? hasAdvance;
 
   Bill({
     this.userId,
@@ -73,6 +75,7 @@ class Bill {
     required this.invoiceDate,
     required this.invoiceId,
     this.vat,
+    this.advanceInvoiceId,
     this.paid,
     this.comment,
     this.odometerReading,
@@ -99,6 +102,7 @@ class Bill {
     this.paidAmount,
     this.isPartiallyPaid,
     this.returnInvoiceId,
+    this.hasAdvance,
   });
 
   Bill copyWith({
@@ -113,6 +117,7 @@ class Bill {
     String? discount,
     DateTime? invoiceDate,
     String? invoiceId,
+      String? advanceInvoiceId,
     String? returnInvoiceId,
     String? vat,
     String? paid,
@@ -133,6 +138,7 @@ class Bill {
     String? balanceDue,
     String? paidAmount,
     bool? isPartiallyPaid,
+    bool? hasAdvance,
   }) =>
       Bill(
         userId: userId ?? this.userId,
@@ -140,6 +146,7 @@ class Bill {
         odometerReading: odometerReading ?? this.odometerReading,
         invoiceDate: invoiceDate ?? this.invoiceDate,
         invoiceId: invoiceId ?? this.invoiceId,
+        advanceInvoiceId: advanceInvoiceId?? this.advanceInvoiceId,
         vat: vat ?? this.vat,
         paid: paid ?? this.paid,
         comment: comment ?? this.comment,
@@ -166,6 +173,7 @@ class Bill {
         paidAmount: paidAmount ?? this.paidAmount,
         isPartiallyPaid: isPartiallyPaid ?? this.isPartiallyPaid,
         returnInvoiceId: returnInvoiceId?? this.returnInvoiceId,
+        hasAdvance: hasAdvance?? this.hasAdvance,
       );
 
   factory Bill.fromJson(Map<String, dynamic> json) => Bill(
@@ -174,6 +182,7 @@ class Bill {
         invoiceDate: DateTime.parse(json["invoiceDate"]),
         odometerReading: json['odometerReading'],
         invoiceId: json["invoiceId"],
+        advanceInvoiceId: json["advanceInvoiceId"],
         vat: json["vat"],
         paid: json["paid"],
         comment: json["comment"],
@@ -208,6 +217,7 @@ class Bill {
         paidAmount: json["paidAmount"],
         isPartiallyPaid: json["isPartiallyPaid"],
         returnInvoiceId: json["returnInvoiceId"],
+        hasAdvance: json["hasAdvance"],
       );
 
   Map<String, dynamic> toJson() => {
@@ -218,6 +228,7 @@ class Bill {
         // "invoiceDate":
         //     "${invoiceDate.year.toString().padLeft(4, '0')}-${invoiceDate.month.toString().padLeft(2, '0')}-${invoiceDate.day.toString().padLeft(2, '0')}",
         "invoiceId": invoiceId,
+        "advanceInvoiceId":advanceInvoiceId,
         "vat": vat,
         "paid": paid,
         "comment": comment,
@@ -250,6 +261,7 @@ class Bill {
         "paidAmount": paidAmount,
         "isPartiallyPaid": isPartiallyPaid,
         "returnInvoiceId": returnInvoiceId,
+        "hasAdvance": hasAdvance,
       };
 }
 
