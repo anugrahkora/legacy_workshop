@@ -70,6 +70,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<SaveBillPdfAndTransactionEvent>(_saveBillPdfAndTransaction);
     on<DeleteSelectedBillEvent>(_deleteSelectedBills);
     on<CreateAdvancePaymentEvent>(_createAdvancePayment);
+    on<GetAdvancePaymentsOfInvoiceEvent>(_getAdvancePayments);
 
     returnBillBuffer = null;
   }
@@ -179,6 +180,9 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
           vehicleNumber: '',
           items: event.items,
           invoiceId: Utils.generateBillNumber(),
+          advanceInvoiceId: null,
+          advanceTotal: null,
+          hasAdvance: null,
           invoiceDate: DateTime.now(),
           billGeneratedBy: employee?.employeeName ?? '',
         );
@@ -901,32 +905,40 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       }
     } catch (e) {
       log(e.toString());
-      emit(BillsErrorState("Failed To Delete Selected Transactions", ErrorType.error));
+      emit(BillsErrorState(
+          "Failed To Delete Selected Transactions", ErrorType.error));
     }
     emit(BillDeleteLoadingStateState(false));
   }
 
-  FutureOr<void> _createAdvancePayment(CreateAdvancePaymentEvent event, Emitter<BillsState> emit)async {
+  FutureOr<void> _createAdvancePayment(
+      CreateAdvancePaymentEvent event, Emitter<BillsState> emit) async {
     bool res = true;
     try {
       emit(BillsSavingLoadingState(true));
       final path = await _fetchPrimaryDirectory();
+      double advanceAmount = double.tryParse(event.advanceAmount) ?? 0;
       if (path != null) {
-        
-         await billsRepository
+        await billsRepository
             .saveBill(event.advancePayment, path)
             .then((success) async {
           if (success) {
+            double previousAdvance = double.tryParse(
+                    _bills[_selectedBillIndex].advanceTotal ?? '0') ??
+                0;
+            advanceAmount = advanceAmount + previousAdvance;
             _bills[_selectedBillIndex] = _bills[_selectedBillIndex].copyWith(
               hasAdvance: true,
+              advanceTotal: advanceAmount.toStringAsFixed(2),
             );
 
             if (res) {
-              emit(AdvancePaymentCreatedState(bill: _bills[_selectedBillIndex],
-              bills: _bills,
-              advance: event.advancePayment,
+              emit(AdvancePaymentCreatedState(
+                bill: _bills[_selectedBillIndex],
+                bills: _bills,
+                advance: event.advancePayment,
               ));
-            } 
+            }
           }
         });
       }
@@ -935,6 +947,32 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       log(e.toString());
     }
     emit(BillsSavingLoadingState(false));
+  }
 
+  FutureOr<void> _getAdvancePayments(
+    GetAdvancePaymentsOfInvoiceEvent event,
+    Emitter<BillsState> emit,
+  ) async {
+    try {
+      emit(AdvanceFetchLoadingState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        List<Bill> savedBills = await billsRepository.fetchBills(path);
+
+        final advancePayments = savedBills
+            .where((bill) => bill.advanceInvoiceId == event.invoiceId)
+            .toList();
+        // await Future.delayed(Duration(seconds: 2));
+        emit(AdvancePaymentsLoadedState(advances: advancePayments));
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState(
+          "Failed To Load Advance Transactions", ErrorType.error));
+    }
+    emit(AdvanceFetchLoadingState(false));
   }
 }

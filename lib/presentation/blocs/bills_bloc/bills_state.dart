@@ -218,3 +218,15 @@ class AdvancePaymentCreatedState extends BillsState{
 
   AdvancePaymentCreatedState({required this.bill, required this.bills,required this.advance});
 }
+
+class AdvanceFetchLoadingState extends BillsState {
+  final bool isLoading;
+
+  AdvanceFetchLoadingState(this.isLoading);
+}
+
+class AdvancePaymentsLoadedState extends BillsState{
+  final List<Bill> advances;
+
+  AdvancePaymentsLoadedState({required this.advances});
+}

@@ -68,6 +68,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   bool _isToDateHovering = false;
   final _expenseEditFormKey = GlobalKey<FormState>();
   final _advanceEditFormKey = GlobalKey<FormState>();
+  int _transactionTraversalIndex = 0;
   @override
   void initState() {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
@@ -107,7 +108,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     double res = 0;
 
     for (var transaction in transactions) {
-      res = res + (double.tryParse(transaction.grandTotal ?? '0') ?? 0);
+      res = res + (double.tryParse(transaction.paidAmount ?? '0') ?? 0);
     }
     return res.toStringAsFixed(2);
   }
@@ -382,7 +383,27 @@ class _TransactionsPageState extends State<TransactionsPage> {
     } else if (transactionType == AppStrings.advance) {
       return _buildAdvanceDetails();
     }
-    return const SizedBox();
+    return const SizedBox(
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.receipt_long,
+              color: appGrey,
+              size: 72,
+            ),
+            SizedBox(
+              height: 16,
+            ),
+            Text(
+              'No Transactions avaliable',
+              style: TextStyle(color: appGreyMedium),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildTransactionDetails(BuildContext context) {
@@ -417,7 +438,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       ),
                     ),
                     Container(
-                      color: appWhite.withOpacity(0.15),
+                      color: appWhite.withOpacity(0.05),
                       padding: const EdgeInsets.all(8),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -770,7 +791,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ),
                   ),
                   Container(
-                    color: appWhite.withOpacity(0.15),
+                    color: appWhite.withOpacity(0.05),
                     padding: const EdgeInsets.all(8),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -839,12 +860,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           ],
                           rows: List.generate(_selectedBill?.items?.length ?? 0,
                               (index) {
-                            final itemName = Utils.parseString(
-                                _selectedBill?.items?[index].itemName);
                             final grandTotal =
                                 Utils.parseString(_selectedBill?.grandTotal);
-                            final itemNameController =
-                                TextEditingController(text: itemName);
+
                             final itemAmountController =
                                 TextEditingController(text: grandTotal);
 
@@ -897,8 +915,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 controller: itemAmountController,
                                 onChanged: (val) {
                                   if (_selectedBill != null) {
-                                    _selectedBill = _selectedBill!
-                                        .copyWith(grandTotal: val);
+                                    _selectedBill = _selectedBill!.copyWith(
+                                      grandTotal: val,
+                                      paidAmount: val,
+                                    );
                                   }
                                 },
                               )),
@@ -1106,7 +1126,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ),
                   ),
                   Container(
-                    color: appWhite.withOpacity(0.15),
+                    color: appWhite.withOpacity(0.05),
                     padding: const EdgeInsets.all(8),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1206,8 +1226,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 controller: itemAmountController,
                                 onChanged: (val) {
                                   if (_selectedBill != null) {
-                                    _selectedBill = _selectedBill!
-                                        .copyWith(grandTotal: val);
+                                    _selectedBill = _selectedBill!.copyWith(
+                                      grandTotal: val,
+                                      tenderCash: val,
+                                      paidAmount: val,
+                                    );
                                   }
                                 },
                               )),
@@ -1220,47 +1243,49 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   const SizedBox(
                     height: 56,
                   ),
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        const Text(
-                          'Selected Payment Mode',
-                          style: TextStyle(color: appWhite),
-                        ),
-                        const SizedBox(
-                          width: 16,
-                        ),
-                        SizedBox(
-                          width: MediaQuery.of(context).size.width * 0.1,
-                          child: AppDropdownInput<String?>(
-                            hintText: 'Payment Mode',
-                            fillColor: appWhite.withOpacity(0.1),
-                            iconEnabledColor: appWhite,
-                            labelStyle: const TextStyle(color: appWhite),
-                            dropdownColor: appGreyMedium,
-                            style: const TextStyle(color: appWhite),
-                            getLabel: (value) => Utils.parseString(value),
-                            options: AppLists.paymentMode,
-                            value: _selectedBill?.paymentMode,
-                            onChanged: !_enableAdvanceEditing
-                                ? null
-                                : (val) {
-                                    if (_selectedBill != null && val != null) {
-                                      _selectedBill = _selectedBill!
-                                          .copyWith(paymentMode: val);
-                                    }
-
-                                    setState(() {});
-                                  },
+                  if (_selectedBill?.paymentMode != null)
+                    Expanded(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          const Text(
+                            'Selected Payment Mode',
+                            style: TextStyle(color: appWhite),
                           ),
-                        ),
-                        const SizedBox(
-                          width: 8,
-                        ),
-                      ],
+                          const SizedBox(
+                            width: 16,
+                          ),
+                          SizedBox(
+                            width: MediaQuery.of(context).size.width * 0.1,
+                            child: AppDropdownInput<String?>(
+                              hintText: 'Payment Mode',
+                              fillColor: appWhite.withOpacity(0.1),
+                              iconEnabledColor: appWhite,
+                              labelStyle: const TextStyle(color: appWhite),
+                              dropdownColor: appGreyMedium,
+                              style: const TextStyle(color: appWhite),
+                              getLabel: (value) => Utils.parseString(value),
+                              options: AppLists.paymentMode,
+                              value: _selectedBill?.paymentMode,
+                              onChanged: !_enableAdvanceEditing
+                                  ? null
+                                  : (val) {
+                                      if (_selectedBill != null &&
+                                          val != null) {
+                                        _selectedBill = _selectedBill!
+                                            .copyWith(paymentMode: val);
+                                      }
+
+                                      setState(() {});
+                                    },
+                            ),
+                          ),
+                          const SizedBox(
+                            width: 8,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -1418,7 +1443,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ),
                   ),
                   Container(
-                    color: appWhite.withOpacity(0.15),
+                    color: appWhite.withOpacity(0.05),
                     padding: const EdgeInsets.all(8),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2120,6 +2145,35 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         ),
                         Row(
                           children: [
+                            if (_selectedBill != null &&
+                                _selectedBill!.hasAdvance != null &&
+                                _selectedBill!.hasAdvance! &&
+                                _selectedBill!.advanceTotal != null) ...[
+                              Text(
+                                'Advance Paid',
+                                style: TextStyle(
+                                    color: Colors.lightBlueAccent.shade100),
+                              ),
+                              const SizedBox(
+                                width: 8,
+                              ),
+                              Text(
+                                "$currency${Utils.parseString(_selectedBill!.advanceTotal)}",
+                                style: const TextStyle(
+                                    color: Colors.lightBlueAccent,
+                                    fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                            if (_selectedBill?.isPartiallyPaid != null &&
+                                _selectedBill!.isPartiallyPaid!) ...[
+                              Text(
+                                'Partially Paid',
+                                style: TextStyle(color: Colors.indigo.shade200),
+                              ),
+                            ],
+                            const SizedBox(
+                              width: 16,
+                            ),
                             const Text(
                               'Paid Amount:',
                               style: TextStyle(color: Colors.green),
@@ -2221,9 +2275,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
   Widget _billDetailsHeadingSection() {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(5),
-        color: appWhite.withOpacity(0.15),
-      ),
+          borderRadius: BorderRadius.circular(5),
+          color: appWhite.withOpacity(0.05)),
       padding: const EdgeInsets.all(8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2937,7 +2990,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
               child: CardWidget(
                 color: primaryColor.withOpacity(0.14),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: _selectedBillsList.isNotEmpty
+                      ? MainAxisAlignment.spaceBetween
+                      : MainAxisAlignment.end,
                   children: [
                     if (_selectedBillsList.isNotEmpty)
                       TextButton(
@@ -3180,28 +3235,59 @@ class _TransactionsPageState extends State<TransactionsPage> {
       body: BlocConsumer<BillsBloc, BillsState>(
         listener: _blocListener,
         builder: (context, state) {
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                children: [
-                  _searchBar(),
-                  const SizedBox(
-                    height: 16,
-                  ),
-                  _isLoading
-                      ? const CircularProgressIndicator()
-                      : Expanded(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildAllTransactions(context),
-                              _buildTransactionDetails(context),
-                            ],
+          return CallbackShortcuts(
+            bindings: <ShortcutActivator, VoidCallback>{
+              const SingleActivator(
+                LogicalKeyboardKey.arrowDown,
+              ): () async {
+                if (_billsFilteredList.isNotEmpty) {
+                  final maxIndex = _billsFilteredList.length;
+
+                  if (_transactionTraversalIndex < maxIndex - 1) {
+                    _transactionTraversalIndex = _transactionTraversalIndex + 1;
+
+                    _selectedBill =
+                        _billsFilteredList[_transactionTraversalIndex];
+                  }
+                }
+                setState(() {});
+              },
+              const SingleActivator(LogicalKeyboardKey.arrowUp): () async {
+                if (_billsFilteredList.isNotEmpty) {
+                  if (_transactionTraversalIndex > 0) {
+                    _transactionTraversalIndex = _transactionTraversalIndex - 1;
+                    _selectedBill =
+                        _billsFilteredList[_transactionTraversalIndex];
+                  }
+                } else {
+                  _transactionTraversalIndex = 0;
+                }
+                setState(() {});
+              }
+            },
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  children: [
+                    _searchBar(),
+                    const SizedBox(
+                      height: 16,
+                    ),
+                    _isLoading
+                        ? const CircularProgressIndicator()
+                        : Expanded(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildAllTransactions(context),
+                                _buildTransactionDetails(context),
+                              ],
+                            ),
                           ),
-                        ),
-                ],
+                  ],
+                ),
               ),
             ),
           );

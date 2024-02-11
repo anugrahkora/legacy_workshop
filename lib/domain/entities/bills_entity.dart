@@ -59,6 +59,7 @@ class Bill {
   List<GSTItem>? gstList;
   String? roundoff;
   String? grandTotal;
+  String? advanceTotal;
   String? time;
   String? cash;
   String? balance;
@@ -93,6 +94,7 @@ class Bill {
     this.gstList,
     this.roundoff,
     this.grandTotal,
+    this.advanceTotal,
     this.time,
     this.cash,
     this.balance,
@@ -130,6 +132,7 @@ class Bill {
     List<GSTItem>? gstList,
     String? roundoff,
     String? grandTotal,
+      String? advanceTotal,
     String? time,
     String? cash,
     String? balance,
@@ -164,6 +167,7 @@ class Bill {
         gstList: gstList ?? this.gstList,
         roundoff: roundoff ?? this.roundoff,
         grandTotal: grandTotal ?? this.grandTotal,
+        advanceTotal: advanceTotal?? this.advanceTotal,
         time: time ?? this.time,
         cash: cash ?? this.cash,
         balance: balance ?? this.balance,
@@ -198,6 +202,7 @@ class Bill {
         discountPercentage: json["discountPercentage"],
         subTotal: json["subTotal"],
         discount: json["discount"],
+        advanceTotal: json['advanceTotal'],
         gstList: json["gstList"] == null
             ? []
             : List<GSTItem>.from(
@@ -239,6 +244,7 @@ class Bill {
             ? []
             : List<dynamic>.from(items!.map((x) => x.toJson())),
         "customerName": customerName,
+        "advanceTotal":advanceTotal,
         "customerMobile": customerMobile,
         "vehicleNumber": vehicleNumber,
         "discountPercentage": discountPercentage,

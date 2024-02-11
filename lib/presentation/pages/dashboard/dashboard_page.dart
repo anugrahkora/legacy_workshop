@@ -175,19 +175,23 @@ class _DashboadPageState extends State<DashboadPage> {
     double res = 0;
     double expenses = 0;
     for (var bill in bills) {
-      if (bill.transactionCompleted &&
-          (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
-          bill.paymentMode == AppStrings.cash &&
+      if (_transactionCompleted(bill) &&
+          _notPartiallyPaid(bill) &&
+          _cashTransaction(bill) &&
           bill.paidAmount != null &&
-          bill.items != null &&
-          bill.items!.isNotEmpty &&
-          bill.items!.first.itemId != AppStrings.cashReduced) {
-        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+          (_notCashReduced(bill) || _advanceTransaction(bill))) {
+        double advanceTotal = 0;
+        if (bill.hasAdvance != null &&
+            bill.hasAdvance! &&
+            bill.advanceTotal != null) {
+          advanceTotal = (double.tryParse(bill.advanceTotal!) ?? 0);
+        }
+        final amount = (double.tryParse(bill.paidAmount!) ?? 0);
 
         res = res + amount;
-      } else if (bill.transactionCompleted &&
-          (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
-          bill.paymentMode == AppStrings.cash &&
+      } else if (_transactionCompleted(bill) &&
+          _notPartiallyPaid(bill) &&
+          _cashTransaction(bill) &&
           bill.paidAmount != null &&
           bill.items != null &&
           bill.items!.isNotEmpty &&
@@ -216,6 +220,22 @@ class _DashboadPageState extends State<DashboadPage> {
       }
     }
     return res - expenses;
+  }
+
+  bool _advanceTransaction(Bill bill) =>
+      bill.transactionType == AppStrings.advance;
+
+  bool _cashTransaction(Bill bill) => bill.paymentMode == AppStrings.cash;
+
+  bool _transactionCompleted(Bill bill) => bill.transactionCompleted;
+
+  bool _notPartiallyPaid(Bill bill) =>
+      (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!);
+
+  bool _notCashReduced(Bill bill) {
+    return (bill.items != null &&
+        bill.items!.isNotEmpty &&
+        bill.items!.first.itemId != AppStrings.cashReduced);
   }
 
   double _getProfit(List<Bill> bills) {
@@ -289,10 +309,14 @@ class _DashboadPageState extends State<DashboadPage> {
           bill.transactionCompleted &&
           (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
           bill.paidAmount != null &&
-          bill.items != null &&
-          bill.items!.isNotEmpty &&
-          bill.items!.first.itemId != AppStrings.cashReduced) {
-        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+          (_notCashReduced(bill) || _advanceTransaction(bill))) {
+        double advanceTotal = 0;
+        if (bill.hasAdvance != null &&
+            bill.hasAdvance! &&
+            bill.advanceTotal != null) {
+          advanceTotal = (double.tryParse(bill.advanceTotal!) ?? 0);
+        }
+        final amount = (double.tryParse(bill.paidAmount!) ?? 0);
 
         res = res + amount;
       } else if ((bill.paymentMode == AppStrings.card ||
@@ -2389,6 +2413,9 @@ class _DashboadPageState extends State<DashboadPage> {
                                                               AppStrings
                                                                   .expenses,
                                                           grandTotal:
+                                                              amountController
+                                                                  .text,
+                                                          paidAmount:
                                                               amountController
                                                                   .text,
                                                           items: [

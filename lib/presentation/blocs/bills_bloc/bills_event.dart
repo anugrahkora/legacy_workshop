@@ -114,6 +114,12 @@ class SaveBillPdfAndTransactionEvent extends BillsEvent{
 
 class CreateAdvancePaymentEvent extends BillsEvent{
   final Bill advancePayment;
+final String advanceAmount;
+  CreateAdvancePaymentEvent( {required this.advancePayment,required this.advanceAmount});
+}
 
-  CreateAdvancePaymentEvent({required this.advancePayment});
+class GetAdvancePaymentsOfInvoiceEvent extends BillsEvent{
+  final String invoiceId;
+
+  GetAdvancePaymentsOfInvoiceEvent({required this.invoiceId});
 }

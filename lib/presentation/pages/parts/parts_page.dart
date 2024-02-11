@@ -173,8 +173,12 @@ class _PartsPageState extends State<PartsPage> {
     _itemFilteredList = _itemList
         .where((item) =>
             item.itemId.toLowerCase().startsWith(val.toLowerCase()) ||
-            item.itemId.toLowerCase().contains(val.toLowerCase()) ||
             item.itemName.toLowerCase().startsWith(val.toLowerCase()) ||
+            (item.brand != null &&
+                item.brand!.toLowerCase().startsWith(val.toLowerCase())) ||
+            (item.category != null &&
+                item.category!.toLowerCase().startsWith(val.toLowerCase())) ||
+            item.itemId.toLowerCase().contains(val.toLowerCase()) ||
             item.itemName.toLowerCase().contains(val.toLowerCase()))
         .toList();
     setState(() {});
@@ -811,7 +815,7 @@ class _PartsPageState extends State<PartsPage> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
-                  'Add Stock',
+                  'Stock In',
                   style: TextStyle(color: Colors.purple.shade100),
                 ),
               ),
