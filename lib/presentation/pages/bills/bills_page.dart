@@ -732,7 +732,7 @@ class _BillsPageState extends State<BillsPage> {
       partialPayments: _partialPayments,
       discount: _calculateTotalDiscount(_bills[_selectedBillIndex].items),
     );
-    log(billToSave.toJson().toString());
+    // log(billToSave.toJson().toString());
 
     _billsBloc.add(SaveBillDataEvent(
       bill: billToSave,
@@ -881,6 +881,7 @@ class _BillsPageState extends State<BillsPage> {
     if (state is NewItemAddedToBillState) {
       _bills = state.bills;
       _selectedBill = state.bill;
+      log(_selectedBill!.toJson().toString());
       _customerNameController.text =
           Utils.parseString(_selectedBill?.customerName);
       _customerMobileController.text =

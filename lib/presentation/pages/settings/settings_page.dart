@@ -24,12 +24,10 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   late AdminBloc _adminBloc;
-  final _adminPasswordController = TextEditingController();
   bool _isLoading = false;
+  
   // ignore: prefer_final_fields
-  bool _ifAdminPassword = false;
   bool _isDriversLoading = false;
-  String? _defaultPrimaryDir;
   final _formKey = GlobalKey<FormState>();
   List<Mountpoint> _dirList = [];
   List<Printer> _printersList = [];

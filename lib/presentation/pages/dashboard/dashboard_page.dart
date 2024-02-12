@@ -1,6 +1,5 @@
 // ignore_for_file: unused_field, prefer_final_fields
 
-import 'dart:developer';
 
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
@@ -50,6 +49,7 @@ class _DashboadPageState extends State<DashboadPage> {
   double _salesCash = 0;
   double _cashAdded = 0;
   double _cashReduced = 0;
+  double _returnCash = 0;
   double _cashInHand = 0;
   double _expenses = 0;
   double _advancePayments = 0;
@@ -88,10 +88,7 @@ class _DashboadPageState extends State<DashboadPage> {
     super.initState();
   }
 
-  void _updateLowStockLimit(int val) {
-    _lowStockLimit = val;
-    setState(() {});
-  }
+
 
   double _getAllExpenses(List<Bill> bills) {
     double res = 0;
@@ -157,6 +154,7 @@ class _DashboadPageState extends State<DashboadPage> {
 //   }
 // }
 
+  // ignore: unused_element
   bool _validatePrices(Item item) {
     return item.mop != null &&
         item.mrp != null &&
@@ -164,6 +162,7 @@ class _DashboadPageState extends State<DashboadPage> {
         item.qty != null;
   }
 
+  // ignore: unused_element
   bool _transactionValid(Bill bill) {
     return bill.transactionCompleted &&
         bill.items != null &&
@@ -171,56 +170,8 @@ class _DashboadPageState extends State<DashboadPage> {
         bill.items!.isNotEmpty;
   }
 
-  double _getCashTransactions(List<Bill> bills) {
-    double res = 0;
-    double expenses = 0;
-    for (var bill in bills) {
-      if (_transactionCompleted(bill) &&
-          _notPartiallyPaid(bill) &&
-          _cashTransaction(bill) &&
-          bill.paidAmount != null &&
-          (_notCashReduced(bill) || _advanceTransaction(bill))) {
-        double advanceTotal = 0;
-        if (bill.hasAdvance != null &&
-            bill.hasAdvance! &&
-            bill.advanceTotal != null) {
-          advanceTotal = (double.tryParse(bill.advanceTotal!) ?? 0);
-        }
-        final amount = (double.tryParse(bill.paidAmount!) ?? 0);
-
-        res = res + amount;
-      } else if (_transactionCompleted(bill) &&
-          _notPartiallyPaid(bill) &&
-          _cashTransaction(bill) &&
-          bill.paidAmount != null &&
-          bill.items != null &&
-          bill.items!.isNotEmpty &&
-          bill.items!.first.itemId == AppStrings.cashReduced) {
-        final amount = double.tryParse(bill.paidAmount!) ?? 0;
-
-        res = res - amount;
-      } else if (bill.transactionCompleted &&
-          (bill.isPartiallyPaid != null && bill.isPartiallyPaid!) &&
-          bill.paidAmount != null &&
-          (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
-        for (var payments in bill.partialPayments!) {
-          if (payments.paymentMode == AppStrings.cash) {
-            if (payments.amount != null) {
-              final amount = double.tryParse(payments.amount!) ?? 0;
-
-              res = res + amount;
-            }
-          }
-        }
-      } else if (bill.transactionType == AppStrings.expenses &&
-          bill.transactionCompleted &&
-          bill.grandTotal != null &&
-          (bill.paymentMode == AppStrings.cash)) {
-        expenses = expenses + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
-      }
-    }
-    return res - expenses;
-  }
+  bool _returnTransaction(Bill bill) =>
+      bill.transactionType == AppStrings.returns;
 
   bool _advanceTransaction(Bill bill) =>
       bill.transactionType == AppStrings.advance;
@@ -304,23 +255,25 @@ class _DashboadPageState extends State<DashboadPage> {
     double res = 0;
     double expenses = 0;
     for (var bill in bills) {
-      if ((bill.paymentMode == AppStrings.card ||
-              bill.paymentMode == AppStrings.online) &&
+      if (_bankTransaction(bill) &&
+          !_expenseTransaction(bill) &&
           bill.transactionCompleted &&
           (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
           bill.paidAmount != null &&
+          !_returnTransaction(bill) &&
           (_notCashReduced(bill) || _advanceTransaction(bill))) {
-        double advanceTotal = 0;
-        if (bill.hasAdvance != null &&
-            bill.hasAdvance! &&
-            bill.advanceTotal != null) {
-          advanceTotal = (double.tryParse(bill.advanceTotal!) ?? 0);
-        }
         final amount = (double.tryParse(bill.paidAmount!) ?? 0);
 
         res = res + amount;
-      } else if ((bill.paymentMode == AppStrings.card ||
-              bill.paymentMode == AppStrings.online) &&
+      } else if (_transactionCompleted(bill) &&
+          _notPartiallyPaid(bill) &&
+          _bankTransaction(bill) &&
+          bill.paidAmount != null &&
+          _returnTransaction(bill)) {
+        final amount = (double.tryParse(bill.paidAmount!) ?? 0);
+
+        res = res - amount;
+      } else if (_bankTransaction(bill) &&
           bill.transactionCompleted &&
           (bill.isPartiallyPaid == null || !bill.isPartiallyPaid!) &&
           bill.paidAmount != null &&
@@ -335,8 +288,7 @@ class _DashboadPageState extends State<DashboadPage> {
           bill.paidAmount != null &&
           (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
         for (var payments in bill.partialPayments!) {
-          if (payments.paymentMode == AppStrings.card ||
-              payments.paymentMode == AppStrings.online) {
+          if (_bankTransaction(bill)) {
             if (payments.amount != null) {
               final amount = double.tryParse(payments.amount!) ?? 0;
 
@@ -344,15 +296,78 @@ class _DashboadPageState extends State<DashboadPage> {
             }
           }
         }
-      } else if (bill.transactionType == AppStrings.expenses &&
+      } else if (_expenseTransaction(bill) &&
           bill.transactionCompleted &&
           bill.grandTotal != null &&
-          (bill.paymentMode == AppStrings.card ||
-              bill.paymentMode == AppStrings.online)) {
+            _bankTransaction(bill)) {
         expenses = expenses + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
       }
     }
     return res - expenses;
+  }
+
+  double _getCashTransactions(List<Bill> bills) {
+    double res = 0;
+    double expenses = 0;
+    for (var bill in bills) {
+      if (_transactionCompleted(bill) &&
+          _notPartiallyPaid(bill) &&
+          _cashTransaction(bill) &&
+          bill.paidAmount != null &&
+          !_returnTransaction(bill) &&
+          !_expenseTransaction(bill) &&
+          (_notCashReduced(bill) || _advanceTransaction(bill))) {
+        final amount = (double.tryParse(bill.paidAmount!) ?? 0);
+
+        res = res + amount;
+      } else if (_transactionCompleted(bill) &&
+          _notPartiallyPaid(bill) &&
+          _cashTransaction(bill) &&
+          bill.paidAmount != null &&
+          _returnTransaction(bill)) {
+        final amount = (double.tryParse(bill.paidAmount!) ?? 0);
+
+        res = res - amount;
+      } else if (_transactionCompleted(bill) &&
+          _notPartiallyPaid(bill) &&
+          _cashTransaction(bill) &&
+          bill.paidAmount != null &&
+          bill.items != null &&
+          bill.items!.isNotEmpty &&
+          bill.items!.first.itemId == AppStrings.cashReduced) {
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+
+        res = res - amount;
+      } else if (bill.transactionCompleted &&
+          (bill.isPartiallyPaid != null && bill.isPartiallyPaid!) &&
+          bill.paidAmount != null &&
+          (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
+        for (var payments in bill.partialPayments!) {
+          if (payments.paymentMode == AppStrings.cash) {
+            if (payments.amount != null) {
+              final amount = double.tryParse(payments.amount!) ?? 0;
+
+              res = res + amount;
+            }
+          }
+        }
+      } else if (_expenseTransaction(bill) &&
+          bill.transactionCompleted &&
+          bill.paidAmount != null &&
+          _cashTransaction(bill)) {
+        expenses = expenses + (double.tryParse(bill.paidAmount ?? '0') ?? 0);
+      }
+    }
+    return res - expenses;
+  }
+
+  bool _expenseTransaction(Bill bill) {
+    return bill.transactionType == AppStrings.expenses;
+  }
+
+  bool _bankTransaction(Bill bill) {
+    return (bill.paymentMode == AppStrings.card ||
+        bill.paymentMode == AppStrings.online);
   }
 
   int _getLowStockItemsCount(List<Item> items) {
@@ -401,6 +416,7 @@ class _DashboadPageState extends State<DashboadPage> {
     double salesCash = 0;
     double cashAdded = 0;
     double cashReduced = 0;
+    double returnCash = 0;
     for (var bill in bills) {
       if (bill.transactionCompleted &&
           bill.paidAmount != null &&
@@ -426,12 +442,19 @@ class _DashboadPageState extends State<DashboadPage> {
         final amount = double.tryParse(bill.paidAmount!) ?? 0;
 
         cashReduced = cashReduced + amount;
+      } else if (bill.transactionCompleted &&
+          bill.paidAmount != null &&
+          bill.transactionType == AppStrings.returns) {
+        final amount = double.tryParse(bill.paidAmount!) ?? 0;
+
+        returnCash = returnCash + amount;
       }
     }
 
     _salesCash = salesCash;
     _cashAdded = cashAdded;
     _cashReduced = cashReduced;
+    _returnCash = returnCash;
   }
 
   double _getCashAdded(List<Bill> bills) {
@@ -468,6 +491,7 @@ class _DashboadPageState extends State<DashboadPage> {
     return cashReduced;
   }
 
+  // ignore: unused_element
   void _searchCashTransaction(String val) {
     if (val.isEmpty) {
       _transactionsFilteredList = _transactionsList;
@@ -542,7 +566,7 @@ class _DashboadPageState extends State<DashboadPage> {
     _paidExpense = _getPaidExpenses(_transactionsFilteredList);
     _advancePayments = _getAllAdvancePayments(_transactionsFilteredList);
     _cashInHand = (_salesCash + _cashAdded + _advancePayments) -
-        (_paidExpense + _cashReduced);
+        (_paidExpense + _cashReduced + _returnCash);
   }
 
   @override
@@ -833,6 +857,7 @@ class _DashboadPageState extends State<DashboadPage> {
       _isPartsLoading ||
       _isTransactionsLoading);
 
+  // ignore: unused_element
   Widget _buildPendingBills() {
     return CardWidget(
         child: Column(
@@ -966,7 +991,7 @@ class _DashboadPageState extends State<DashboadPage> {
                             return BlocConsumer<DashBoardBloc, DashBoardState>(
                               listener: (context, state) {},
                               builder: (context, state) {
-                                String? sortByTimeZone;
+          
                                 bool isFromDateHovering = false;
                                 bool isToDateHovering = false;
                                 DateTime selectedFromDate = DateTime.now();
@@ -1459,6 +1484,7 @@ class _DashboadPageState extends State<DashboadPage> {
                           TextEditingController dateText =
                               TextEditingController(
                                   text: DateHelper.convertDateToString(date));
+                          // ignore: unused_local_variable
                           List<String> expenseList = [
                             'Electricty',
                             'Petrol',
@@ -1471,7 +1497,7 @@ class _DashboadPageState extends State<DashboadPage> {
                           FocusNode dateFocusNode = FocusNode();
                           FocusNode amountFocusNode = FocusNode();
                           FocusNode paymentTypeFocusNode = FocusNode();
-                          bool isPaid = false;
+                          
                           return AlertDialog(
                             backgroundColor: appBgColorLight,
                             content: StatefulBuilder(
@@ -1941,47 +1967,6 @@ class _DashboadPageState extends State<DashboadPage> {
         ));
   }
 
-  Widget _buildPurchaseWidget(BuildContext context) {
-    return CardWidget(
-        color: Colors.indigoAccent.withOpacity(0.3),
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.2,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Purchases',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: greyDark,
-                    ),
-                  ),
-                  Text(
-                    '$currency $_expenses',
-                    style: const TextStyle(
-                        color: Colors.indigoAccent,
-                        fontSize: 27,
-                        fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
-              TextButton(
-                  onPressed: () {},
-                  child: const Text(
-                    'Add Purchase',
-                    style: TextStyle(
-                      color: Colors.indigoAccent,
-                    ),
-                  ))
-            ],
-          ),
-        ));
-  }
 
   Widget _buildExpensesWidget(BuildContext context) {
     return Expanded(

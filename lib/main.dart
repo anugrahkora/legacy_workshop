@@ -39,7 +39,7 @@ void main() async {
     WindowOptions windowOptions = const WindowOptions(
       title: appName,
       titleBarStyle: TitleBarStyle.normal,
-      minimumSize: Size(1200, 600),
+      minimumSize: Size(1400, 800),
       center: true,
     );
 

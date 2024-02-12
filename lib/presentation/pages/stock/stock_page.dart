@@ -1,7 +1,6 @@
 // ignore_for_file: prefer_final_fields
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:http/retry.dart';
 import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_bloc.dart';
@@ -9,7 +8,6 @@ import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_event.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
-import 'package:legacy_workshop/utils/utils.dart';
 
 class StockPage extends StatefulWidget {
   const StockPage({super.key});
@@ -22,6 +20,7 @@ class _StockPageState extends State<StockPage> {
   late PartsBloc _partsBloc;
   final TextEditingController _partsSearchTextController =
       TextEditingController();
+  // ignore: unused_field
   int _partsTraversalIndex = 0;
   ScrollController _partsListScrollController = ScrollController();
   Item? _selectedItem;
@@ -56,10 +55,7 @@ class _StockPageState extends State<StockPage> {
     setState(() {});
   }
 
-  void _updateLowStockLimit(int val) {
-    _lowStockLimit = val;
-    setState(() {});
-  }
+
 
   int _getLowStockItemsCount(List<Item> items) {
     int res = 0;

@@ -8,5 +8,6 @@ const employeesFile = 'employees.json';
 const partsFile = 'parts.json';
 const transactionsFile = 'transactions.json';
 const billsFile = 'bills';
+const backupFolder = 'Tosi Spares Backup';
 const configFile='config.json';
 

@@ -34,6 +34,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
   final TextEditingController _invoiceIDController = TextEditingController();
   List<Bill> _transactionsList = [];
   Bill? _selectedBill;
+  // ignore: prefer_final_fields
   List<Item> _itemsToReturn = [];
   double _returnableAmount = 0;
   String _paymentMode = 'Cash';
@@ -352,7 +353,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
         TextEditingController();
     bool loading = false;
     bool invalidState = false;
-    String? adminPassword;
+    
     bool isPasswordVisible = false;
     return showDialog<bool>(
       barrierDismissible: false,

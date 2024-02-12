@@ -1,7 +1,5 @@
 // ignore_for_file: prefer_final_fields
 
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -97,7 +95,6 @@ class _PartsPageState extends State<PartsPage> {
   final FocusNode _categoryFocus = FocusNode();
   final FocusNode _hsnFocus = FocusNode();
   final FocusNode _mopFocus = FocusNode();
-  final FocusNode _marginFocus = FocusNode();
   final FocusNode _locationFocus = FocusNode();
   ScrollController _partsListScrollController = ScrollController();
   bool _isViewLowStocks = false;
@@ -110,7 +107,6 @@ class _PartsPageState extends State<PartsPage> {
   List<String> _discountTypes = ['%', 'Price'];
   String? _selectedDiscountPercentage = '%';
   int _lowStockLimit = 0;
-  int _moderateStockItemLimit = 0;
   int _lowStockItemCount = 0;
   double _stockValue = 0;
   int _allItemsCount = 0;
@@ -121,10 +117,11 @@ class _PartsPageState extends State<PartsPage> {
     _partsBloc.add(FetchPartsListEvent());
     _taxableTextController.text = defaultGst;
     _lowStockLimit = lowStockItemLimit;
-    _moderateStockItemLimit = moderateStockItemLimit;
+  
     _lowStockItemLimitTextController.text = _lowStockLimit.toString();
     super.initState();
   }
+  
 
   void _setSelectedItem(Item? item) {
     _selectedItem = item;
@@ -427,6 +424,7 @@ class _PartsPageState extends State<PartsPage> {
     );
   }
 
+  // ignore: unused_element
   Container _buildStockTypeSelection() {
     return Container(
       padding: const EdgeInsets.all(8.0),
@@ -534,6 +532,7 @@ class _PartsPageState extends State<PartsPage> {
     );
   }
 
+  // ignore: unused_element
   Column _rightSection(BuildContext context) {
     return Column(
       children: [

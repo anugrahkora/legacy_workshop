@@ -94,7 +94,9 @@ Future<pw.Page> generatePage(Bill bill) async {
             style: textStyleHeadingMedium,
           ),
           pw.Text(
-            bill.discount ?? '0.00',
+            ((double.tryParse(bill.roundoff ?? '0') ?? 0) +
+                    (double.tryParse(bill.discount ?? '0') ?? 0))
+                .toStringAsFixed(2),
             style: textStyleHeadingMedium,
           ),
         ]);
@@ -224,13 +226,12 @@ Future<pw.Page> generatePage(Bill bill) async {
                 pw.Text("Name",
                     style: textStyleHeadingSmallBold,
                     textAlign: pw.TextAlign.start),
-                     pw.Text("HSN",
+                pw.Text("HSN",
                     style: textStyleHeadingSmallBold,
                     textAlign: pw.TextAlign.center),
                 pw.Text("MRP",
                     style: textStyleHeadingSmallBold,
                     textAlign: pw.TextAlign.center),
-               
                 pw.Text("RATE",
                     style: textStyleHeadingSmallBold,
                     textAlign: pw.TextAlign.center),
@@ -250,11 +251,10 @@ Future<pw.Page> generatePage(Bill bill) async {
                     maxLines: 10,
                     textAlign: pw.TextAlign.start),
               ),
-               pw.Text(Utils.parseString(bill.items![i].hsnCode),
+              pw.Text(Utils.parseString(bill.items![i].hsnCode),
                   style: textStyleHeadingSmall, textAlign: pw.TextAlign.center),
               pw.Text(bill.items![i].mrp ?? '0',
                   style: textStyleHeadingSmall, textAlign: pw.TextAlign.center),
-             
               pw.Text(
                   Utils.getItemDiscountedPrice(
                       bill.items![i].mrp, bill.items![i].discountPercentage),
@@ -276,7 +276,7 @@ Future<pw.Page> generatePage(Bill bill) async {
           height: 1,
           width: width,
         ),
-        buildRoundoff(),
+        // buildRoundoff(),
         buildTotalDiscount(),
         buildGrandTotal(),
         dividerThin,

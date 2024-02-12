@@ -5,13 +5,10 @@ import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_events.dart';
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_states.dart';
 import 'package:legacy_workshop/presentation/pages/bills/bills_page.dart';
-import 'package:legacy_workshop/presentation/pages/cash_counter/cash_counter.dart';
 import 'package:legacy_workshop/presentation/pages/dashboard/dashboard_page.dart';
-import 'package:legacy_workshop/presentation/pages/employee/employee_page.dart';
 import 'package:legacy_workshop/presentation/pages/parts/parts_page.dart';
 import 'package:legacy_workshop/presentation/pages/returns/returns_page.dart';
 import 'package:legacy_workshop/presentation/pages/settings/settings_page.dart';
-import 'package:legacy_workshop/presentation/pages/stock/stock_page.dart';
 import 'package:legacy_workshop/presentation/pages/transactions/transactions_page.dart';
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
@@ -39,6 +36,7 @@ class _HomePageState extends State<HomePage> {
     Center(child: SettingsPage()),
   ];
   int selectedIndex = 0;
+  // ignore: unused_field
   bool _configFileExists = false;
   bool _isLoading = false;
   @override
@@ -76,7 +74,7 @@ class _HomePageState extends State<HomePage> {
                   : Row(
                       children: [
                         SideNavigationBar(
-                          initiallyExpanded: false,
+                          initiallyExpanded: true,
                           header: SideNavigationBarHeader(
                               image: SvgHelper.asset(
                                   'assets/icons/LOGO_WITHOUT_BG.svg',
@@ -134,6 +132,7 @@ class _HomePageState extends State<HomePage> {
                             itemTheme: SideNavigationBarItemTheme(
                                 selectedItemColor: appRed),
                             dividerTheme: const SideNavigationBarDividerTheme(
+                                mainDividerThickness: 5,
                                 showHeaderDivider: true,
                                 showMainDivider: false,
                                 showFooterDivider: false),

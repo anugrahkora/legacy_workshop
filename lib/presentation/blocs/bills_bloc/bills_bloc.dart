@@ -181,8 +181,14 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
           items: event.items,
           invoiceId: Utils.generateBillNumber(),
           advanceInvoiceId: null,
-          advanceTotal: null,
-          hasAdvance: null,
+          advanceTotal: '0',
+          hasAdvance: false,
+          subTotal: '0',
+          discount: '0',
+          grandTotal: '0',
+          cash: '0',
+          tenderCash: '0',
+          balance: '0',
           invoiceDate: DateTime.now(),
           billGeneratedBy: employee?.employeeName ?? '',
         );
@@ -786,6 +792,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
               transactionCompleted: true,
               returnInvoiceId: event.invoice.invoiceId,
               grandTotal: event.returnTotal,
+              paidAmount: event.returnTotal,
+              tenderCash: event.returnTotal,
               paymentMode: event.returnPaymentMode,
             );
             await billsRepository.saveBill(returnTransaction, path);
@@ -852,6 +860,14 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
 
   Future<void> _saveBillPdf(Bill bill) async {
     String fullPath = '';
+    String backupFullPath = '';
+
+    final repository = DisksRepository();
+    List<Disk> disks = [];
+
+    disks = await repository.query;
+    final configPath = disks.last.mountpoints.first.path;
+    final backupPath = await adminRepository.getDefaultBackupDir(configPath);
     final Directory? appDownloadsDir = await getDownloadsDirectory();
     final doc = pw.Document();
     final generatedPage = await generatePage(
@@ -870,9 +886,22 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         fullPath = billSaveDirectoryNew.path;
       }
     }
+    if (backupPath != null) {
+      final Directory backupDir = Directory(
+          '$backupPath/$backupFolder/${DateHelper.convertDateToString(bill.invoiceDate)}');
+      if (await backupDir.exists()) {
+        backupFullPath = backupDir.path;
+      } else {
+        final Directory backupDirectoryNew =
+            await backupDir.create(recursive: true);
+        backupFullPath = backupDirectoryNew.path;
+      }
+    }
     File file = File("$fullPath/${bill.invoiceId}.pdf");
+    File backupFile = File("$backupFullPath/${bill.invoiceId}.pdf");
 
     await file.writeAsBytes(await doc.save());
+    await backupFile.writeAsBytes(await doc.save());
   }
 
   FutureOr<void> _deleteSelectedBills(

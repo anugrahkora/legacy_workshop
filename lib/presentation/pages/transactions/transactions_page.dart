@@ -1,6 +1,6 @@
 // ignore_for_file: prefer_final_fields
 
-import 'dart:developer';
+
 import 'dart:ui';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -49,6 +49,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   Bill? _selectedBill;
   TextEditingController _fromDateController = TextEditingController();
   TextEditingController _toDateController = TextEditingController();
+  // ignore: unused_field
   String? _selectedTransactionType;
   List<Employee> _employeeList = [];
   DateTime? _selectedFromDate;
@@ -64,8 +65,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
   String _sortBy = 'Newest First';
   String _sortByTimeZone = 'Current Month';
   String _sortByPaymentMode = 'All';
-  bool _isFromDateHovering = false;
-  bool _isToDateHovering = false;
   final _expenseEditFormKey = GlobalKey<FormState>();
   final _advanceEditFormKey = GlobalKey<FormState>();
   int _transactionTraversalIndex = 0;
@@ -1555,8 +1554,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 controller: itemAmountController,
                                 onChanged: (val) {
                                   if (_selectedBill != null) {
-                                    _selectedBill = _selectedBill!
-                                        .copyWith(grandTotal: val);
+                                    _selectedBill = _selectedBill!.copyWith(
+                                      grandTotal: val,
+                                      paidAmount: val,
+                                    );
                                   }
                                 },
                               )),
@@ -2368,21 +2369,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
-  Container _filterWidget() {
-    return Container(
-      // width: MediaQuery.of(context).size.width * 0.2,
-      padding: const EdgeInsets.all(8.0),
-
-      child: const Row(
-        children: [
-          Icon(
-            Icons.filter_alt_rounded,
-            color: greyDark,
-          ),
-        ],
-      ),
-    );
-  }
 
   Container _searchBar() {
     return Container(
