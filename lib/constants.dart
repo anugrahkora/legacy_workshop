@@ -77,6 +77,7 @@ class AppStrings {
   static const online = 'Online';
   static const noUser = 'No User';
   static const advance = 'Advance';
+  static const operationFailed = 'Operation Failed';
 }
 
 // Dont change indexes

@@ -721,7 +721,7 @@ class _BillsPageState extends State<BillsPage> {
       cash: _grandTotalController.text,
       tenderCash: _tenderCashController.text,
       balance: _balanceController.text,
-      paymentMode: _partialPayment ? null : _paymentMode,
+      paymentMode: _partialPayment ? '' : _paymentMode,
       transactionType: AppStrings.sales,
       balanceDue: _balanceDueController.text.trim(),
       paidAmount: _calculatePaidAmount(
@@ -881,7 +881,7 @@ class _BillsPageState extends State<BillsPage> {
     if (state is NewItemAddedToBillState) {
       _bills = state.bills;
       _selectedBill = state.bill;
-      log(_selectedBill!.toJson().toString());
+      // log(_selectedBill!.toJson().toString());
       _customerNameController.text =
           Utils.parseString(_selectedBill?.customerName);
       _customerMobileController.text =
@@ -1036,6 +1036,8 @@ class _BillsPageState extends State<BillsPage> {
     if (state is AdvancePaymentCreatedState) {
       _bills = state.bills;
       _selectedBill = state.bill;
+      // log(_selectedBill!.toJson().toString());
+
       _generateTabView();
       SnackBarHelper.showSuccess(context, "Advance Payment Saved SuccessFully");
     }

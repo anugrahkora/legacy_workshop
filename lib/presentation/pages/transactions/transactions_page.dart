@@ -1,6 +1,5 @@
 // ignore_for_file: prefer_final_fields
 
-
 import 'dart:ui';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -114,7 +113,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   Widget _getIcon(String? transactionType, String? itemId) {
     if (transactionType == AppStrings.sales ||
-        transactionType == AppStrings.cashAdjustment ||
+        (transactionType == AppStrings.cashAdjustment &&
+            itemId == AppStrings.cashAdded) ||
         transactionType == AppStrings.advance) {
       return _buildIcon(
         icon: Icons.arrow_upward_rounded,
@@ -123,7 +123,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
       );
     } else if (transactionType == AppStrings.expenses ||
         transactionType == AppStrings.returns ||
-        itemId == AppStrings.cashReduced) {
+        (transactionType == AppStrings.cashAdjustment &&
+            itemId == AppStrings.cashReduced)) {
       return _buildIcon(
         icon: Icons.arrow_downward_rounded,
         backgroundColor: Colors.redAccent.withOpacity(0.2),
@@ -1295,6 +1296,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    if (_selectedBill?.isPartiallyPaid != null &&
+                        _selectedBill!.isPartiallyPaid!) ...[
+                      Text(
+                        'Partially Paid',
+                        style: TextStyle(color: Colors.indigo.shade200),
+                      ),
+                    ],
+                    const SizedBox(
+                      width: 16,
+                    ),
+                    const SizedBox(
+                      width: 16,
+                    ),
                     TextButton(
                       onPressed: () {
                         if (_selectedBill != null) {
@@ -2165,6 +2179,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                     fontWeight: FontWeight.bold),
                               ),
                             ],
+                            const SizedBox(
+                              width: 16,
+                            ),
                             if (_selectedBill?.isPartiallyPaid != null &&
                                 _selectedBill!.isPartiallyPaid!) ...[
                               Text(
@@ -2368,7 +2385,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
       ],
     );
   }
-
 
   Container _searchBar() {
     return Container(

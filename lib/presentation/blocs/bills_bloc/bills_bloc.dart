@@ -311,6 +311,9 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
                     break;
                   }
                 }
+                if (!res) {
+                  break;
+                }
               }
 
               if (res) {
@@ -991,7 +994,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         final advancePayments = savedBills
             .where((bill) => bill.advanceInvoiceId == event.invoiceId)
             .toList();
-        // await Future.delayed(Duration(seconds: 2));
+
         emit(AdvancePaymentsLoadedState(advances: advancePayments));
       } else {
         emit(BillsErrorState(

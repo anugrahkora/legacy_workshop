@@ -7,9 +7,9 @@ class PartsRepositoryImpl implements PartsRepository {
 
   PartsRepositoryImpl({required this.partsApiImpl});
   @override
-  Future<bool> addItem(String path, Item newItem) {
+  Future<bool> addItem( Item newItem) {
     try {
-      return partsApiImpl.addItem(path, newItem);
+      return partsApiImpl.addItem(newItem);
     } catch (e) {
       rethrow;
     }
@@ -34,9 +34,9 @@ class PartsRepositoryImpl implements PartsRepository {
   }
   
   @override
-  Future<bool> checkItemExists(String path, String? itemId, String? itemName) {
+  Future<bool> checkItemExists(String path, String itemId,) {
      try {
-      return partsApiImpl.checkItemExists(path, itemId, itemName);
+      return partsApiImpl.checkItemExists(path, itemId,);
     } catch (e) {
       rethrow;
     }
@@ -55,6 +55,15 @@ class PartsRepositoryImpl implements PartsRepository {
   Future<bool> returnItems(String path, List<Item> items) {
     try {
       return partsApiImpl.returnItems(path, items);
+    } catch (e) {
+      rethrow;
+    }
+  }
+  
+  @override
+  Future<List<Item>> getLowStockItems(String path) {
+   try {
+      return partsApiImpl.getLowStockItems(path);
     } catch (e) {
       rethrow;
     }

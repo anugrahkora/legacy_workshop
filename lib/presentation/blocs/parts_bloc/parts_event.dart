@@ -13,10 +13,10 @@ class AddNewPartEvent extends PartsEvent{
 }
 
 class CheckIfItemExists extends PartsEvent{
-  final String? itemName;
-  final String? itemId;
+ 
+  final String itemId;
 
-  CheckIfItemExists({ this.itemName,  this.itemId});
+  CheckIfItemExists({ required this.itemId,  });
 }
 
 class UpdateItemEvent extends PartsEvent{

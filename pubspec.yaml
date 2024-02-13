@@ -33,6 +33,7 @@ dependencies:
   window_manager: ^0.3.7
   collection: ^1.17.2
   syncfusion_flutter_xlsio: ^22.2.12
+  sqflite_common_ffi: ^2.3.0+4
 
 dev_dependencies:
   flutter_test:

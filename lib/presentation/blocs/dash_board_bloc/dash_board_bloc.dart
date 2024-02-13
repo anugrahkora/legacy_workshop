@@ -38,6 +38,7 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     on<FetchEmployeesEvent>(_fetchEmployees);
     on<CreateNewEmployeeEvent>(_createEmployee);
     on<GenerateSalesReportEvent>(_generateSalesReport);
+    on<FetchRecentSalesTransactionsEvent>(_fetchRecentSalesTransaction);
     billBuffer = [];
     partsBuffer = [];
   }
@@ -208,5 +209,26 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
       emit(DashBoardErrorState(e.toString()));
     }
     emit(SalesReportGenerationLoadingState(false));
+  }
+
+  FutureOr<void> _fetchRecentSalesTransaction(FetchRecentSalesTransactionsEvent event, Emitter<DashBoardState> emit) async{
+     try {
+      emit(FetchTransactionLoadingState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository.fetchRecentSalesTransactions(path).then((bills) async {
+          billBuffer = bills;
+
+          emit(RecentTransactionsFetchedState(bills: bills));
+        });
+      } else {
+        emit(DashBoardErrorState(AppStrings.failedToFetchDefaultDirectory));
+      }
+    } catch (e) {
+      emit(DashBoardErrorState(
+        "Failed To Fetch Transactions",
+      ));
+    }
+    emit(FetchTransactionLoadingState(false));
   }
 }

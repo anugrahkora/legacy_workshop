@@ -35,6 +35,13 @@ class DependencyInjector {
         appPrefs: getIt<AppSharedPrefs>(),
       ),
     );
+
+     getIt.registerLazySingleton<AdminApi>(
+      () => AdminApiImpl(),
+    );
+    getIt.registerLazySingleton<AdminRepository>(
+      () => AdminRepositoryImpl(adminApi: getIt<AdminApi>()),
+    );
     getIt.registerLazySingleton<NetworkUtil>(
       () => NetworkUtil(),
     );
@@ -44,7 +51,9 @@ class DependencyInjector {
 
     
     getIt.registerLazySingleton<PartsApi>(
-      () => PartsApiImpl(repository: getIt<DisksRepository>()),
+      () => PartsApiImpl(repository: getIt<DisksRepository>(),
+      adminRepository: getIt<AdminRepository>(),
+      ),
     );
     getIt.registerLazySingleton<PartsRepository>(
       () => PartsRepositoryImpl(partsApiImpl: getIt<PartsApi>()),
@@ -56,15 +65,12 @@ class DependencyInjector {
       () => EmployeeRepoImpl(employeeApi: getIt<EmployeeApi>()),
     );
     getIt.registerLazySingleton<BillsApi>(
-      () => BillsApiImpl(),
+      () => BillsApiImpl(
+        adminRepository: getIt<AdminRepository>(),
+      ),
     );
     getIt.registerLazySingleton<BillsRepository>(
       () => BillsRepositoryImpl(billsApi: getIt<BillsApi>()),
     );
-    getIt.registerLazySingleton<AdminApi>(
-      () => AdminApiImpl(),
-    );
-    getIt.registerLazySingleton<AdminRepository>(
-      () => AdminRepositoryImpl(adminApi: getIt<AdminApi>()),
-    );
+   
   }}

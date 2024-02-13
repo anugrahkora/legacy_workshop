@@ -25,10 +25,12 @@ import 'package:legacy_workshop/presentation/blocs/settings_bloc/settings_bloc.d
 import 'package:legacy_workshop/presentation/blocs/settings_bloc/settings_state.dart';
 
 import 'package:legacy_workshop/routes/app_routes.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:window_manager/window_manager.dart';
 
 final getIt = GetIt.instance;
 void main() async {
+  sqfliteFfiInit();
   WidgetsFlutterBinding.ensureInitialized();
 
   DependencyInjector.setupDependencies();

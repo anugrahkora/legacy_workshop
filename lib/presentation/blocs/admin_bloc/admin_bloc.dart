@@ -88,7 +88,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
           .updateAdminPassword(event.password, path)
           .then((success) async {
         if (success) {
-          await Future.delayed(const Duration(seconds: 1));
+         
           emit(AdminPasswordUpdatedState());
         }
       });
@@ -279,7 +279,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     try {
       await adminRepository.setConfig(event.config, path).then((success) async {
         if (success) {
-          await Future.delayed(const Duration(seconds: 1));
+          
           emit(ConfigurationSetState());
         } else {
           emit(
@@ -396,7 +396,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
           .updatePrimaryDir(event.dir, path)
           .then((success) async {
         if (success) {
-          await Future.delayed(const Duration(seconds: 1));
+          
           add(GetDrivesListEvent());
           add(GetDefaultPrimaryDirEvent());
           emit(PrimaryDirUpdatedState());
@@ -430,7 +430,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
           .updateBackupDir(event.dir, path)
           .then((success) async {
         if (success) {
-          await Future.delayed(const Duration(seconds: 1));
+         
           add(GetDrivesListEvent());
           add(GetDefaultBackupDirEvent());
           emit(BackupDirUpdatedState());
@@ -462,7 +462,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
           .updateDefaultPrinterDir(event.dir, path)
           .then((success) async {
         if (success) {
-          await Future.delayed(const Duration(seconds: 1));
+          
           add(GetDrivesListEvent());
           add(GetDefaultBackupDirEvent());
           emit(DefaultPrinterUpdatedState());

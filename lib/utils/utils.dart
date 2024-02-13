@@ -1,4 +1,5 @@
 import 'package:legacy_workshop/constants.dart';
+import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:uuid/uuid.dart';
 
@@ -10,7 +11,12 @@ class Utils {
 
   static String generateProductId() {
     var uuid = const Uuid();
-    return uuid.v1().substring(0, 13).toUpperCase();
+    return uuid.v1().substring(0, 13).replaceAll('-', '').toUpperCase();
+  }
+
+  static String generateRandomId() {
+    var uuid = const Uuid();
+    return uuid.v1().substring(0, 13).replaceAll('-', '').toUpperCase();
   }
 
   static String getItemTotal(int? quantity, String? itemPrice) {
@@ -28,14 +34,14 @@ class Utils {
     final discountedPrice = salePrice - (salePrice * (disc / 100));
     return (discountedPrice * qty).toStringAsFixed(2);
   }
-  static String getItemDiscountedPrice(
-       String? itemPrice, String? discount) {
-   
+
+  static String getItemDiscountedPrice(String? itemPrice, String? discount) {
     final salePrice = double.tryParse(itemPrice ?? '0') ?? 0.0;
     final disc = double.tryParse(discount ?? '0') ?? 0.0;
     final discountedPrice = salePrice - (salePrice * (disc / 100));
     return (discountedPrice).toStringAsFixed(2);
   }
+
   static double getItemTotalWithDiscountPercentageDouble(
       String? quantity, String? itemPrice, String? discount) {
     final qty = double.tryParse(quantity ?? '0') ?? 0.0;
@@ -56,8 +62,9 @@ class Utils {
   static String parseString(String? val) {
     return val ?? '';
   }
+
   static String parseCash(String? val) {
-    return val!=null? '$currency$val':'';
+    return val != null ? '$currency$val' : '';
   }
 
   static int parseIntFromString(String? data) {
@@ -67,7 +74,8 @@ class Utils {
   static String parseStringFromInt(int? data) {
     return data != null ? data.toString() : '0';
   }
- static   double getStockValue(List<Item> items) {
+
+  static double getStockValue(List<Item> items) {
     double res = 0;
     for (var item in items) {
       if (item.stock != null && item.mop != null) {
@@ -80,7 +88,7 @@ class Utils {
     return res;
   }
 
-  static int getLowStockItemsCount(List<Item> items,int lowStockLimit) {
+  static int getLowStockItemsCount(List<Item> items, int lowStockLimit) {
     int res = 0;
     for (var item in items) {
       if (item.stock == null) {
@@ -90,5 +98,46 @@ class Utils {
       }
     }
     return res;
+  }
+  static String calculateProfit(Bill bill){
+    double res=0;
+
+
+
+   
+   if (bill.transactionCompleted &&
+        (bill.transactionType == AppStrings.sales ||
+            bill.transactionType == AppStrings.returns) &&
+        bill.items != null &&
+        bill.grandTotal != null &&
+        bill.items!.isNotEmpty) {
+      for (var item in bill.items!) {
+        if (item.mop != null &&
+            item.mrp != null &&
+            item.discountPercentage != null &&
+            item.qty != null) {
+          final purchasePrice = double.tryParse(item.mop!) ?? 0;
+          final salePrice = double.tryParse(item.mrp!) ?? 0;
+          final discount = double.tryParse(item.discountPercentage!) ?? 0;
+          final discountedPrice = (salePrice - (salePrice * (discount / 100)));
+          final profit = (discountedPrice - purchasePrice) * item.qty!;
+          if (bill.transactionType == AppStrings.sales) {
+            res = res + profit;
+          } else if (bill.transactionType == AppStrings.returns) {
+            res = res - profit;
+          }
+        }
+      }
+    }
+    final roundOff = double.tryParse(bill.roundoff ?? '0') ?? 0;
+    final balanceDue = double.tryParse(bill.balanceDue ?? '0') ?? 0;
+
+    res = res - balanceDue - roundOff;
+
+
+
+
+
+    return res.toStringAsFixed(2);
   }
 }

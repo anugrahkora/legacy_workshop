@@ -36,3 +36,5 @@ class GenerateSalesReportEvent extends DashBoardEvent{
 
   GenerateSalesReportEvent({required this.bills,required this.date});
 }
+
+class FetchRecentSalesTransactionsEvent extends DashBoardEvent {}

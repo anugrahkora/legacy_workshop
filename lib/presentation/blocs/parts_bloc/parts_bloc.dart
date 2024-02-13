@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
@@ -63,23 +64,17 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     emit(PartsLoadingState(true));
 
     try {
-      final path = await _fetchPrimaryDirectory();
-      if (path != null) {
-        await partsRepository.addItem(path, event.newItem).then((success) {
-          if (success) {
-            emit(NewPartAddedState(newItem: event.newItem));
-            add(FetchPartsListEvent());
-          } else {
-            emit(PartsErrorState('Failed to add Item'));
-          }
-        });
-      } else {
-        emit(PartsErrorState(
-          AppStrings.failedToFetchDefaultDirectory,
-        ));
-      }
+      await partsRepository.addItem(event.newItem).then((success) {
+        if (success) {
+          emit(NewPartAddedState(newItem: event.newItem));
+          add(FetchPartsListEvent());
+        } else {
+          emit(PartsErrorState('Failed to add Item'));
+        }
+      });
     } catch (e) {
-      emit(PartsErrorState(e.toString()));
+      log(e.toString());
+      emit(PartsErrorState(AppStrings.operationFailed));
     }
     emit(PartsLoadingState(false));
   }
@@ -92,7 +87,10 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
         await partsRepository
-            .checkItemExists(path, event.itemId, event.itemName)
+            .checkItemExists(
+          path,
+          event.itemId,
+        )
             .then((status) {
           emit(ItemExistsStatusState(itemExists: status));
         });
@@ -136,18 +134,10 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     try {
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
-        await partsRepository.getItems(path).then((parts) {
-          List<Item> lowStockItems = [];
-          for (var item in parts) {
-            if (item.stock == null && item.minStock==null) {
-              lowStockItems.add(item);
-            } else if (item.stock != null && item.minStock!=null&&
-                item.stock! < item.minStock!) {
-              lowStockItems.add(item);
-            }
-          }
+        await partsRepository.getLowStockItems(path).then((parts) {
+         emit(LowStockPartsListFetchedState(parts: parts));
 
-          emit(LowStockPartsListFetchedState(parts: lowStockItems));
+          
         });
       } else {
         emit(PartsErrorState(
@@ -160,14 +150,15 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     emit(PartsLoadingState(false));
   }
 
-  FutureOr<void> _addStockEvent(AddStockEvent event, Emitter<PartsState> emit)async {
-     emit(AddStockLoadingState(true));
-   try {
+  FutureOr<void> _addStockEvent(
+      AddStockEvent event, Emitter<PartsState> emit) async {
+    emit(AddStockLoadingState(true));
+    try {
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
-Item itemToAddStock=event.item.copyWith(
-  stock: event.totalStock,
-);
+        Item itemToAddStock = event.item.copyWith(
+          stock: event.totalStock,
+        );
         await partsRepository.updateItem(path, itemToAddStock).then((updated) {
           if (updated) {
             add(FetchPartsListEvent());

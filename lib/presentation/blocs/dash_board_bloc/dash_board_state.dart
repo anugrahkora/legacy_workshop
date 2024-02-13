@@ -17,6 +17,11 @@ class TransactionsFetchedState extends DashBoardState {
 
   TransactionsFetchedState({required this.bills});
 }
+class RecentTransactionsFetchedState extends DashBoardState {
+  final List<Bill> bills;
+
+  RecentTransactionsFetchedState({required this.bills});
+}
 
 class DashBoardLoadingState extends DashBoardState {
   final bool isLoading;

@@ -1,5 +1,6 @@
 // ignore_for_file: unused_field, prefer_final_fields
 
+import 'dart:developer';
 
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
 import 'package:legacy_workshop/presentation/widgets/loader.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
+import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
@@ -64,6 +66,7 @@ class _DashboadPageState extends State<DashboadPage> {
   bool _salesReportGenerationLoading = false;
   List<Bill> _transactionsList = [];
   List<Bill> _transactionsFilteredList = [];
+  List<Bill> _recentTransactions = [];
   Bill? _selectedTransaction;
   double _cashTransactionAmount = 0;
   double _bankTransactionAmount = 0;
@@ -84,11 +87,10 @@ class _DashboadPageState extends State<DashboadPage> {
     _dashBoardBloc.add(FetchPartsListEvent());
     _dashBoardBloc.add(FetchTransactionsListEvent());
     _dashBoardBloc.add(FetchEmployeesEvent());
+    _dashBoardBloc.add(FetchRecentSalesTransactionsEvent());
 
     super.initState();
   }
-
-
 
   double _getAllExpenses(List<Bill> bills) {
     double res = 0;
@@ -116,43 +118,6 @@ class _DashboadPageState extends State<DashboadPage> {
     }
     return res;
   }
-
-// void _calculateAllTransactions(List<Bill> bills){
-// double profit=0;
-// double returned=0;
-//   for (var bill in bills){
-//     if(bill.transactionType==AppStrings.sales &&_transactionValid(bill)){
-//  for (var item in bill.items!) {
-//           if (_validatePrices(item)) {
-//             final purchasePrice = double.tryParse(item.mop!) ?? 0;
-//             final salePrice = double.tryParse(item.mrp!) ?? 0;
-//             final discount = double.tryParse(item.discountPercentage!) ?? 0;
-//             final discountedPrice =
-//                 (salePrice - (salePrice * (discount / 100)));
-//             final pr = (discountedPrice - purchasePrice) * item.qty!;
-
-//               profit = profit + pr;
-
-//           }
-//         }
-//     }
-//     if (bill.transactionType == AppStrings.returns && _transactionValid(bill)) {
-//         for (var item in bill.items!) {
-//           if (_validatePrices(item)) {
-//             final purchasePrice = double.tryParse(item.mop!) ?? 0;
-//             final salePrice = double.tryParse(item.mrp!) ?? 0;
-//             final discount = double.tryParse(item.discountPercentage!) ?? 0;
-//             final discountedPrice =
-//                 (salePrice - (salePrice * (discount / 100)));
-//             final pr = (discountedPrice - purchasePrice) * item.qty!;
-
-//               returned = returned - pr;
-
-//           }
-//         }
-//       }
-//   }
-// }
 
   // ignore: unused_element
   bool _validatePrices(Item item) {
@@ -288,7 +253,7 @@ class _DashboadPageState extends State<DashboadPage> {
           bill.paidAmount != null &&
           (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
         for (var payments in bill.partialPayments!) {
-          if (_bankTransaction(bill)) {
+          if (payments.paymentMode == AppStrings.card) {
             if (payments.amount != null) {
               final amount = double.tryParse(payments.amount!) ?? 0;
 
@@ -299,7 +264,7 @@ class _DashboadPageState extends State<DashboadPage> {
       } else if (_expenseTransaction(bill) &&
           bill.transactionCompleted &&
           bill.grandTotal != null &&
-            _bankTransaction(bill)) {
+          _bankTransaction(bill)) {
         expenses = expenses + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
       }
     }
@@ -366,8 +331,7 @@ class _DashboadPageState extends State<DashboadPage> {
   }
 
   bool _bankTransaction(Bill bill) {
-    return (bill.paymentMode == AppStrings.card ||
-        bill.paymentMode == AppStrings.online);
+    return (bill.paymentMode == AppStrings.card);
   }
 
   int _getLowStockItemsCount(List<Item> items) {
@@ -550,6 +514,9 @@ class _DashboadPageState extends State<DashboadPage> {
       SnackBarHelper.showSuccess(context, "Sales Report saved at ${state.dir}");
       context.pop();
     }
+    if (state is RecentTransactionsFetchedState) {
+      _recentTransactions = state.bills;
+    }
   }
 
   void _getAllTransactionsValue() {
@@ -569,287 +536,286 @@ class _DashboadPageState extends State<DashboadPage> {
         (_paidExpense + _cashReduced + _returnCash);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: appBgColor,
-        elevation: 0,
-        title: const Text(
-          'Dashboard',
-          style: TextStyle(
-            color: appWhite,
-          ),
-        ),
-      ),
-      backgroundColor: appBgColor,
-      body: BlocConsumer<DashBoardBloc, DashBoardState>(
-        listener: _dashBoardListener,
-        builder: (context, state) {
-          return SafeArea(
-              child: _isDashboadLoading()
-                  ? const AppLoader()
-                  : Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Row(
+  Widget _buildRecentSalesTransaction(BuildContext context) {
+    return CardWidget(
+        color: appWhite.withOpacity(0.1),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                Text(
+                  "Recent Sales",
+                  style:
+                      TextStyle(fontWeight: FontWeight.bold, color: appWhite),
+                ),
+              ],
+            ),
+            const SizedBox(
+              height: 16,
+            ),
+            ListView.separated(
+              itemCount: _recentTransactions.length,
+              physics: const NeverScrollableScrollPhysics(),
+              shrinkWrap: true,
+              separatorBuilder: (context, index) => const Divider(
+                color: appGrey,
+              ),
+              itemBuilder: (BuildContext context, int index) {
+                final profit =
+                    Utils.calculateProfit(_recentTransactions[index]);
+                return Container(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            flex: 4,
-                            child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  SizedBox(
-                                    width:
-                                        MediaQuery.of(context).size.width * 0.4,
-                                    child: Row(
-                                      children: [
-                                        _buildProfit(),
-                                        _buildExpensesWidget(context),
-                                        // _buildPurchaseWidget(context),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(
-                                    height: 16,
-                                  ),
-                                  // _buildPendingBills(),
-                                  // const SizedBox(
-                                  //   height: 16,
-                                  // ),
-                                  SizedBox(
-                                    width:
-                                        MediaQuery.of(context).size.width * 0.4,
-                                    child: _buildCashInHand(),
-                                  ),
-                                  const SizedBox(
-                                    height: 16,
-                                  ),
-                                  // _searchBar(),
-                                  // Expanded(
-                                  //   child: _cashTransactionSection(context),
-                                  // ),
-                                  SizedBox(
-                                      width: MediaQuery.of(context).size.width *
-                                          0.4,
-                                      child: _buildInventory()),
-                                  const SizedBox(
-                                    height: 16,
-                                  ),
-                                  _buildReports(),
-                                ],
-                              ),
-                            ),
+                          Text(
+                            Utils.parseString(
+                                "#${_recentTransactions[index].invoiceId}"),
+                            style: const TextStyle(
+                                fontSize: 13, color: appGreyLight),
                           ),
-                          Expanded(
-                            flex: 1,
-                            child: CardWidget(
-                                color: appWhite.withOpacity(0.1),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        const Text(
-                                          "Staff List",
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: appWhite),
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.all(8),
-                                          decoration: BoxDecoration(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                            color: appWhite.withOpacity(0.1),
-                                          ),
-                                          child: Text(
-                                            _employeeList.length.toString(),
-                                            style: const TextStyle(
-                                                color: greyLightest),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    ListView.builder(
-                                      itemCount: _employeeList.length,
-                                      physics:
-                                          const NeverScrollableScrollPhysics(),
-                                      shrinkWrap: true,
-                                      itemBuilder:
-                                          (BuildContext context, int index) {
-                                        return Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: 8),
-                                          child: Row(
-                                            children: [
-                                              const CircleAvatar(
-                                                backgroundColor: greyLightest,
-                                                child: Icon(
-                                                  Icons.person,
-                                                  color: greyLight,
-                                                ),
-                                              ),
-                                              const SizedBox(
-                                                width: 8,
-                                              ),
-                                              Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    _employeeList[index]
-                                                        .employeeName,
-                                                    style: const TextStyle(
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        fontSize: 17,
-                                                        color: appWhite),
-                                                  ),
-                                                  Text(
-                                                    "#${_employeeList[index].employeeId}",
-                                                    style: const TextStyle(
-                                                        color: appWhite),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                    const Spacer(),
-                                    InkWell(
-                                      onTap: () {
-                                        showDialog(
-                                          barrierDismissible: false,
-                                          context: context,
-                                          builder: (_) => AlertDialog(
-                                            backgroundColor: appBgColorLight,
-                                            scrollable: true,
-                                            title: const Text(
-                                              'Enter Staff Details',
-                                              style: TextStyle(color: appWhite),
-                                            ),
-                                            content: Form(
-                                                child: Column(
-                                              children: [
-                                                Row(
-                                                  children: [
-                                                    Expanded(
-                                                      child: textFormField(
-                                                        controller:
-                                                            _newEmployeeIdController,
-                                                        hintText: 'Staff ID',
-                                                        style: const TextStyle(
-                                                            color: appWhite),
-                                                        hintStyle: const TextStyle(
-                                                            color:
-                                                                appGreyMedium),
-                                                        onChanged: (id) {},
-                                                      ),
-                                                    ),
-                                                    TextButton(
-                                                        onPressed: () {
-                                                          _newEmployeeIdController
-                                                                  .text =
-                                                              uuid
-                                                                  .v1()
-                                                                  .substring(
-                                                                      0, 5)
-                                                                  .replaceAll(
-                                                                      '-', '')
-                                                                  .toUpperCase();
-                                                        },
-                                                        child:
-                                                            const Text('Auto'))
-                                                  ],
-                                                ),
-                                                const SizedBox(
-                                                  height: 8,
-                                                ),
-                                                textFormField(
-                                                  controller:
-                                                      _newEmployeeNameController,
-                                                  hintText: 'Staff Name',
-                                                  style: const TextStyle(
-                                                      color: appWhite),
-                                                  hintStyle: const TextStyle(
-                                                      color: appGreyMedium),
-                                                  onChanged: (name) {},
-                                                ),
-                                              ],
-                                            )),
-                                            actions: [
-                                              TextButton(
-                                                  onPressed: () {
-                                                    _newEmployeeIdController
-                                                        .clear();
-                                                    _newEmployeeNameController
-                                                        .clear();
-                                                    context.pop();
-                                                  },
-                                                  child: const Text('Cancel',
-                                                      style: TextStyle(
-                                                          color: greyLight))),
-                                              TextButton(
-                                                  onPressed: () {
-                                                    _dashBoardBloc.add(
-                                                        CreateNewEmployeeEvent(
-                                                            newEmployee: Employee(
-                                                                employeeId:
-                                                                    _newEmployeeIdController
-                                                                        .text,
-                                                                employeeName:
-                                                                    _newEmployeeNameController
-                                                                        .text)));
-                                                  },
-                                                  child: const Text('Add')),
-                                            ],
-                                          ),
-                                        );
-                                      },
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: DottedBorder(
-                                                borderType: BorderType.RRect,
-                                                color: primaryColor,
-                                                dashPattern: const [5, 5],
-                                                radius:
-                                                    const Radius.circular(8),
-                                                padding:
-                                                    const EdgeInsets.all(8),
-                                                child: const Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons.add,
-                                                      color: primaryColor,
-                                                    ),
-                                                    Text(
-                                                      'Add Staff',
-                                                      style: TextStyle(
-                                                          color: primaryColor),
-                                                    ),
-                                                  ],
-                                                )),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  ],
-                                )),
-                          )
+                          Text(
+                            Utils.parseString(
+                                "Sales - ${_recentTransactions[index].customerName}"),
+                            style:
+                                const TextStyle(fontSize: 17, color: appWhite),
+                          ),
+                          Text(
+                            'No of Items ${_recentTransactions[index].items?.length ?? 0}',
+                            style: const TextStyle(color: appGreyMedium),
+                          ),
+                          const SizedBox(
+                            height: 8,
+                          ),
+                          Text(
+                            'Total ${Utils.parseCash(_recentTransactions[index].paidAmount)}',
+                            style: const TextStyle(
+                                color: appGreyLight,
+                                fontWeight: FontWeight.bold),
+                          ),
                         ],
                       ),
-                    ));
-        },
-      ),
-    );
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                Utils.parseCash(profit),
+                                style: const TextStyle(
+                                  color: Colors.green,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 17,
+                                ),
+                              ),
+                              const SizedBox(
+                                width: 4,
+                              ),
+                              const Icon(
+                                Icons.trending_up,
+                                color: Colors.green,
+                              )
+                            ],
+                          ),
+                          const SizedBox(
+                            height: 16,
+                          ),
+                          IconButton(
+                              onPressed: () {
+                                context
+                                    .pushNamed(AppRoutes.editBill, argument: {
+                                  'bill': _recentTransactions[index],
+                                });
+                              },
+                              icon: const Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                color: appGreyMedium,
+                              ))
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ));
+  }
+
+  Widget _buildEmployeesSection(BuildContext context) {
+    return CardWidget(
+        color: appWhite.withOpacity(0.1),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Staff List",
+                  style:
+                      TextStyle(fontWeight: FontWeight.bold, color: appWhite),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: Text(
+                    _employeeList.length.toString(),
+                    style: const TextStyle(color: greyLightest),
+                  ),
+                ),
+              ],
+            ),
+            ListView.builder(
+              itemCount: _employeeList.length,
+              physics: const NeverScrollableScrollPhysics(),
+              shrinkWrap: true,
+              itemBuilder: (BuildContext context, int index) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: greyLightest,
+                        child: Icon(
+                          Icons.person,
+                          color: greyLight,
+                        ),
+                      ),
+                      const SizedBox(
+                        width: 8,
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _employeeList[index].employeeName,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 17,
+                                color: appWhite),
+                          ),
+                          Text(
+                            "#${_employeeList[index].employeeId}",
+                            style: const TextStyle(color: appWhite),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const Spacer(),
+            InkWell(
+              onTap: () {
+                showDialog(
+                  barrierDismissible: false,
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    backgroundColor: appBgColorLight,
+                    scrollable: true,
+                    title: const Text(
+                      'Enter Staff Details',
+                      style: TextStyle(color: appWhite),
+                    ),
+                    content: Form(
+                        child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: textFormField(
+                                controller: _newEmployeeIdController,
+                                hintText: 'Staff ID',
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                onChanged: (id) {},
+                              ),
+                            ),
+                            TextButton(
+                                onPressed: () {
+                                  _newEmployeeIdController.text = uuid
+                                      .v1()
+                                      .substring(0, 5)
+                                      .replaceAll('-', '')
+                                      .toUpperCase();
+                                },
+                                child: const Text('Auto'))
+                          ],
+                        ),
+                        const SizedBox(
+                          height: 8,
+                        ),
+                        textFormField(
+                          controller: _newEmployeeNameController,
+                          hintText: 'Staff Name',
+                          style: const TextStyle(color: appWhite),
+                          hintStyle: const TextStyle(color: appGreyMedium),
+                          onChanged: (name) {},
+                        ),
+                      ],
+                    )),
+                    actions: [
+                      TextButton(
+                          onPressed: () {
+                            _newEmployeeIdController.clear();
+                            _newEmployeeNameController.clear();
+                            context.pop();
+                          },
+                          child: const Text('Cancel',
+                              style: TextStyle(color: greyLight))),
+                      TextButton(
+                          onPressed: () {
+                            _dashBoardBloc.add(CreateNewEmployeeEvent(
+                                newEmployee: Employee(
+                                    employeeId: _newEmployeeIdController.text,
+                                    employeeName:
+                                        _newEmployeeNameController.text)));
+                          },
+                          child: const Text('Add')),
+                    ],
+                  ),
+                );
+              },
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DottedBorder(
+                        borderType: BorderType.RRect,
+                        color: primaryColor,
+                        dashPattern: const [5, 5],
+                        radius: const Radius.circular(8),
+                        padding: const EdgeInsets.all(8),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.add,
+                              color: primaryColor,
+                            ),
+                            Text(
+                              'Add Staff',
+                              style: TextStyle(color: primaryColor),
+                            ),
+                          ],
+                        )),
+                  ),
+                ],
+              ),
+            )
+          ],
+        ));
   }
 
   bool _isDashboadLoading() => (_isLoading ||
@@ -991,7 +957,6 @@ class _DashboadPageState extends State<DashboadPage> {
                             return BlocConsumer<DashBoardBloc, DashBoardState>(
                               listener: (context, state) {},
                               builder: (context, state) {
-          
                                 bool isFromDateHovering = false;
                                 bool isToDateHovering = false;
                                 DateTime selectedFromDate = DateTime.now();
@@ -1423,17 +1388,20 @@ class _DashboadPageState extends State<DashboadPage> {
                     ),
                     Text(
                       '$currency ${_profit.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                          color: Colors.green,
+                      style: TextStyle(
+                          color: _profit.isNegative
+                              ? Colors.red.shade400
+                              : Colors.green,
                           fontSize: 27,
                           fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
-                const Icon(
-                  Icons.trending_up,
+                Icon(
+                  _profit.isNegative ? Icons.trending_down : Icons.trending_up,
                   size: 28,
-                  color: Colors.green,
+                  color:
+                      _profit.isNegative ? Colors.red.shade400 : Colors.green,
                 )
               ],
             ),
@@ -1462,7 +1430,7 @@ class _DashboadPageState extends State<DashboadPage> {
                         ),
                       ),
                       Text(
-                        "$currency ${_cashInHand.toString()}",
+                        "$currency ${_cashInHand.toStringAsFixed(2)}",
                         style: const TextStyle(
                             fontSize: 27,
                             color: primaryColor,
@@ -1497,7 +1465,7 @@ class _DashboadPageState extends State<DashboadPage> {
                           FocusNode dateFocusNode = FocusNode();
                           FocusNode amountFocusNode = FocusNode();
                           FocusNode paymentTypeFocusNode = FocusNode();
-                          
+
                           return AlertDialog(
                             backgroundColor: appBgColorLight,
                             content: StatefulBuilder(
@@ -1919,7 +1887,7 @@ class _DashboadPageState extends State<DashboadPage> {
                           style: TextStyle(color: appWhite),
                         ),
                         Text(
-                          "$currency$_cashTransactionAmount",
+                          "$currency${_cashTransactionAmount.toStringAsFixed(2)}",
                           style: const TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.bold,
@@ -1950,7 +1918,7 @@ class _DashboadPageState extends State<DashboadPage> {
                           style: TextStyle(color: appWhite),
                         ),
                         Text(
-                          "$currency$_bankTransactionAmount",
+                          "$currency${_bankTransactionAmount.toStringAsFixed(2)}",
                           style: const TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.bold,
@@ -1966,7 +1934,6 @@ class _DashboadPageState extends State<DashboadPage> {
           ],
         ));
   }
-
 
   Widget _buildExpensesWidget(BuildContext context) {
     return Expanded(
@@ -2452,6 +2419,95 @@ class _DashboadPageState extends State<DashboadPage> {
               ],
             ),
           )),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: appBgColor,
+        elevation: 0,
+        title: const Text(
+          'Dashboard',
+          style: TextStyle(
+            color: appWhite,
+          ),
+        ),
+      ),
+      backgroundColor: appBgColor,
+      body: BlocConsumer<DashBoardBloc, DashBoardState>(
+        listener: _dashBoardListener,
+        builder: (context, state) {
+          return SafeArea(
+              child: _isDashboadLoading()
+                  ? const AppLoader()
+                  : Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 4,
+                            child: SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                    width:
+                                        MediaQuery.of(context).size.width * 0.4,
+                                    child: Row(
+                                      children: [
+                                        _buildProfit(),
+                                        _buildExpensesWidget(context),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    height: 16,
+                                  ),
+                                  // _buildPendingBills(),
+                                  // const SizedBox(
+                                  //   height: 16,
+                                  // ),
+                                  SizedBox(
+                                    width:
+                                        MediaQuery.of(context).size.width * 0.4,
+                                    child: _buildCashInHand(),
+                                  ),
+                                  const SizedBox(
+                                    height: 16,
+                                  ),
+                                  // _searchBar(),
+                                  // Expanded(
+                                  //   child: _cashTransactionSection(context),
+                                  // ),
+                                  SizedBox(
+                                      width: MediaQuery.of(context).size.width *
+                                          0.4,
+                                      child: _buildInventory()),
+                                  const SizedBox(
+                                    height: 16,
+                                  ),
+                                  _buildReports(),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: _buildRecentSalesTransaction(context),
+                          ),
+                          Expanded(
+                            flex: 1,
+                            child: _buildEmployeesSection(context),
+                          ),
+                        ],
+                      ),
+                    ));
+        },
+      ),
     );
   }
 }

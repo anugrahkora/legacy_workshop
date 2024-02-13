@@ -74,7 +74,7 @@ class _HomePageState extends State<HomePage> {
                   : Row(
                       children: [
                         SideNavigationBar(
-                          initiallyExpanded: true,
+                          initiallyExpanded: false,
                           header: SideNavigationBarHeader(
                               image: SvgHelper.asset(
                                   'assets/icons/LOGO_WITHOUT_BG.svg',

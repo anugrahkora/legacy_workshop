@@ -1,74 +1,66 @@
 import 'dart:convert';
-import 'dart:developer';
 import 'dart:io';
+import 'package:disks_desktop/disks_desktop.dart';
+import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/data/config/config.dart';
+import 'package:legacy_workshop/data/database_helper/database_helper.dart';
 import 'package:legacy_workshop/domain/api/bills_api/bills_api.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
+import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
+// ignore: depend_on_referenced_packages
+import 'package:path/path.dart' as p;
 
 class BillsApiImpl extends BillsApi {
+  final AdminRepository adminRepository;
+
+  BillsApiImpl({required this.adminRepository});
   @override
   Future<bool> saveBill(Bill bill, String path) async {
-    String fullPath = '';
     bool res = false;
+    try {
+      final path = await _fetchPrimaryDirectory();
+      final backupPath = await _fetchBackupDirectory();
+      if (path != null && backupPath != null) {
+        final Directory appDocumentsDir = Directory('$path/$appFolderName');
+        final Directory backupDir = Directory('$backupPath/$backupFolder');
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+        String bkPath = p.join(
+          backupDir.path,
+          databaseFolderName,
+        );
 
-    final Directory appDocDirFolder = Directory('$path/$appFolderName');
-    if (await appDocDirFolder.exists()) {
-      fullPath = appDocDirFolder.path;
-    } else {
-      final Directory appDocDirNewFolder =
-          await appDocDirFolder.create(recursive: true);
-      fullPath = appDocDirNewFolder.path;
+        await DatabaseHelper.createTransaction(
+            dbPath, bkPath, bill, bill.items ?? []);
+        res = true;
+      }
+      return res;
+    } catch (e) {
+      throw Exception(e.toString());
     }
-
-    File file = File("$fullPath/$transactionsFile");
-
-    if (file.existsSync()) {
-      final jsonData = json.decode(await file.readAsString());
-      Bills transactions = Bills.fromJson(jsonData);
-
-      transactions.bills?.add(bill);
-      await file.writeAsString(
-        json.encode(
-          transactions.toJson(),
-        ),
-      );
-      res = true;
-    } else {
-      final transactions = Bills(
-        bills: [bill],
-      );
-      await file.writeAsString(
-        json.encode(
-          transactions.toJson(),
-        ),
-      );
-      res = true;
-    }
-    return res;
   }
 
   @override
   Future<List<Bill>> fetchBills(String path) async {
     List<Bill> res = [];
-
-    String fullPath = '';
     try {
-      final Directory appDocDirFolder = Directory('$path/$appFolderName');
-      if (await appDocDirFolder.exists()) {
-        fullPath = appDocDirFolder.path;
+      final configPath = await _fetchPrimaryDirectory();
 
-        File file = File("$fullPath/$transactionsFile");
-        if (file.existsSync()) {
-          final jsonData = json.decode(await file.readAsString());
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
 
-          res = Bills.fromJson(jsonData).bills ?? [];
-        } else {
-          res = [];
-        }
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getSavedBills(dbPath, null).then((bills) {
+          res = bills;
+        });
       } else {
-        res = [];
+        throw Exception(AppStrings.noData);
       }
+
       return res;
     } catch (e) {
       throw Exception(e.toString());
@@ -78,32 +70,21 @@ class BillsApiImpl extends BillsApi {
   @override
   Future<bool> updateBill(Bill bill, String path) async {
     bool res = false;
-
-    String fullPath = '';
     try {
-      final Directory appDocDirFolder = Directory('$path/$appFolderName');
-      if (await appDocDirFolder.exists()) {
-        fullPath = appDocDirFolder.path;
+      final path = await _fetchPrimaryDirectory();
+      final backupPath = await _fetchBackupDirectory();
+      if (path != null && backupPath != null) {
+        final Directory appDocumentsDir = Directory('$path/$appFolderName');
+        final Directory backupDir = Directory('$backupPath/$backupFolder');
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+        String bkPath = p.join(
+          backupDir.path,
+          databaseFolderName,
+        );
 
-        File file = File("$fullPath/$transactionsFile");
-        if (file.existsSync()) {
-          final jsonData = json.decode(await file.readAsString());
-
-          List<Bill> savedBills = Bills.fromJson(jsonData).bills ?? [];
-
-          final billIndex = savedBills
-              .indexWhere((savedBill) => savedBill.invoiceId == bill.invoiceId);
-          if (!billIndex.isNegative) {
-            savedBills[billIndex] = bill;
-            final transactions = Bills(bills: savedBills);
-            await file.writeAsString(
-              json.encode(
-                transactions.toJson(),
-              ),
-            );
-            res = true;
-          }
-        }
+        await DatabaseHelper.updateBill(dbPath, bkPath, bill, bill.invoiceId);
+        res = true;
       }
       return res;
     } catch (e) {
@@ -114,32 +95,21 @@ class BillsApiImpl extends BillsApi {
   @override
   Future<bool> deleteBill(Bill bill, String path) async {
     bool res = false;
-
-    String fullPath = '';
     try {
-      final Directory appDocDirFolder = Directory('$path/$appFolderName');
-      if (await appDocDirFolder.exists()) {
-        fullPath = appDocDirFolder.path;
+      final path = await _fetchPrimaryDirectory();
+      final backupPath = await _fetchBackupDirectory();
+      if (path != null && backupPath != null) {
+        final Directory appDocumentsDir = Directory('$path/$appFolderName');
+        final Directory backupDir = Directory('$backupPath/$backupFolder');
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+        String bkPath = p.join(
+          backupDir.path,
+          databaseFolderName,
+        );
 
-        File file = File("$fullPath/$transactionsFile");
-        if (file.existsSync()) {
-          final jsonData = json.decode(await file.readAsString());
-
-          List<Bill> savedBills = Bills.fromJson(jsonData).bills ?? [];
-
-          final billIndex = savedBills
-              .indexWhere((savedBill) => savedBill.invoiceId == bill.invoiceId);
-          if (!billIndex.isNegative) {
-            savedBills.removeAt(billIndex);
-            final transactions = Bills(bills: savedBills);
-            await file.writeAsString(
-              json.encode(
-                transactions.toJson(),
-              ),
-            );
-            res = true;
-          }
-        }
+        await DatabaseHelper.deleteBill(dbPath, bkPath, bill.invoiceId);
+        res = true;
       }
       return res;
     } catch (e) {
@@ -178,6 +148,78 @@ class BillsApiImpl extends BillsApi {
       }
       return res;
     } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
+  Future<String?> _fetchPrimaryDirectory() async {
+    final repository = DisksRepository();
+    List<Disk> disks = [];
+
+    disks = await repository.query;
+    final path = disks.last.mountpoints.first.path;
+    return await adminRepository.getDefaultPrimaryDir(path);
+  }
+
+  Future<String?> _fetchBackupDirectory() async {
+    final repository = DisksRepository();
+    List<Disk> disks = [];
+
+    disks = await repository.query;
+    final path = disks.last.mountpoints.first.path;
+    return await adminRepository.getDefaultBackupDir(path);
+  }
+  
+  @override
+  Future<List<Bill>> fetchAdvancePayments(String path,String advanceInvoiceId)async{
+     List<Bill> res = [];
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getAdvancePayments(dbPath, advanceInvoiceId).then((bills) {
+          res = bills;
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return res;
+    } catch (e) {
+    
+      throw Exception(e.toString());
+    }
+  }
+  
+  @override
+  Future<List<Bill>> fetchRecentSalesTransactions(String path) async{
+     List<Bill> res = [];
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getRecentSalesTransactions(dbPath).then((bills) {
+          res = bills;
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return res;
+    } catch (e) {
+    
       throw Exception(e.toString());
     }
   }
