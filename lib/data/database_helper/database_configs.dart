@@ -70,8 +70,9 @@ CREATE TABLE $invoiceItemsTable (
 )
 ''';
 
-static const createPartialPaymentTableQuery='''
+  static const createPartialPaymentTableQuery = '''
 CREATE TABLE $partialPaymentsTable (
+  id TEXT PRIMARY KEY,
   invoiceId TEXT,
   amount TEXT NULL,
   paymentMode TEXT NULL

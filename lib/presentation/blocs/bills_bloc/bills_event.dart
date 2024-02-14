@@ -123,3 +123,17 @@ class GetAdvancePaymentsOfInvoiceEvent extends BillsEvent{
 
   GetAdvancePaymentsOfInvoiceEvent({required this.invoiceId});
 }
+
+class FetchBillEvent extends BillsEvent{
+  final String invoiceId;
+
+  FetchBillEvent({required this.invoiceId});
+
+}
+
+class GetReturnedQuantityEvent extends BillsEvent{
+  final String invoiceId;
+  final String itemId;
+
+  GetReturnedQuantityEvent({required this.invoiceId, required this.itemId});
+}

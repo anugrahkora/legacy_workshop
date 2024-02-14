@@ -71,6 +71,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<DeleteSelectedBillEvent>(_deleteSelectedBills);
     on<CreateAdvancePaymentEvent>(_createAdvancePayment);
     on<GetAdvancePaymentsOfInvoiceEvent>(_getAdvancePayments);
+    on<FetchBillEvent>(_fetchBillEvent);
+    on<GetReturnedQuantityEvent>(_getReturnedQuantity);
 
     returnBillBuffer = null;
   }
@@ -134,7 +136,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     final prevLength = _bills.length;
     final employee = prefsRepo.getBillGenerator();
 
-    if (prevLength < 10) {
+    if (prevLength < 500) {
       _bills.add(
         Bill(
           invoiceId: Utils.generateBillNumber(),
@@ -1006,5 +1008,50 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
           "Failed To Load Advance Transactions", ErrorType.error));
     }
     emit(AdvanceFetchLoadingState(false));
+  }
+
+  FutureOr<void> _fetchBillEvent(
+      FetchBillEvent event, Emitter<BillsState> emit) async {
+    try {
+      emit(BillsLoadingState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository
+            .fetchBill(path, event.invoiceId)
+            .then((bill) async {
+          emit(BillFetchedState(bill: bill));
+        });
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState("Failed To Fetch Transactions", ErrorType.error));
+    }
+    emit(BillsLoadingState(false));
+  }
+
+  FutureOr<void> _getReturnedQuantity(GetReturnedQuantityEvent event, Emitter<BillsState> emit)async {
+     try {
+      emit(ReturnQuantityFetchLoadingState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository
+            .getReturnedQuantity(path, event.invoiceId,event.itemId)
+            .then((quantity) async {
+          emit(BillItemReturnedQuantityFetchedState(quantity: quantity,
+          itemId: event.itemId,
+          ));
+        });
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState("Failed To Fetch Transactions", ErrorType.error));
+    }
+    emit(ReturnQuantityFetchLoadingState(false));
   }
 }

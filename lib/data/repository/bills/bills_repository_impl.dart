@@ -69,5 +69,23 @@ class BillsRepositoryImpl extends BillsRepository{
       rethrow;
     }
   }
+  
+  @override
+  Future<Bill?> fetchBill(String path, String invoiceId) {
+   try {
+      return billsApi.fetchBill(path,invoiceId);
+    } catch (e) {
+      rethrow;
+    }
+  }
+  
+  @override
+  Future<int> getReturnedQuantity(String path, String invoiceId, String itemId) {
+    try {
+      return billsApi.getReturnedQuantity(path, invoiceId,itemId);
+    } catch (e) {
+      rethrow;
+    }
+  }
 
 }

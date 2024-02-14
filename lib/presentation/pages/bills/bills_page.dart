@@ -892,6 +892,7 @@ class _BillsPageState extends State<BillsPage> {
           DateHelper.convertDateToString(_selectedBill?.invoiceDate);
       _odometerController.text =
           Utils.parseString(_selectedBill?.odometerReading);
+      _generateTabs();
       _generateTabView();
       _selectedItemToAdd = null;
       _itemDetailsController.clear();
@@ -1241,8 +1242,12 @@ class _BillsPageState extends State<BillsPage> {
                             ),
                             backgroundColor: appBgColor,
                             appBar: TabBar(
+                              isScrollable: true,
+                              labelPadding:
+                                  const EdgeInsets.symmetric(horizontal: 32), //
                               tabs: _tabs,
                               indicatorColor: appRed,
+                              indicatorWeight: 4,
                               // indicator:
                               //     BoxDecoration(color: appRed.withOpacity(0.9)),
                               onTap: (index) {
@@ -1274,7 +1279,7 @@ class _BillsPageState extends State<BillsPage> {
                                     onVehicleNumberChanged: (reg) {
                                       _bills[_selectedBillIndex].vehicleNumber =
                                           reg;
-
+                                      _generateTabs();
                                       // _tabHeadings[_selectedBillIndex] = reg;
                                       setState(() {});
                                       _saveBill();
@@ -2339,7 +2344,9 @@ class _BillsPageState extends State<BillsPage> {
                               backgroundColor: MaterialStatePropertyAll(
                                   appWhite.withOpacity(0.1))),
                           onPressed: () {
-                            _partialPayments.add(PartialPayment());
+                            _partialPayments.add(PartialPayment(
+                              id: Utils.generateRandomId(),
+                            ));
                             _partialAmountControllers
                                 .add(TextEditingController());
                             innerState(() {});
@@ -2636,7 +2643,9 @@ class _BillsPageState extends State<BillsPage> {
             onChanged: (val) {
               _partialPayment = val!;
               if (_partialPayment) {
-                _partialPayments.add(PartialPayment());
+                _partialPayments.add(PartialPayment(
+                  id: Utils.generateRandomId(),
+                ));
                 _partialAmountControllers.add(TextEditingController());
                 _partialBalanceController.text = _tenderCashController.text;
               } else {

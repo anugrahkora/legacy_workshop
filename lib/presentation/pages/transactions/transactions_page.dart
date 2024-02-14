@@ -742,20 +742,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         TextButton(
                           onPressed: () {
                             if (_selectedBill != null) {
-                              _enableCashAdjustmentEditing =
-                                  !_enableCashAdjustmentEditing;
-                              if (!_enableCashAdjustmentEditing) {
-                                if (_expenseEditFormKey.currentState!
-                                    .validate()) {
-                                  if (_selectedBill != null) {
-                                    _billsBloc.add(UpdateBillEvent(
-                                        billToUpdate: _selectedBill!));
-
-                                    setState(() {});
-                                  }
-                                }
+                              if (_selectedBill != null) {
+                                context
+                                    .pushNamed(AppRoutes.editBill, argument: {
+                                  'bill': _selectedBill,
+                                }).then((value) {
+                                  _billsBloc.add(FetchAllBillEvent());
+                                  _billsBloc.add(FetchAllEmployeeEvent());
+                                });
                               }
-                              setState(() {});
                             }
                           },
                           child: _expenseUpdateLoading
@@ -931,47 +926,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   const SizedBox(
                     height: 56,
                   ),
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        const Text(
-                          'Selected Payment Mode',
-                          style: TextStyle(color: appWhite),
-                        ),
-                        const SizedBox(
-                          width: 16,
-                        ),
-                        SizedBox(
-                          width: MediaQuery.of(context).size.width * 0.1,
-                          child: AppDropdownInput<String?>(
-                            hintText: 'Payment Mode',
-                            fillColor: appWhite.withOpacity(0.1),
-                            iconEnabledColor: appWhite,
-                            labelStyle: const TextStyle(color: appWhite),
-                            dropdownColor: appGreyMedium,
-                            style: const TextStyle(color: appWhite),
-                            getLabel: (value) => Utils.parseString(value),
-                            options: AppLists.paymentMode,
-                            value: _selectedBill?.paymentMode,
-                            onChanged: !_enableCashAdjustmentEditing
-                                ? null
-                                : (val) {
-                                    if (_selectedBill != null && val != null) {
-                                      _selectedBill = _selectedBill!
-                                          .copyWith(paymentMode: val);
-                                    }
-
-                                    setState(() {});
-                                  },
-                          ),
-                        ),
-                        const SizedBox(
-                          width: 8,
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -1084,19 +1038,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         TextButton(
                           onPressed: () {
                             if (_selectedBill != null) {
-                              _enableAdvanceEditing = !_enableAdvanceEditing;
-                              if (!_enableAdvanceEditing) {
-                                if (_advanceEditFormKey.currentState!
-                                    .validate()) {
-                                  if (_selectedBill != null) {
-                                    _billsBloc.add(UpdateBillEvent(
-                                        billToUpdate: _selectedBill!));
-
-                                    setState(() {});
-                                  }
-                                }
+                              if (_selectedBill != null) {
+                                context
+                                    .pushNamed(AppRoutes.editBill, argument: {
+                                  'bill': _selectedBill,
+                                }).then((value) {
+                                  _billsBloc.add(FetchAllBillEvent());
+                                  _billsBloc.add(FetchAllEmployeeEvent());
+                                });
                               }
-                              setState(() {});
                             }
                           },
                           child: Row(
@@ -1243,49 +1193,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   const SizedBox(
                     height: 56,
                   ),
-                  if (_selectedBill?.paymentMode != null)
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          const Text(
-                            'Selected Payment Mode',
-                            style: TextStyle(color: appWhite),
-                          ),
-                          const SizedBox(
-                            width: 16,
-                          ),
-                          SizedBox(
-                            width: MediaQuery.of(context).size.width * 0.1,
-                            child: AppDropdownInput<String?>(
-                              hintText: 'Payment Mode',
-                              fillColor: appWhite.withOpacity(0.1),
-                              iconEnabledColor: appWhite,
-                              labelStyle: const TextStyle(color: appWhite),
-                              dropdownColor: appGreyMedium,
-                              style: const TextStyle(color: appWhite),
-                              getLabel: (value) => Utils.parseString(value),
-                              options: AppLists.paymentMode,
-                              value: _selectedBill?.paymentMode,
-                              onChanged: !_enableAdvanceEditing
-                                  ? null
-                                  : (val) {
-                                      if (_selectedBill != null &&
-                                          val != null) {
-                                        _selectedBill = _selectedBill!
-                                            .copyWith(paymentMode: val);
-                                      }
-
-                                      setState(() {});
-                                    },
-                            ),
-                          ),
-                          const SizedBox(
-                            width: 8,
-                          ),
-                        ],
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -1414,19 +1321,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         TextButton(
                           onPressed: () {
                             if (_selectedBill != null) {
-                              _enableExpenseEditing = !_enableExpenseEditing;
-                              if (!_enableExpenseEditing) {
-                                if (_expenseEditFormKey.currentState!
-                                    .validate()) {
-                                  if (_selectedBill != null) {
-                                    _billsBloc.add(UpdateBillEvent(
-                                        billToUpdate: _selectedBill!));
-
-                                    setState(() {});
-                                  }
-                                }
-                              }
-                              setState(() {});
+                              context.pushNamed(AppRoutes.editBill, argument: {
+                                'bill': _selectedBill,
+                              }).then((value) {
+                                _billsBloc.add(FetchAllBillEvent());
+                                _billsBloc.add(FetchAllEmployeeEvent());
+                              });
+                              // setState(() {});
                             }
                           },
                           child: Row(
@@ -1584,47 +1485,47 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   const SizedBox(
                     height: 56,
                   ),
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        const Text(
-                          'Selected Payment Mode',
-                          style: TextStyle(color: appWhite),
-                        ),
-                        const SizedBox(
-                          width: 16,
-                        ),
-                        SizedBox(
-                          width: MediaQuery.of(context).size.width * 0.1,
-                          child: AppDropdownInput<String?>(
-                            hintText: 'Payment Mode',
-                            fillColor: appWhite.withOpacity(0.1),
-                            iconEnabledColor: appWhite,
-                            labelStyle: const TextStyle(color: appWhite),
-                            dropdownColor: appGreyMedium,
-                            style: const TextStyle(color: appWhite),
-                            getLabel: (value) => Utils.parseString(value),
-                            options: AppLists.paymentMode,
-                            value: _selectedBill?.paymentMode,
-                            onChanged: !_enableExpenseEditing
-                                ? null
-                                : (val) {
-                                    if (_selectedBill != null && val != null) {
-                                      _selectedBill = _selectedBill!
-                                          .copyWith(paymentMode: val);
-                                    }
+                  // Expanded(
+                  //   child: Row(
+                  //     mainAxisAlignment: MainAxisAlignment.end,
+                  //     children: [
+                  //       const Text(
+                  //         'Selected Payment Mode',
+                  //         style: TextStyle(color: appWhite),
+                  //       ),
+                  //       const SizedBox(
+                  //         width: 16,
+                  //       ),
+                  //       SizedBox(
+                  //         width: MediaQuery.of(context).size.width * 0.1,
+                  //         child: AppDropdownInput<String?>(
+                  //           hintText: 'Payment Mode',
+                  //           fillColor: appWhite.withOpacity(0.1),
+                  //           iconEnabledColor: appWhite,
+                  //           labelStyle: const TextStyle(color: appWhite),
+                  //           dropdownColor: appGreyMedium,
+                  //           style: const TextStyle(color: appWhite),
+                  //           getLabel: (value) => Utils.parseString(value),
+                  //           options: AppLists.paymentMode,
+                  //           value: _selectedBill?.paymentMode,
+                  //           onChanged: !_enableExpenseEditing
+                  //               ? null
+                  //               : (val) {
+                  //                   if (_selectedBill != null && val != null) {
+                  //                     _selectedBill = _selectedBill!
+                  //                         .copyWith(paymentMode: val);
+                  //                   }
 
-                                    setState(() {});
-                                  },
-                          ),
-                        ),
-                        const SizedBox(
-                          width: 8,
-                        ),
-                      ],
-                    ),
-                  ),
+                  //                   setState(() {});
+                  //                 },
+                  //         ),
+                  //       ),
+                  //       const SizedBox(
+                  //         width: 8,
+                  //       ),
+                  //     ],
+                  //   ),
+                  // ),
                 ],
               ),
             ),
@@ -1861,7 +1762,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
         TextEditingController();
     bool loading = false;
     bool invalidState = false;
-    String? adminPassword;
     bool isPasswordVisible = false;
     return showDialog(
       context: context,
@@ -1881,7 +1781,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   loading = false;
                   context.pop();
                 } else {
+                  loading = false;
                   invalidState = true;
+                }
+                if (state is BillsErrorState) {
+                  loading = false;
                 }
               }
             },
@@ -1992,6 +1896,159 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       child: const Text(
                         'Delete Transaction',
                         style: TextStyle(color: Colors.redAccent),
+                      )),
+                ],
+              );
+            },
+          );
+        });
+      },
+    );
+  }
+
+  Future<dynamic> _showEditTransactionDialog() {
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+    String? adminPassword;
+    bool isPasswordVisible = false;
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(builder: (BuildContext context, setState) {
+          return BlocConsumer<BillsBloc, BillsState>(
+            listener: (context, state) {
+              if (state is AdminLoadingState) {
+                if (state.isLoading) {
+                  loading = state.isLoading;
+                }
+              }
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                  if (_selectedBill != null) {
+                    _billsBloc
+                        .add(UpdateBillEvent(billToUpdate: _selectedBill!));
+                  }
+                  loading = false;
+                  context.pop();
+                } else {
+                  loading = false;
+                  invalidState = true;
+                }
+              }
+              if (state is BillsErrorState) {
+                loading = false;
+              }
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appBgColorLight,
+                title: const Text(
+                  'Edit This Transaction?',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
+                            Text(
+                              'Invoice ID  ${_selectedBill!.invoiceId}',
+                              style: const TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            Text(
+                              'No of Items  ${_selectedBill!.items?.length}',
+                              style: const TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            Text(
+                              'Grand Total  ${Utils.parseCash(_selectedBill!.grandTotal)}',
+                              style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                  color: appWhite),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            const Text(
+                              'Enter Password To Proceed',
+                              style: TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            textFormField(
+                                autofocus: true,
+                                controller: adminPasswordController,
+                                hintText: AppStrings.adminPassword,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                obscureText: !isPasswordVisible,
+                                suffixIcon: InkWell(
+                                  onTap: () {
+                                    isPasswordVisible = !isPasswordVisible;
+                                    setState(() {});
+                                  },
+                                  child: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                onChanged: (password) {},
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return ErrorMessages.requiredField;
+                                  }
+
+                                  return null;
+                                }),
+                            if (invalidState) ...[
+                              const Text(
+                                ErrorMessages.wrongPassword,
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ]
+                          ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () {
+                        context.pop();
+                      },
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      )),
+                  TextButton(
+                      onPressed: () {
+                        _billsBloc.add(GetAdminPasswordEvent(
+                          adminPassword: adminPasswordController.text.trim(),
+                        ));
+                      },
+                      child: const Text(
+                        'Edit',
+                        style: TextStyle(color: Colors.amber),
                       )),
                 ],
               );
@@ -3276,18 +3333,22 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     const SizedBox(
                       height: 16,
                     ),
-                    _isLoading
-                        ? const CircularProgressIndicator()
-                        : Expanded(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildAllTransactions(context),
-                                _buildTransactionDetails(context),
-                              ],
-                            ),
-                          ),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: animatedSwitcherDuration,
+                        child: _isLoading
+                            ? const AppLoader()
+                            : Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceEvenly,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildAllTransactions(context),
+                                  _buildTransactionDetails(context),
+                                ],
+                              ),
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:developer';
 import 'package:disks_desktop/disks_desktop.dart';
+import 'package:encrypt/encrypt.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
+import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
 import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repository.dart';
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_event.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
+import 'package:legacy_workshop/utils/encrypt_decrypt.dart';
 
 class PartsBloc extends Bloc<PartsEvent, PartsState> {
   final PartsRepository partsRepository;
@@ -25,6 +28,7 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     on<UpdateItemEvent>(_updateItem);
     on<FetchLowStockItemsListEvent>(_fetchLowStockItems);
     on<AddStockEvent>(_addStockEvent);
+    on<GetAdminPasswordEvent>(_getAdminPassword);
   }
 
   Future<String?> _fetchPrimaryDirectory() async {
@@ -174,5 +178,30 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
       emit(PartsErrorState(e.toString()));
     }
     emit(AddStockLoadingState(false));
+  }
+
+  FutureOr<void> _getAdminPassword(GetAdminPasswordEvent event, Emitter<PartsState> emit) async{
+     try {
+      emit(AdminPasswordLoadingState(true));
+      final repository = DisksRepository();
+      List<Disk> disks = [];
+
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+      await adminRepository.getAdminPassword(path).then((password) async {
+        if (password != null) {
+          Encrypted encrypted = encrypt(securityKey, event.adminPassword);
+          if (encrypted.base64 == password) {
+            emit(AdminPasswordState(isValid: true));
+          } else {
+            emit(AdminPasswordState(isValid: false));
+          }
+          // emit(AdminPasswordFetchState(adminPassword: password));
+        }
+      });
+    } catch (e) {
+      emit(PartsErrorState("Failed To Check Admin Password",));
+    }
+    emit(AdminPasswordLoadingState(false));
   }
 }

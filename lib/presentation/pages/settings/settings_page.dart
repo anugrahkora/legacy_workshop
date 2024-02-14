@@ -7,6 +7,7 @@ import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_events.dart'
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_states.dart';
 
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
+import 'package:legacy_workshop/presentation/widgets/loader.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/routes/app_routes.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
@@ -25,9 +26,6 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   late AdminBloc _adminBloc;
   bool _isLoading = false;
-  
-  // ignore: prefer_final_fields
-  bool _isDriversLoading = false;
   final _formKey = GlobalKey<FormState>();
   List<Mountpoint> _dirList = [];
   List<Printer> _printersList = [];
@@ -50,6 +48,9 @@ class _SettingsPageState extends State<SettingsPage> {
       SnackBarHelper.showError(context, state.message);
     }
     if (state is AdminLoadingState) {
+      _isLoading = state.isLoading;
+    }
+    if (state is FetchDrivesLoadingState) {
       _isLoading = state.isLoading;
     }
     if (state is DrivesListFetchedState) {
@@ -92,64 +93,66 @@ class _SettingsPageState extends State<SettingsPage> {
           return SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(16.0),
-              child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(),
-                    )
-                  : SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          _buildPrimaryDirectorySection(context),
-                          const SizedBox(
-                            height: 16,
-                          ),
-                          _buildBackupDirectorySection(context),
-                          const SizedBox(
-                            height: 16,
-                          ),
-                          _buildPrintersSection(context),
-                          const SizedBox(
-                            height: 16,
-                          ),
-                          _updateAdminPasswordSection(context),
-                          const SizedBox(
-                            height: 72,
-                          ),
-                          const SizedBox(
-                            height: 72,
-                          ),
-                          Column(
-                            children: [
-                              SvgHelper.asset(
-                                  'assets/icons/LOGO_WITHOUT_BG.svg',
-                                  height: 64),
-                              const SizedBox(
-                                height: 16,
-                              ),
-                              SvgHelper.asset(
-                                  'assets/icons/tosi_spares_text_white.svg',
-                                  height: 32),
-                              const SizedBox(
-                                height: 16,
-                              ),
-                              Text(
-                                'Crafted by',
-                                style: TextStyle(
-                                    color: appWhite.withOpacity(0.6),
-                                    fontWeight: FontWeight.w200),
-                              ),
-                              const Text(
-                                'Anugrah Korembeth.',
-                                style: TextStyle(color: appWhite, fontSize: 19),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(
-                            height: 72,
-                          ),
-                        ],
+              child: AnimatedSwitcher(
+                duration: animatedSwitcherDuration,
+                child: _isLoading
+                    ? const AppLoader()
+                    : SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            _buildPrimaryDirectorySection(context),
+                            const SizedBox(
+                              height: 16,
+                            ),
+                            _buildBackupDirectorySection(context),
+                            const SizedBox(
+                              height: 16,
+                            ),
+                            _buildPrintersSection(context),
+                            const SizedBox(
+                              height: 16,
+                            ),
+                            _updateAdminPasswordSection(context),
+                            const SizedBox(
+                              height: 72,
+                            ),
+                            const SizedBox(
+                              height: 72,
+                            ),
+                            Column(
+                              children: [
+                                SvgHelper.asset(
+                                    'assets/icons/LOGO_WITHOUT_BG.svg',
+                                    height: 64),
+                                const SizedBox(
+                                  height: 16,
+                                ),
+                                SvgHelper.asset(
+                                    'assets/icons/tosi_spares_text_white.svg',
+                                    height: 32),
+                                const SizedBox(
+                                  height: 16,
+                                ),
+                                Text(
+                                  'Crafted by',
+                                  style: TextStyle(
+                                      color: appWhite.withOpacity(0.6),
+                                      fontWeight: FontWeight.w200),
+                                ),
+                                const Text(
+                                  'Anugrah Korembeth.',
+                                  style:
+                                      TextStyle(color: appWhite, fontSize: 19),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(
+                              height: 72,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+              ),
             ),
           );
         },
@@ -213,73 +216,67 @@ class _SettingsPageState extends State<SettingsPage> {
                 color: appGreyMedium,
               )
             ]),
-            _isDriversLoading
-                ? const Center(
-                    child: CircularProgressIndicator(),
-                  )
-                : Expanded(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.all(8),
-                      itemCount: _dirList.length,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemBuilder: (BuildContext context, int index) {
-                        return GestureDetector(
-                          onTap: () async {
-                            final valid =
-                                await showCheckPasswordDialog(context) ?? false;
-                            if (valid) {
-                              _adminBloc.add(UpdateBackupDirectoryEvent(
-                                  dir: _dirList[index].path));
-                            }
-                          },
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                height:
-                                    MediaQuery.of(context).size.height * 0.1,
-                                width: MediaQuery.of(context).size.height * 0.1,
-                                clipBehavior: Clip.hardEdge,
-                                decoration: const BoxDecoration(
-                                  color: secondaryColor1,
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(15),
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    _dirList[index].path,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 24.0,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(
-                                height: 8,
-                              ),
-                              Icon(
-                                _selectedDefaultBackupDir?.path ==
-                                        _dirList[index].path
-                                    ? Icons.done
-                                    : Icons.circle_outlined,
-                                size: 16,
-                                color: _selectedDefaultBackupDir?.path ==
-                                        _dirList[index].path
-                                    ? secondaryColor1
-                                    : primaryColorLight,
-                              ),
-                            ],
+            Expanded(
+              child: ListView.builder(
+                shrinkWrap: true,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.all(8),
+                itemCount: _dirList.length,
+                physics: const NeverScrollableScrollPhysics(),
+                itemBuilder: (BuildContext context, int index) {
+                  return GestureDetector(
+                    onTap: () async {
+                      final valid =
+                          await showCheckPasswordDialog(context) ?? false;
+                      if (valid) {
+                        _adminBloc.add(UpdateBackupDirectoryEvent(
+                            dir: _dirList[index].path));
+                      }
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          height: MediaQuery.of(context).size.height * 0.1,
+                          width: MediaQuery.of(context).size.height * 0.1,
+                          clipBehavior: Clip.hardEdge,
+                          decoration: const BoxDecoration(
+                            color: secondaryColor1,
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(15),
+                            ),
                           ),
-                        );
-                      },
+                          child: Center(
+                            child: Text(
+                              _dirList[index].path,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(
+                          height: 8,
+                        ),
+                        Icon(
+                          _selectedDefaultBackupDir?.path ==
+                                  _dirList[index].path
+                              ? Icons.done
+                              : Icons.circle_outlined,
+                          size: 16,
+                          color: _selectedDefaultBackupDir?.path ==
+                                  _dirList[index].path
+                              ? secondaryColor1
+                              : primaryColorLight,
+                        ),
+                      ],
                     ),
-                  ),
+                  );
+                },
+              ),
+            ),
           ],
         ),
       ),
@@ -315,73 +312,64 @@ class _SettingsPageState extends State<SettingsPage> {
                 color: appGreyMedium,
               )
             ]),
-            _isDriversLoading
-                ? const Center(
-                    child: CircularProgressIndicator(),
-                  )
-                : Expanded(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.all(8),
-                      itemCount: _printersList.length,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemBuilder: (BuildContext context, int index) {
-                        return GestureDetector(
-                          onTap: () async {
-                            final valid =
-                                await showCheckPasswordDialog(context) ?? false;
-                            if (valid) {
-                              _adminBloc.add(UpdateDefaultPrinterEvent(
-                                  dir: _printersList[index].name));
-                            }
-                          },
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(24.0),
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                height:
-                                    MediaQuery.of(context).size.height * 0.12,
-                                width:
-                                    MediaQuery.of(context).size.height * 0.12,
-                                child: Center(
-                                    child: SvgHelper.asset(
-                                        'assets/icons/printer_icon.svg',
-                                        color: primaryColor)),
-                              ),
-                              SizedBox(
-                                width:
-                                    MediaQuery.of(context).size.height * 0.12,
-                                child: Text(
-                                  _printersList[index].name,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                      fontSize: 13.0, color: appWhite),
-                                ),
-                              ),
-                              const SizedBox(
-                                height: 8,
-                              ),
-                              Icon(
-                                _selectedPrinter?.name ==
-                                        _printersList[index].name
-                                    ? Icons.done
-                                    : Icons.circle_outlined,
-                                size: 16,
-                                color: _selectedPrinter?.name ==
-                                        _printersList[index].name
-                                    ? secondaryColor1
-                                    : primaryColorLight,
-                              ),
-                            ],
+            Expanded(
+              child: ListView.builder(
+                shrinkWrap: true,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.all(8),
+                itemCount: _printersList.length,
+                physics: const NeverScrollableScrollPhysics(),
+                itemBuilder: (BuildContext context, int index) {
+                  return GestureDetector(
+                    onTap: () async {
+                      final valid =
+                          await showCheckPasswordDialog(context) ?? false;
+                      if (valid) {
+                        _adminBloc.add(UpdateDefaultPrinterEvent(
+                            dir: _printersList[index].name));
+                      }
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(24.0),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          height: MediaQuery.of(context).size.height * 0.12,
+                          width: MediaQuery.of(context).size.height * 0.12,
+                          child: Center(
+                              child: SvgHelper.asset(
+                                  'assets/icons/printer_icon.svg',
+                                  color: primaryColor)),
+                        ),
+                        SizedBox(
+                          width: MediaQuery.of(context).size.height * 0.12,
+                          child: Text(
+                            _printersList[index].name,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 13.0, color: appWhite),
                           ),
-                        );
-                      },
+                        ),
+                        const SizedBox(
+                          height: 8,
+                        ),
+                        Icon(
+                          _selectedPrinter?.name == _printersList[index].name
+                              ? Icons.done
+                              : Icons.circle_outlined,
+                          size: 16,
+                          color: _selectedPrinter?.name ==
+                                  _printersList[index].name
+                              ? secondaryColor1
+                              : primaryColorLight,
+                        ),
+                      ],
                     ),
-                  ),
+                  );
+                },
+              ),
+            ),
           ],
         ),
       ),
@@ -417,73 +405,67 @@ class _SettingsPageState extends State<SettingsPage> {
                 color: appGreyMedium,
               )
             ]),
-            _isDriversLoading
-                ? const Center(
-                    child: CircularProgressIndicator(),
-                  )
-                : Expanded(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.all(8),
-                      itemCount: _dirList.length,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemBuilder: (BuildContext context, int index) {
-                        return GestureDetector(
-                          onTap: () async {
-                            final valid =
-                                await showCheckPasswordDialog(context) ?? false;
-                            if (valid) {
-                              _adminBloc.add(UpdatePrimaryDirectoryEvent(
-                                  dir: _dirList[index].path));
-                            }
-                          },
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                height:
-                                    MediaQuery.of(context).size.height * 0.1,
-                                width: MediaQuery.of(context).size.height * 0.1,
-                                clipBehavior: Clip.hardEdge,
-                                decoration: const BoxDecoration(
-                                  color: primaryColor,
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(15),
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    _dirList[index].path,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 24.0,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(
-                                height: 8,
-                              ),
-                              Icon(
-                                _selectedDefaultPrimaryDir?.path ==
-                                        _dirList[index].path
-                                    ? Icons.done
-                                    : Icons.circle_outlined,
-                                size: 16,
-                                color: _selectedDefaultPrimaryDir?.path ==
-                                        _dirList[index].path
-                                    ? secondaryColor1
-                                    : primaryColorLight,
-                              ),
-                            ],
+            Expanded(
+              child: ListView.builder(
+                shrinkWrap: true,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.all(8),
+                itemCount: _dirList.length,
+                physics: const NeverScrollableScrollPhysics(),
+                itemBuilder: (BuildContext context, int index) {
+                  return GestureDetector(
+                    onTap: () async {
+                      final valid =
+                          await showCheckPasswordDialog(context) ?? false;
+                      if (valid) {
+                        _adminBloc.add(UpdatePrimaryDirectoryEvent(
+                            dir: _dirList[index].path));
+                      }
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          height: MediaQuery.of(context).size.height * 0.1,
+                          width: MediaQuery.of(context).size.height * 0.1,
+                          clipBehavior: Clip.hardEdge,
+                          decoration: const BoxDecoration(
+                            color: primaryColor,
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(15),
+                            ),
                           ),
-                        );
-                      },
+                          child: Center(
+                            child: Text(
+                              _dirList[index].path,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(
+                          height: 8,
+                        ),
+                        Icon(
+                          _selectedDefaultPrimaryDir?.path ==
+                                  _dirList[index].path
+                              ? Icons.done
+                              : Icons.circle_outlined,
+                          size: 16,
+                          color: _selectedDefaultPrimaryDir?.path ==
+                                  _dirList[index].path
+                              ? secondaryColor1
+                              : primaryColorLight,
+                        ),
+                      ],
                     ),
-                  ),
+                  );
+                },
+              ),
+            ),
           ],
         ),
       ),
@@ -508,7 +490,6 @@ class _SettingsPageState extends State<SettingsPage> {
               if (state.isValid) {
                 loading = false;
                 Navigator.pop(context, true);
-                context.pop();
               } else {
                 invalidState = true;
               }
@@ -517,12 +498,14 @@ class _SettingsPageState extends State<SettingsPage> {
           },
           builder: (context, state) {
             return AlertDialog(
+              backgroundColor: appBgColorLight,
               scrollable: true,
               title: const Text(
                 'Enter Admin Password',
+                style: TextStyle(color: appWhite),
               ),
               content: loading
-                  ? const CircularProgressIndicator()
+                  ? const AppLoader()
                   : Form(
                       key: _formKey,
                       child: Column(
@@ -540,8 +523,8 @@ class _SettingsPageState extends State<SettingsPage> {
                               controller: adminPasswordController,
                               hintText: AppStrings.adminPassword,
                               obscureText: true,
-                              fillColor: appGreyLight,
-                              isFilled: true,
+                              hintStyle: const TextStyle(color: appGreyMedium),
+                              style: const TextStyle(color: appGreyMedium),
                               onChanged: (password) {},
                               validator: (val) {
                                 if (val == null || val.isEmpty) {

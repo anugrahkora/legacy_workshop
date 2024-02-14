@@ -85,6 +85,11 @@ class BillsFetchedState extends BillsState{
 
   BillsFetchedState({required this.bills});
 }
+class BillFetchedState extends BillsState{
+  final Bill? bill;
+
+  BillFetchedState({required this.bill});
+}
 class EmployeeFetchedState extends BillsState{
   final List<Employee> employees;
   final Employee defaultEmployee;
@@ -229,4 +234,16 @@ class AdvancePaymentsLoadedState extends BillsState{
   final List<Bill> advances;
 
   AdvancePaymentsLoadedState({required this.advances});
+}
+
+class BillItemReturnedQuantityFetchedState extends BillsState{
+   final int quantity;
+   final String itemId;
+
+  BillItemReturnedQuantityFetchedState({required this.quantity,required this.itemId});
+}
+class ReturnQuantityFetchLoadingState extends BillsState{
+  final bool isLoading;
+
+  ReturnQuantityFetchLoadingState( this.isLoading);
 }

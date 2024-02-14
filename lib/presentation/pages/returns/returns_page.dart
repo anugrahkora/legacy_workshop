@@ -8,6 +8,7 @@ import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_event.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
+import 'package:legacy_workshop/presentation/presentation_models/return_item_model.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
 import 'package:legacy_workshop/presentation/widgets/dashed_line.dart';
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
@@ -28,6 +29,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
   final _formKey = GlobalKey<FormState>();
   final _formBillsKey = GlobalKey<FormState>();
   List<TextEditingController> returnQuantityTextControllers = [];
+  List<ReturnItemModel> _returnedQuantity = [];
   bool _isSearchLoading = false;
   // ignore: prefer_final_fields
   bool _isReturnLoading = false;
@@ -93,6 +95,9 @@ class _ReturnsPageState extends State<ReturnsPage> {
 
   List<DataRow> _buildItemRows(List<Item> items) {
     return List.generate(items.length, (index) {
+      final returnedQuantity = _returnedQuantity
+          .firstWhereOrNull((element) => element.itemId == items[index].itemId)
+          ?.quantity;
       returnQuantityTextControllers.add(
         TextEditingController(text: '0'),
       );
@@ -127,10 +132,18 @@ class _ReturnsPageState extends State<ReturnsPage> {
                 const TextStyle(color: appWhite, fontWeight: FontWeight.bold),
           ),
         ),
+        DataCell(
+          Text(
+            Utils.parseStringFromInt(returnedQuantity),
+            style:
+                const TextStyle(color: appWhite, fontWeight: FontWeight.bold),
+          ),
+        ),
         DataCell(Row(
           children: [
             Expanded(
               child: textFormField(
+                  isReadOnly: returnedQuantity == items[index].qty,
                   style: const TextStyle(color: appWhite),
                   hintStyle: const TextStyle(color: appGreyMedium),
                   controller: returnQuantityTextControllers[index],
@@ -322,21 +335,31 @@ class _ReturnsPageState extends State<ReturnsPage> {
         _isSearchLoading = true;
       }
     }
-    if (state is BillsFetchedState) {
-      _transactionsList = state.bills;
-
-      _selectedBill = _transactionsList.firstWhereOrNull((bill) =>
-          bill.invoiceId.toLowerCase() ==
-              _invoiceIDController.text.toLowerCase() &&
-          bill.transactionType == AppStrings.sales);
-      if (_selectedBill == null) {
+    if (state is BillFetchedState) {
+      if (state.bill == null) {
         SnackBarHelper.showError(context, 'Invoice Doesn\'t exist');
+      } else if (state.bill != null &&
+          state.bill!.transactionType != AppStrings.sales) {
+        SnackBarHelper.showError(context, 'Invoice is not for a Cash Sales');
       } else {
+        _selectedBill = state.bill;
         _billsBloc.returnBillBuffer = _selectedBill;
+        if (state.bill?.items != null && state.bill!.items!.isNotEmpty) {
+          for (var item in state.bill!.items!) {
+            _billsBloc.add(GetReturnedQuantityEvent(
+                invoiceId: state.bill!.invoiceId, itemId: item.itemId));
+          }
+        }
       }
       _isSearchLoading = false;
     }
-
+    if (state is ReturnQuantityFetchLoadingState) {
+      _isSearchLoading = state.isLoading;
+    }
+    if (state is BillItemReturnedQuantityFetchedState) {
+      _returnedQuantity
+          .add(ReturnItemModel(quantity: state.quantity, itemId: state.itemId));
+    }
     if (state is BillsErrorState) {
       SnackBarHelper.showError(context, state.message);
     }
@@ -353,7 +376,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
         TextEditingController();
     bool loading = false;
     bool invalidState = false;
-    
+
     bool isPasswordVisible = false;
     return showDialog<bool>(
       barrierDismissible: false,
@@ -371,6 +394,9 @@ class _ReturnsPageState extends State<ReturnsPage> {
               } else {
                 invalidState = true;
               }
+            }
+            if (state is BillsErrorState) {
+              loading = false;
             }
             setState(() {});
           },
@@ -442,8 +468,11 @@ class _ReturnsPageState extends State<ReturnsPage> {
                     )),
                 TextButton(
                     onPressed: () {
-                      _billsBloc.add(GetAdminPasswordEvent(
-                          adminPassword: adminPasswordController.text.trim()));
+                      if (adminPasswordController.text.isNotEmpty) {
+                        _billsBloc.add(GetAdminPasswordEvent(
+                            adminPassword:
+                                adminPasswordController.text.trim()));
+                      }
                     },
                     child: const Text(
                       'Confirm',
@@ -544,7 +573,14 @@ class _ReturnsPageState extends State<ReturnsPage> {
                                                 label: Text(
                                                   'Max Quantity',
                                                   style: TextStyle(
-                                                      color: appWhite),
+                                                      color: Colors.green),
+                                                ),
+                                              ),
+                                              DataColumn(
+                                                label: Text(
+                                                  'Returned Quantity',
+                                                  style: TextStyle(
+                                                      color: Colors.red),
                                                 ),
                                               ),
                                               DataColumn(
@@ -795,14 +831,29 @@ class _ReturnsPageState extends State<ReturnsPage> {
           ),
           IconButton(
               onPressed: () {
-                _billsBloc.add(FetchAllBillEvent());
+                _returnedQuantity = [];
+                _billsBloc.add(FetchBillEvent(
+                  invoiceId: _invoiceIDController.text.trim(),
+                ));
               },
               icon: _isSearchLoading
                   ? const CircularProgressIndicator()
                   : const Icon(
                       Icons.search,
                       color: greyLight,
-                    ))
+                    )),
+          IconButton(
+              onPressed: () {
+                _billsBloc.returnBillBuffer = null;
+                _selectedBill = null;
+                _invoiceIDController.clear();
+                _returnedQuantity = [];
+                setState(() {});
+              },
+              icon: const Icon(
+                Icons.close,
+                color: greyLight,
+              ))
         ],
       ),
     );

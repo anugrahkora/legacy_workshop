@@ -35,6 +35,7 @@ const billGeneratorKey = 'billGenerator';
 const defaultGst = '0';
 const lowStockItemLimit = 5;
 const moderateStockItemLimit = 15;
+const animatedSwitcherDuration= Duration(milliseconds: 350);
 
 enum ExpenseTypes { add, reduce }
 
@@ -74,6 +75,7 @@ class AppStrings {
   static const returns = 'Return';
   static const cash = 'Cash';
   static const card = 'Card';
+  static const bank = 'Bank';
   static const online = 'Online';
   static const noUser = 'No User';
   static const advance = 'Advance';
@@ -101,7 +103,7 @@ class ErrorMessages {
 }
 
 class AppLists {
-  static const List<String> paymentMode = ['Cash', 'Card'];
+  static const List<String> paymentMode = ['Cash', 'Bank'];
   static const List<String> transactionTypes = [
     'Sales',
     'Expenses',
@@ -133,18 +135,18 @@ class AppLists {
     'Life Time',
   ];
 
-  static const sortablePaymentModes = ['Cash', 'Card', 'All'];
+  static const sortablePaymentModes = ['Cash', 'Bank', 'All'];
   static const cashAdjustmentTypes = ['Cash Added', 'Cash Reduced'];
 }
 
 class BillConstants {
   static const billHeader = 'TOSI CUSTOM GARAGE';
-  static const place = 'Taliparamba, Kannur';
+  static const placePin = 'Kannur - 670141';
   static const pin = '670141';
-  static const address = 'XVIII/237B Tosi Spares, Chinmaya road, Thrichambaram';
+  static const address = 'Tosi Spares XVIII/237B, Chinmaya road, Thrichambaram, Taliparamba';
   static const phone = '9656265545';
   static const email = 'Tosicustomgarage@gmail.com';
-  static const gstNumber = '';
+  static const gstNumber = 'GSTIN - 32AENPP9243D1ZF';
   static const logo = '''
 <svg width="1199" height="893" viewBox="0 0 1199 893" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M2.4742 25.9183C-4.38351 14.5199 3.82594 0 17.1283 0H1181.19C1194.37 0 1202.6 14.2809 1195.99 25.6821L1144.97 113.634C1141.91 118.909 1136.28 122.156 1130.18 122.156H70.0435C64.0437 122.156 58.4826 119.011 55.3895 113.87L2.4742 25.9183Z" fill="#B30900"/>

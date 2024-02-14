@@ -161,6 +161,7 @@ class DatabaseHelper {
         bill.partialPayments!.isNotEmpty) {
       List<DbPartialPayment> partialPayments = bill.partialPayments!
           .map((e) => DbPartialPayment(
+                id: e.id,
                 invoiceId: bill.invoiceId,
                 amount: e.amount,
                 paymentMode: e.paymentMode,
@@ -203,6 +204,56 @@ class DatabaseHelper {
           bills[index].copyWith(items: items, partialPayments: partialPayments);
     }
     return bills;
+  }
+
+  static Future<Bill?> getSavedBill(String path, String invoiceId) async {
+    final db = await DatabaseHelper.db(path);
+    Bill? bill;
+    List<PartialPayment> partialPayments = [];
+    final res = await db.query(DatabaseConfigs.transactionsTable,
+        where: 'invoiceId = ?', whereArgs: [invoiceId]);
+    if (res.isNotEmpty) {
+      DbBill dbBill = DbBill.fromJson(res.first);
+      bill = Bill.fromJson(dbBill.toBillJson());
+      List<Item> items = [];
+      if (bill.transactionType == AppStrings.cashAdjustment ||
+          bill.transactionType == AppStrings.expenses) {
+        final invoiceItems = await getInvoiceItems(path, bill.invoiceId);
+        items = invoiceItems
+            .map((e) =>
+                Item(itemId: e.itemId, itemName: Utils.parseString(e.itemName)))
+            .toList();
+      } else if (bill.transactionType == AppStrings.sales ||
+          bill.transactionType == AppStrings.returns) {
+        items = await getBillItems(path, bill.invoiceId);
+      }
+      partialPayments = await getBillPartialPayments(path, bill.invoiceId);
+      bill = bill.copyWith(items: items, partialPayments: partialPayments);
+    }
+
+    return bill;
+  }
+
+  static Future<int> getReturnedQuantity(
+      String path, String invoiceId, String itemId) async {
+    int quantity = 0;
+    final db = await DatabaseHelper.db(path);
+
+    final res = await db.query(DatabaseConfigs.transactionsTable,
+        where: 'returnInvoiceId = ?', whereArgs: [invoiceId]);
+    if (res.isNotEmpty) {
+      DbBill dbBill = DbBill.fromJson(res.first);
+     
+      if (dbBill.invoiceId != null) {
+        final item = await getInvoiceItem(path, dbBill.invoiceId!, itemId);
+        if (item != null) {
+          
+          quantity = item.qty ?? 0;
+        }
+      }
+    }
+
+    return quantity;
   }
 
   static Future<List<Bill>> getAdvancePayments(
@@ -260,6 +311,18 @@ class DatabaseHelper {
     return res.map((e) => DbInvoiceItem.fromJson(e)).toList();
   }
 
+  static Future<DbInvoiceItem?> getInvoiceItem(
+      String path, String invoiceId, String itemId) async {
+    DbInvoiceItem? invoiceItem;
+    final db = await DatabaseHelper.db(path);
+    final res = await db.query(DatabaseConfigs.invoiceItemsTable,
+        where: 'invoiceId = ?', whereArgs: [invoiceId]);
+    if (res.isNotEmpty) {
+      invoiceItem = DbInvoiceItem.fromJson(res.first);
+    }
+    return invoiceItem;
+  }
+
   static Future<List<Item>> getBillItems(String path, String invoiceId) async {
     final db = await DatabaseHelper.db(path);
     final res = await db
@@ -296,8 +359,25 @@ class DatabaseHelper {
       String path, String backupPath, Bill bill, String invoiceId) async {
     final db = await DatabaseHelper.db(path);
     DbBill dbBill = DbBill.fromJsonToDbModel(bill.toJson());
+
     await db.update(DatabaseConfigs.transactionsTable, dbBill.toJson(),
         where: "invoiceId = ?", whereArgs: [invoiceId]);
+    if (bill.partialPayments != null && bill.partialPayments!.isNotEmpty) {
+      List<DbPartialPayment> partialPayments = bill.partialPayments!
+          .map((e) => DbPartialPayment(
+                id: e.id,
+                invoiceId: invoiceId,
+                amount: e.amount,
+                paymentMode: e.paymentMode,
+              ))
+          .toList();
+      for (var partialPayment in partialPayments) {
+        await db.update(
+            DatabaseConfigs.partialPaymentsTable, partialPayment.toJson(),
+            where: "invoiceId = ? AND id = ?",
+            whereArgs: [invoiceId, partialPayment.id]);
+      }
+    }
     await backupDatabase(path, backupPath);
   }
 }

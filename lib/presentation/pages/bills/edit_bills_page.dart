@@ -68,12 +68,22 @@ class _EditBillsPageState extends State<EditBillsPage> {
     'Discount %',
     'Item Total',
   ];
+  final List<String> _expenseHeading = [
+    'Name Of Expense',
+    'Total Amount',
+  ];
+  final List<String> _cashAdjustmentHeading = [
+    'Adjustment Type',
+    'Total Amount',
+  ];
+  final List<String> _advanceHeading = [
+    'Invoice Number',
+    'Vehicle Number',
+    'Advance Amount',
+  ];
   List<PartialPayment> _partialPayments = [];
   Item? _selectedItemToAdd;
   final FocusNode _addItemFocusNode = FocusNode();
-  final FocusNode _tenderCashFocusNode = FocusNode();
-  final FocusNode _balanceDueFocusNode = FocusNode();
-  Set<PhysicalKeyboardKey> _keyEvents = {};
   final TextEditingController _roundOffController = TextEditingController();
   final TextEditingController _grandTotalController = TextEditingController();
   final TextEditingController _cashController = TextEditingController();
@@ -86,6 +96,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
   String? _selectedPaymentMode;
   List<double> _itemTotals = [];
   List<TableRow> _dataRows = [];
+
   final FocusNode _keyBoardFocusNode = FocusNode();
   final TextEditingController _itemDetailsController = TextEditingController();
   final TextEditingController _subTotalController = TextEditingController();
@@ -275,41 +286,6 @@ class _EditBillsPageState extends State<EditBillsPage> {
                   // _saveBill(bill);
                 },
               ),
-              // TableCell(
-              //     child: Padding(
-              //   padding: const EdgeInsets.symmetric(vertical: 8),
-              //   child: IconButton(
-              //     icon: const Icon(
-              //       Icons.close,
-              //       color: greyLight,
-              //     ),
-              //     onPressed: () {
-              //       if (_selectedBill != null && _selectedBill!.items != null) {
-              //         _selectedBill!.items!.removeAt(index);
-              //         _itemTotalControllers =
-              //             _buildItemTotalTextFields(_selectedBill!);
-              //         _itemTotals = _generateItemTotalsList(_selectedBill!);
-              //         _calculateItemTotal(_selectedBill!);
-              //         _saveBill(_selectedBill);
-              //         _subTotalController.text = Utils.getSubTotal(_itemTotals);
-
-              //         _selectedBill?.balanceDue = _balanceDueController.text;
-              //         double cash =
-              //             double.tryParse(_grandTotalController.text) ?? 0;
-              //         double tenderCash =
-              //             double.tryParse(_tenderCashController.text) ?? 0;
-
-              //         _balanceController.text =
-              //             (tenderCash - cash).toStringAsFixed(2);
-              //         _selectedBill?.balance = _balanceController.text;
-
-              //         _dataRows = _buildDataRows(_selectedBill!);
-              //       }
-
-              //       setState(() {});
-              //     },
-              //   ),
-              // ))
             ]);
       });
     } else {
@@ -627,18 +603,8 @@ class _EditBillsPageState extends State<EditBillsPage> {
                           style: const ButtonStyle(
                               backgroundColor:
                                   MaterialStatePropertyAll(Colors.green)),
-                          onPressed: () {
-                            if (_selectedBill != null) {
-                              if (_selectedPaymentMode == null &&
-                                  !_partialPayment) {
-                                SnackBarHelper.showError(context,
-                                    'Please Select a payment mode if No partial payments are applicable');
-                              } else {
-                                log(_selectedBill!.toJson().toString());
-                                _billsBloc.add(UpdateBillEvent(
-                                    billToUpdate: _selectedBill!));
-                              }
-                            }
+                          onPressed: () async {
+                            await _showEditTransactionDialog(context);
                           },
                           child: Container(
                             padding: const EdgeInsets.all(10),
@@ -709,341 +675,60 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                 _selectedBill?.odometerReading = odo;
                               },
                               onDateSelected: null),
-                          // _addItemSectionNew(
-                          //   context,
-                          // ),
-                          _buildBody(
-                            context,
-                            dataRows: _dataRows,
-                          ),
+                          if (_selectedBill?.transactionType ==
+                              AppStrings.sales)
+                            _buildBody(
+                              context,
+                              dataRows: _dataRows,
+                            ),
+                          if (_selectedBill?.transactionType ==
+                              AppStrings.expenses)
+                            _buildExpensesBody(
+                              context,
+                            ),
+                          if (_selectedBill?.transactionType ==
+                              AppStrings.cashAdjustment)
+                            _buildCashAdjustmentBody(
+                              context,
+                            ),
+                          if (_selectedBill?.transactionType ==
+                              AppStrings.advance)
+                            _buildAdvanceBody(
+                              context,
+                            ),
                           Container(
                             width: MediaQuery.of(context).size.width * 0.35,
                             padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _showCashSplit(
-                                  label: 'Sub Total',
-                                  value:
-                                      Utils.parseCash(_subTotalController.text),
-                                ),
-                                _showCashSplitEditable(
-                                  controller: _roundOffController,
-                                  onChanged: (val) {
-                                    _grandTotalController.text =
-                                        (((double.tryParse(_selectedBill
-                                                            ?.subTotal ??
-                                                        '0') ??
-                                                    0)) -
-                                                ((double.tryParse(val) ?? 0)))
-                                            .toStringAsFixed(2);
-                                    _selectedBill?.grandTotal =
-                                        _grandTotalController.text;
-                                    _selectedBill?.roundoff = val;
-                                    _balanceController.text =
-                                        (((double.tryParse(_tenderCashController
-                                                        .text) ??
-                                                    0)) -
-                                                ((double.tryParse(
-                                                        _grandTotalController
-                                                            .text) ??
-                                                    0)))
-                                            .toStringAsFixed(2);
-                                    _selectedBill?.balance =
-                                        _balanceController.text;
-                                    setState(() {});
-                                  },
-                                  label: 'Round Off (-)',
-                                  value:
-                                      "- ${Utils.parseCash(_selectedBill?.roundoff)}",
-                                ),
-                                _dashedLine(),
+                                if (_selectedBill?.transactionType ==
+                                    AppStrings.sales)
+                                  _buildSubtotal(),
+                                if (_selectedBill?.transactionType ==
+                                    AppStrings.sales)
+                                  _buildRoundOff(),
+                                if (_selectedBill?.transactionType ==
+                                    AppStrings.sales)
+                                  _dashedLine(),
                                 _showCashSplitHeading(
                                   label: 'Grand Total',
                                   value: Utils.parseCash(
                                       _grandTotalController.text),
                                 ),
-                                _showCashSplitEditable(
-                                  controller: _receivedAmountController,
-                                  onChanged: (val) {
-                                    double cash = double.tryParse(
-                                            _grandTotalController.text) ??
-                                        0;
-                                    double received = double.tryParse(val) ?? 0;
-
-                                    if ((cash - received).isNegative) {
-                                      _balanceDueController.text = '0';
-                                      _balanceController.text =
-                                          (cash - received).toStringAsFixed(2);
-                                      _selectedBill?.balanceDue = '0';
-
-                                      _selectedBill?.balance =
-                                          (received - cash).toStringAsFixed(2);
-                                      _selectedBill?.cash = val;
-                                    } else {
-                                      _balanceDueController.text =
-                                          (cash - received).toStringAsFixed(2);
-                                      _tenderCashController.text = val;
-                                      _selectedBill?.balanceDue =
-                                          (cash - received).toStringAsFixed(2);
-                                      _selectedBill?.cash = val;
-                                      _selectedBill?.tenderCash = val;
-                                      _selectedBill?.balance =
-                                          (received - cash).isNegative
-                                              ? '0'
-                                              : (received - cash)
-                                                  .toStringAsFixed(2);
-                                    }
-                                    _selectedBill?.paidAmount = val;
-                                    _selectedBill?.tenderCash = val;
-                                    setState(() {});
-                                  },
-                                  label: 'Received Amount',
-                                  value: Utils.parseCash(
-                                      _selectedBill?.paidAmount),
-                                ),
-                                Row(
-                                  children: [
-                                    Checkbox(
-                                      value: _partialPayment,
-                                      activeColor: appRed,
-                                      side: const BorderSide(color: greyLight),
-                                      onChanged: (val) {
-                                        _partialPayment = val!;
-                                        if (!_partialPayment) {
-                                          _partialPayments = [];
-                                          _selectedBill?.partialPayments = [];
-                                          _selectedPaymentMode = 'Cash';
-                                        } else if (_partialPayment) {
-                                          _selectedPaymentMode = '';
-                                        }
-                                        _selectedBill?.isPartiallyPaid = val;
-
-                                        setState(() {});
-                                      },
-                                    ),
-                                    const SizedBox(
-                                      width: 8,
-                                    ),
-                                    const Text(
-                                      'Partial Payment',
-                                      style: TextStyle(color: appGreyMedium),
-                                    ),
-                                  ],
-                                ),
+                                _buildReceivedAmount(),
+                                _partialPaymentCheckBox(),
                                 if (_partialPayment) ...[
-                                  DottedBorder(
-                                    borderType: BorderType.RRect,
-                                    color: appGreyMedium,
-                                    dashPattern: const [6, 6],
-                                    radius: const Radius.circular(8),
-                                    padding: const EdgeInsets.all(8),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        SizedBox(
-                                          width: MediaQuery.of(context)
-                                                  .size
-                                                  .width *
-                                              0.4,
-                                          child: ListView.builder(
-                                              shrinkWrap: true,
-                                              physics:
-                                                  const NeverScrollableScrollPhysics(),
-                                              itemCount:
-                                                  _partialPayments.length + 1,
-                                              itemBuilder: (context, index) {
-                                                if (index ==
-                                                    _partialPayments.length) {
-                                                  return TextButton(
-                                                      onPressed: () {
-                                                        _partialPayments.add(
-                                                            PartialPayment());
-                                                        _partialAmountControllers
-                                                            .add(
-                                                                TextEditingController());
-                                                        setState(() {});
-                                                      },
-                                                      child: const Text('Add'));
-                                                }
-                                                return Padding(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(vertical: 2),
-                                                  child: Row(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .spaceBetween,
-                                                    children: [
-                                                      Expanded(
-                                                        child: AppDropdownInput<
-                                                            String?>(
-                                                          hintText:
-                                                              'Payment Mode',
-                                                          fillColor: appWhite
-                                                              .withOpacity(0.1),
-                                                          iconEnabledColor:
-                                                              appWhite,
-                                                          labelStyle:
-                                                              const TextStyle(
-                                                                  color:
-                                                                      appWhite),
-                                                          dropdownColor:
-                                                              appGreyMedium,
-                                                          style:
-                                                              const TextStyle(
-                                                                  color:
-                                                                      appWhite),
-                                                          getLabel: (value) =>
-                                                              value ?? "",
-                                                          options: AppLists
-                                                              .paymentMode,
-                                                          value:
-                                                              _partialPayments[
-                                                                      index]
-                                                                  .paymentMode,
-                                                          onChanged: (val) {
-                                                            setState(() {
-                                                              _partialPayments[
-                                                                          index]
-                                                                      .paymentMode =
-                                                                  val;
-                                                            });
-                                                            _saveBill(
-                                                                _selectedBill);
-                                                          },
-                                                        ),
-                                                      ),
-                                                      const Spacer(),
-                                                      Expanded(
-                                                        child: TextFormField(
-                                                          textAlign:
-                                                              TextAlign.end,
-                                                          controller:
-                                                              _partialAmountControllers[
-                                                                  index],
-                                                          style:
-                                                              const TextStyle(
-                                                            color: appWhite,
-                                                            fontSize: 19,
-                                                          ),
-                                                          decoration:
-                                                              InputDecoration(
-                                                            isDense: true,
-                                                            hintStyle:
-                                                                const TextStyle(
-                                                                    color:
-                                                                        appGreyMedium),
-                                                            border:
-                                                                OutlineInputBorder(
-                                                              borderSide:
-                                                                  BorderSide
-                                                                      .none,
-                                                              borderRadius:
-                                                                  BorderRadius
-                                                                      .circular(
-                                                                          5.0),
-                                                            ),
-                                                            fillColor: appWhite
-                                                                .withOpacity(
-                                                                    0.1),
-                                                            filled: true,
-                                                            prefix: const Text(
-                                                              currency,
-                                                              style: TextStyle(
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .bold,
-                                                                  fontSize: 21),
-                                                            ),
-                                                          ),
-                                                          onChanged: (val) {
-                                                            _partialPayments[
-                                                                    index]
-                                                                .amount = val;
-                                                            double paidAmount =
-                                                                0;
-                                                            if (_partialPayments
-                                                                .isNotEmpty) {
-                                                              for (var payment
-                                                                  in _partialPayments) {
-                                                                paidAmount =
-                                                                    paidAmount +
-                                                                        (double.tryParse(payment.amount ??
-                                                                                '0') ??
-                                                                            0);
-                                                              }
-                                                            }
-                                                            _partialBalanceController
-                                                                .text = ((double.tryParse(_tenderCashController
-                                                                            .text) ??
-                                                                        0) -
-                                                                    paidAmount)
-                                                                .toStringAsFixed(
-                                                                    2);
-                                                            _balanceDueController
-                                                                    .text =
-                                                                _partialBalanceController
-                                                                    .text;
-                                                            _saveBill(
-                                                                _selectedBill);
-                                                            setState(() {});
-                                                          },
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                );
-                                              }),
-                                        ),
-                                        Text(
-                                          "Balance ${_partialBalanceController.text}",
-                                          style:
-                                              const TextStyle(color: greyDark),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                  _buildPartialPaymentSection(context),
                                 ],
-                                _showCashSplit(
-                                  label: 'Balance Due',
-                                  value: Utils.parseCash(
-                                      _balanceDueController.text),
-                                ),
-                                if (!_partialPayment)
-                                  Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Expanded(
-                                          flex: 2,
-                                          child: Text(
-                                            'Payment Mode',
-                                            style: TextStyle(
-                                              color: appWhite,
-                                              fontSize: 17.0,
-                                            ),
-                                          ),
-                                        ),
-                                        Expanded(
-                                          child: AppDropdownInput<String?>(
-                                            hintText: 'Payment Mode',
-                                            getLabel: (value) => value ?? "",
-                                            options: AppLists.paymentMode,
-                                            value: _selectedPaymentMode,
-                                            onChanged: (val) {
-                                              _selectedPaymentMode = val!;
-                                              _selectedBill?.paymentMode = val;
-                                              setState(() {});
-                                            },
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                if (_selectedBill?.transactionType ==
+                                    AppStrings.sales)
+                                  _showCashSplit(
+                                    label: 'Balance Due',
+                                    value: Utils.parseCash(
+                                        _balanceDueController.text),
                                   ),
+                                if (!_partialPayment) _buildPaymentMode(),
                                 const SizedBox(
                                   height: 32,
                                 ),
@@ -1066,7 +751,6 @@ class _EditBillsPageState extends State<EditBillsPage> {
                               ],
                             ),
                           ),
-
                           const SizedBox(
                             height: 150,
                           ),
@@ -1080,19 +764,264 @@ class _EditBillsPageState extends State<EditBillsPage> {
     );
   }
 
+  Padding _buildPaymentMode() {
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Expanded(
+            flex: 2,
+            child: Text(
+              'Payment Mode',
+              style: TextStyle(
+                color: appWhite,
+                fontSize: 17.0,
+              ),
+            ),
+          ),
+          Expanded(
+            child: AppDropdownInput<String?>(
+              fillColor: appWhite.withOpacity(0.1),
+              iconEnabledColor: appWhite,
+              labelStyle: const TextStyle(color: appWhite),
+              dropdownColor: appGreyMedium,
+              style: const TextStyle(color: appWhite),
+              hintText: 'Payment Mode',
+              getLabel: (value) => value ?? "",
+              options: AppLists.paymentMode,
+              value: _selectedPaymentMode,
+              onChanged: (val) {
+                _selectedPaymentMode = val!;
+                _selectedBill?.paymentMode = val;
+                setState(() {});
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  DottedBorder _buildPartialPaymentSection(BuildContext context) {
+    return DottedBorder(
+      borderType: BorderType.RRect,
+      color: appGreyMedium,
+      dashPattern: const [6, 6],
+      radius: const Radius.circular(8),
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          SizedBox(
+            width: MediaQuery.of(context).size.width * 0.4,
+            child: ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _partialPayments.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == _partialPayments.length) {
+                    return TextButton(
+                        onPressed: () {
+                          _partialPayments.add(PartialPayment(
+                            id: Utils.generateRandomId(),
+                          ));
+                          _partialAmountControllers
+                              .add(TextEditingController());
+                          setState(() {});
+                        },
+                        child: const Text('Add'));
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: AppDropdownInput<String?>(
+                            hintText: 'Payment Mode',
+                            fillColor: appWhite.withOpacity(0.1),
+                            iconEnabledColor: appWhite,
+                            labelStyle: const TextStyle(color: appWhite),
+                            dropdownColor: appGreyMedium,
+                            style: const TextStyle(color: appWhite),
+                            getLabel: (value) => value ?? "",
+                            options: AppLists.paymentMode,
+                            value: _partialPayments[index].paymentMode,
+                            onChanged: (val) {
+                              setState(() {
+                                _partialPayments[index].paymentMode = val;
+                              });
+                              _saveBill(_selectedBill);
+                            },
+                          ),
+                        ),
+                        const Spacer(),
+                        Expanded(
+                          child: TextFormField(
+                            textAlign: TextAlign.end,
+                            controller: _partialAmountControllers[index],
+                            style: const TextStyle(
+                              color: appWhite,
+                              fontSize: 19,
+                            ),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintStyle: const TextStyle(color: appGreyMedium),
+                              border: OutlineInputBorder(
+                                borderSide: BorderSide.none,
+                                borderRadius: BorderRadius.circular(5.0),
+                              ),
+                              fillColor: appWhite.withOpacity(0.1),
+                              filled: true,
+                              prefix: const Text(
+                                currency,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 21),
+                              ),
+                            ),
+                            onChanged: (val) {
+                              _partialPayments[index].amount = val;
+                              double paidAmount = 0;
+                              if (_partialPayments.isNotEmpty) {
+                                for (var payment in _partialPayments) {
+                                  paidAmount = paidAmount +
+                                      (double.tryParse(payment.amount ?? '0') ??
+                                          0);
+                                }
+                              }
+                              _partialBalanceController.text =
+                                  ((double.tryParse(
+                                                  _tenderCashController.text) ??
+                                              0) -
+                                          paidAmount)
+                                      .toStringAsFixed(2);
+                              _balanceDueController.text =
+                                  _partialBalanceController.text;
+                              _saveBill(_selectedBill);
+                              setState(() {});
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+          ),
+          Text(
+            "Balance ${_partialBalanceController.text}",
+            style: const TextStyle(color: greyDark),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Row _partialPaymentCheckBox() {
+    return Row(
+      children: [
+        Checkbox(
+          value: _partialPayment,
+          activeColor: appRed,
+          side: const BorderSide(color: greyLight),
+          onChanged: (val) {
+            _partialPayment = val!;
+            if (!_partialPayment) {
+              _partialPayments = [];
+              _selectedBill?.partialPayments = [];
+              _selectedPaymentMode = 'Cash';
+            } else if (_partialPayment) {
+              _selectedPaymentMode = '';
+            }
+            _selectedBill?.isPartiallyPaid = val;
+
+            setState(() {});
+          },
+        ),
+        const SizedBox(
+          width: 8,
+        ),
+        const Text(
+          'Partial Payment',
+          style: TextStyle(color: appGreyMedium),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildReceivedAmount() {
+    return _showCashSplitEditable(
+      controller: _receivedAmountController,
+      onChanged: (val) {
+        double cash = double.tryParse(_grandTotalController.text) ?? 0;
+        double received = double.tryParse(val) ?? 0;
+
+        if ((cash - received).isNegative) {
+          _balanceDueController.text = '0';
+          _balanceController.text = (cash - received).toStringAsFixed(2);
+          _selectedBill?.balanceDue = '0';
+
+          _selectedBill?.balance = (received - cash).toStringAsFixed(2);
+          _selectedBill?.cash = val;
+        } else {
+          _balanceDueController.text = (cash - received).toStringAsFixed(2);
+          _tenderCashController.text = val;
+          _selectedBill?.balanceDue = (cash - received).toStringAsFixed(2);
+          _selectedBill?.cash = val;
+          _selectedBill?.tenderCash = val;
+          _selectedBill?.balance = (received - cash).isNegative
+              ? '0'
+              : (received - cash).toStringAsFixed(2);
+        }
+        _selectedBill?.paidAmount = val;
+        _selectedBill?.tenderCash = val;
+        setState(() {});
+      },
+      label: 'Received Amount',
+      value: Utils.parseCash(_selectedBill?.paidAmount),
+    );
+  }
+
+  Widget _buildRoundOff() {
+    return _showCashSplitEditable(
+      controller: _roundOffController,
+      onChanged: (val) {
+        _grandTotalController.text =
+            (((double.tryParse(_selectedBill?.subTotal ?? '0') ?? 0)) -
+                    ((double.tryParse(val) ?? 0)))
+                .toStringAsFixed(2);
+        _selectedBill?.grandTotal = _grandTotalController.text;
+        _selectedBill?.roundoff = val;
+        _balanceController.text =
+            (((double.tryParse(_tenderCashController.text) ?? 0)) -
+                    ((double.tryParse(_grandTotalController.text) ?? 0)))
+                .toStringAsFixed(2);
+        _selectedBill?.balance = _balanceController.text;
+        setState(() {});
+      },
+      label: 'Round Off (-)',
+      value: "- ${Utils.parseCash(_selectedBill?.roundoff)}",
+    );
+  }
+
+  Widget _buildSubtotal() {
+    return _showCashSplit(
+      label: 'Sub Total',
+      value: Utils.parseCash(_subTotalController.text),
+    );
+  }
+
   Future<dynamic> _showDeleteTransactionDialog(BuildContext context) {
     final TextEditingController adminPasswordController =
         TextEditingController();
     bool loading = false;
     bool invalidState = false;
-    
-    String? adminPassword;
     bool isPasswordVisible = false;
     return showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) {
-    
         return StatefulBuilder(builder: (BuildContext context, setState) {
           return BlocConsumer<BillsBloc, BillsState>(
             listener: (context, state) {
@@ -1195,7 +1124,6 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                 style: TextStyle(color: Colors.red),
                               ),
                             ],
-                           
                           ],
                   ),
                 ),
@@ -1210,13 +1138,170 @@ class _EditBillsPageState extends State<EditBillsPage> {
                       )),
                   TextButton(
                       onPressed: () {
-                            _billsBloc.add(GetAdminPasswordEvent(adminPassword:
-                                adminPasswordController.text.trim() ));
-                       
+                        _billsBloc.add(GetAdminPasswordEvent(
+                            adminPassword:
+                                adminPasswordController.text.trim()));
                       },
                       child: const Text(
                         'Delete Transaction',
                         style: TextStyle(color: Colors.redAccent),
+                      )),
+                ],
+              );
+            },
+          );
+        });
+      },
+    );
+  }
+
+  Future<dynamic> _showEditTransactionDialog(BuildContext context) {
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+
+    bool isPasswordVisible = false;
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(builder: (BuildContext context, setState) {
+          return BlocConsumer<BillsBloc, BillsState>(
+            listener: (context, state) {
+              if (state is AdminLoadingState) {
+                loading = state.isLoading;
+              }
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                  if (_selectedBill != null) {
+                    if (_selectedPaymentMode == null && !_partialPayment) {
+                      SnackBarHelper.showError(context,
+                          'Please Select a payment mode if No partial payments are applicable');
+                    } else {
+                      _billsBloc
+                          .add(UpdateBillEvent(billToUpdate: _selectedBill!));
+                    }
+                  }
+                  loading = false;
+                  context.pop();
+                } else {
+                  invalidState = true;
+                  loading = false;
+                }
+              }
+              if (state is BillsErrorState) {
+                loading = false;
+              }
+              setState(() {});
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appBgColorLight,
+                title: const Text(
+                  'Do you want to Edit this transaction?',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
+                            Text(
+                              'Invoice ID  ${_selectedBill!.invoiceId}',
+                              style: const TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            Text(
+                              'No of Items  ${_selectedBill!.items?.length}',
+                              style: const TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            Text(
+                              'Grand Total  ${Utils.parseCash(_selectedBill!.grandTotal)}',
+                              style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                  color: appWhite),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            const Text(
+                              'Enter Password To Proceed',
+                              style: TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            textFormField(
+                                autofocus: true,
+                                controller: adminPasswordController,
+                                hintText: AppStrings.adminPassword,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                obscureText: !isPasswordVisible,
+                                suffixIcon: InkWell(
+                                  onTap: () {
+                                    isPasswordVisible = !isPasswordVisible;
+                                    setState(() {});
+                                  },
+                                  child: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                onChanged: (password) {},
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return ErrorMessages.requiredField;
+                                  }
+
+                                  return null;
+                                }),
+                            if (invalidState) ...[
+                              const Text(
+                                ErrorMessages.wrongPassword,
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ],
+                          ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () {
+                        context.pop();
+                      },
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      )),
+                  TextButton(
+                      onPressed: () {
+                        _billsBloc.add(GetAdminPasswordEvent(
+                            adminPassword:
+                                adminPasswordController.text.trim()));
+                      },
+                      child: const Text(
+                        'Update Transaction',
+                        style: TextStyle(color: Colors.green),
                       )),
                 ],
               );
@@ -1388,6 +1473,198 @@ class _EditBillsPageState extends State<EditBillsPage> {
     );
   }
 
+  Widget _buildCashAdjustmentBody(
+    BuildContext context,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Table(
+          children: [
+            TableRow(
+                decoration: BoxDecoration(
+                  color: appWhite.withOpacity(0.1),
+                ),
+                children: [
+                  ..._cashAdjustmentHeading
+                      .map(
+                        (headings) => _buildTableHeading(headings),
+                      )
+                      .toList()
+                ]),
+            ..._selectedBill?.items != null
+                ? _selectedBill!.items!.map(
+                    (e) => TableRow(
+                      decoration: _tableDecoration(),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: AppDropdownInput<String?>(
+                            hintText: 'Adjustment Type',
+                            fillColor: appWhite.withOpacity(0.1),
+                            iconEnabledColor: appWhite,
+                            labelStyle: const TextStyle(color: appWhite),
+                            dropdownColor: appGreyMedium,
+                            style: const TextStyle(color: appWhite),
+                            getLabel: (value) => Utils.parseString(value),
+                            options: AppLists.cashAdjustmentTypes,
+                            value: _selectedBill?.items?.first.itemId,
+                            onChanged: (val) {
+                              if (_selectedBill != null && val != null) {
+                                if (_selectedBill!.items != null) {
+                                  List<Item> items = _selectedBill!.items!;
+                                  items.first = items.first.copyWith(
+                                    itemId: val,
+                                    itemName: val,
+                                  );
+                                  _selectedBill =
+                                      _selectedBill!.copyWith(items: items);
+                                }
+                              }
+
+                              setState(() {});
+                            },
+                          ),
+                        ),
+                        tableTextField(
+                          isReadOnly: true,
+                          controller: TextEditingController(
+                              text:
+                                  Utils.parseString(_selectedBill?.grandTotal)),
+                          onChanged: (mrp) {},
+                          onEditingComplete: () {},
+                        ),
+                      ],
+                    ),
+                  )
+                : [],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExpensesBody(
+    BuildContext context,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Table(
+          children: [
+            TableRow(
+                decoration: BoxDecoration(
+                  color: appWhite.withOpacity(0.1),
+                ),
+                children: [
+                  ..._expenseHeading
+                      .map(
+                        (headings) => _buildTableHeading(headings),
+                      )
+                      .toList()
+                ]),
+            ..._selectedBill?.items != null
+                ? _selectedBill!.items!.map(
+                    (e) => TableRow(
+                      decoration: _tableDecoration(),
+                      children: [
+                        tableTextField(
+                          isReadOnly: true,
+                          controller: TextEditingController(text: e.itemId),
+                          onChanged: (mrp) {},
+                          onEditingComplete: () {},
+                        ),
+                        tableTextField(
+                          isReadOnly: true,
+                          controller: TextEditingController(
+                              text:
+                                  Utils.parseString(_selectedBill?.grandTotal)),
+                          onChanged: (mrp) {},
+                          onEditingComplete: () {},
+                        ),
+                      ],
+                    ),
+                  )
+                : [],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAdvanceBody(
+    BuildContext context,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Table(
+          children: [
+            TableRow(
+                decoration: BoxDecoration(
+                  color: appWhite.withOpacity(0.1),
+                ),
+                children: [
+                  ..._advanceHeading
+                      .map(
+                        (headings) => _buildTableHeading(headings),
+                      )
+                      .toList()
+                ]),
+            ...[
+              TableRow(
+                decoration: _tableDecoration(),
+                children: [
+                  tableTextField(
+                    isReadOnly: true,
+                    controller: TextEditingController(
+                        text: _selectedBill?.advanceInvoiceId),
+                    onChanged: (mrp) {},
+                    onEditingComplete: () {},
+                  ),
+                  tableTextField(
+                    isReadOnly: true,
+                    controller: TextEditingController(
+                        text: _selectedBill?.vehicleNumber),
+                    onChanged: (mrp) {},
+                    onEditingComplete: () {},
+                  ),
+                  tableTextField(
+                    controller: TextEditingController(
+                        text: Utils.parseString(_selectedBill?.grandTotal)),
+                    onChanged: (mrp) {},
+                    onEditingComplete: () {},
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  BoxDecoration _tableDecoration() {
+    return const BoxDecoration(
+      border: Border(
+        bottom: BorderSide(
+          color: Color.fromARGB(255, 196, 196, 196),
+        ),
+      ),
+    );
+  }
+
+  TableCell _buildTableHeading(String headings) {
+    return TableCell(
+        child: Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Text(
+        headings,
+        style: const TextStyle(fontWeight: FontWeight.w500, color: appWhite),
+      ),
+    ));
+  }
+
   Row _headingSection(
     BuildContext context, {
     required TextEditingController customerName,
@@ -1404,46 +1681,48 @@ class _EditBillsPageState extends State<EditBillsPage> {
   }) {
     return Row(
       children: [
-        Expanded(
-          child: Column(
-            children: [
-              headingTextField(
-                  focusNode: _customerNameFocus,
-                  label: 'Customer',
-                  hintText: 'Name',
-                  controller: customerName,
-                  onChanged: onCustomerNameChanged,
-                  onEditingComplete: () {
-                    FocusScope.of(context).requestFocus(_customerMobileFocus);
-                  }),
-              headingTextField(
-                  focusNode: _customerMobileFocus,
-                  label: 'Customer',
-                  hintText: 'Mobile Number',
-                  controller: customerNumber,
-                  onChanged: onCustomerNumberChanged,
-                  onEditingComplete: () {
-                    FocusScope.of(context).requestFocus(_vehicleNumberFocus);
-                  }),
-              headingTextField(
-                  focusNode: _vehicleNumberFocus,
-                  label: 'Vehicle',
-                  hintText: 'Reg Number',
-                  textCapitalization: TextCapitalization.characters,
-                  controller: vehicleNumber,
-                  onChanged: onVehicleNumberChanged,
-                  inputFormatters: [
-                    UpperCaseTextFormatter(),
-                  ],
-                  onEditingComplete: () {
-                    FocusScope.of(context).requestFocus(_odometerFocus);
-                  }),
-            ],
+        if (_selectedBill?.transactionType == AppStrings.sales)
+          Expanded(
+            child: Column(
+              children: [
+                headingTextField(
+                    focusNode: _customerNameFocus,
+                    label: 'Customer',
+                    hintText: 'Name',
+                    controller: customerName,
+                    onChanged: onCustomerNameChanged,
+                    onEditingComplete: () {
+                      FocusScope.of(context).requestFocus(_customerMobileFocus);
+                    }),
+                headingTextField(
+                    focusNode: _customerMobileFocus,
+                    label: 'Customer',
+                    hintText: 'Mobile Number',
+                    controller: customerNumber,
+                    onChanged: onCustomerNumberChanged,
+                    onEditingComplete: () {
+                      FocusScope.of(context).requestFocus(_vehicleNumberFocus);
+                    }),
+                headingTextField(
+                    focusNode: _vehicleNumberFocus,
+                    label: 'Vehicle',
+                    hintText: 'Reg Number',
+                    textCapitalization: TextCapitalization.characters,
+                    controller: vehicleNumber,
+                    onChanged: onVehicleNumberChanged,
+                    inputFormatters: [
+                      UpperCaseTextFormatter(),
+                    ],
+                    onEditingComplete: () {
+                      FocusScope.of(context).requestFocus(_odometerFocus);
+                    }),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(
-          width: 56.0,
-        ),
+        if (_selectedBill?.transactionType == AppStrings.sales)
+          const SizedBox(
+            width: 56.0,
+          ),
         Expanded(
           child: Column(
             children: [
@@ -1489,17 +1768,19 @@ class _EditBillsPageState extends State<EditBillsPage> {
                 hintText: 'Bill Number',
                 controller: billNumber,
               ),
-              headingTextField(
-                focusNode: _odometerFocus,
-                label: 'Odometer Reading',
-                hintText: 'Kms',
-                controller: odometerReading,
-                onChanged: onOdometerChanged,
-                onEditingComplete: () {},
-              ),
+              if (_selectedBill?.transactionType == AppStrings.sales)
+                headingTextField(
+                  focusNode: _odometerFocus,
+                  label: 'Odometer Reading',
+                  hintText: 'Kms',
+                  controller: odometerReading,
+                  onChanged: onOdometerChanged,
+                  onEditingComplete: () {},
+                ),
             ],
           ),
-        )
+        ),
+        if (_selectedBill?.transactionType != AppStrings.sales) const Spacer(),
       ],
     );
   }

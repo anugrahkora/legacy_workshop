@@ -253,7 +253,7 @@ class _DashboadPageState extends State<DashboadPage> {
           bill.paidAmount != null &&
           (bill.partialPayments != null && bill.partialPayments!.isNotEmpty)) {
         for (var payments in bill.partialPayments!) {
-          if (payments.paymentMode == AppStrings.card) {
+          if (payments.paymentMode == AppStrings.bank) {
             if (payments.amount != null) {
               final amount = double.tryParse(payments.amount!) ?? 0;
 
@@ -331,7 +331,7 @@ class _DashboadPageState extends State<DashboadPage> {
   }
 
   bool _bankTransaction(Bill bill) {
-    return (bill.paymentMode == AppStrings.card);
+    return (bill.paymentMode == AppStrings.bank);
   }
 
   int _getLowStockItemsCount(List<Item> items) {
@@ -555,6 +555,12 @@ class _DashboadPageState extends State<DashboadPage> {
             const SizedBox(
               height: 16,
             ),
+            if (_recentTransactions.isEmpty) ...[
+              const Text(
+                'No Transactions Found',
+                style: TextStyle(color: appGreyMedium),
+              )
+            ],
             ListView.separated(
               itemCount: _recentTransactions.length,
               physics: const NeverScrollableScrollPhysics(),
@@ -2440,72 +2446,75 @@ class _DashboadPageState extends State<DashboadPage> {
         listener: _dashBoardListener,
         builder: (context, state) {
           return SafeArea(
-              child: _isDashboadLoading()
-                  ? const AppLoader()
-                  : Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 4,
-                            child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  SizedBox(
+              child: AnimatedSwitcher(
+            duration: animatedSwitcherDuration,
+            child: _isDashboadLoading()
+                ? const AppLoader()
+                : Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 4,
+                          child: SingleChildScrollView(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.4,
+                                  child: Row(
+                                    children: [
+                                      _buildProfit(),
+                                      _buildExpensesWidget(context),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(
+                                  height: 16,
+                                ),
+                                // _buildPendingBills(),
+                                // const SizedBox(
+                                //   height: 16,
+                                // ),
+                                SizedBox(
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.4,
+                                  child: _buildCashInHand(),
+                                ),
+                                const SizedBox(
+                                  height: 16,
+                                ),
+                                // _searchBar(),
+                                // Expanded(
+                                //   child: _cashTransactionSection(context),
+                                // ),
+                                SizedBox(
                                     width:
                                         MediaQuery.of(context).size.width * 0.4,
-                                    child: Row(
-                                      children: [
-                                        _buildProfit(),
-                                        _buildExpensesWidget(context),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(
-                                    height: 16,
-                                  ),
-                                  // _buildPendingBills(),
-                                  // const SizedBox(
-                                  //   height: 16,
-                                  // ),
-                                  SizedBox(
-                                    width:
-                                        MediaQuery.of(context).size.width * 0.4,
-                                    child: _buildCashInHand(),
-                                  ),
-                                  const SizedBox(
-                                    height: 16,
-                                  ),
-                                  // _searchBar(),
-                                  // Expanded(
-                                  //   child: _cashTransactionSection(context),
-                                  // ),
-                                  SizedBox(
-                                      width: MediaQuery.of(context).size.width *
-                                          0.4,
-                                      child: _buildInventory()),
-                                  const SizedBox(
-                                    height: 16,
-                                  ),
-                                  _buildReports(),
-                                ],
-                              ),
+                                    child: _buildInventory()),
+                                const SizedBox(
+                                  height: 16,
+                                ),
+                                _buildReports(),
+                              ],
                             ),
                           ),
-                          Expanded(
-                            flex: 2,
-                            child: _buildRecentSalesTransaction(context),
-                          ),
-                          Expanded(
-                            flex: 1,
-                            child: _buildEmployeesSection(context),
-                          ),
-                        ],
-                      ),
-                    ));
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: _buildRecentSalesTransaction(context),
+                        ),
+                        Expanded(
+                          flex: 1,
+                          child: _buildEmployeesSection(context),
+                        ),
+                      ],
+                    ),
+                  ),
+          ));
         },
       ),
     );

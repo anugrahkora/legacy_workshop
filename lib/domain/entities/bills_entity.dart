@@ -272,29 +272,35 @@ class Bill {
 }
 
 class PartialPayment {
+  String id;
   String? amount;
   String? paymentMode;
 
   PartialPayment({
+    required this.id,
     this.amount,
     this.paymentMode,
   });
 
   PartialPayment copyWith({
+    String? id,
     String? amount,
     String? paymentMode,
   }) =>
       PartialPayment(
+        id: id?? this.id,
         amount: amount ?? this.amount,
         paymentMode: paymentMode ?? this.paymentMode,
       );
 
   factory PartialPayment.fromJson(Map<String, dynamic> json) => PartialPayment(
+    id: json["id"],
         amount: json["amount"],
         paymentMode: json["paymentMode"],
       );
 
   Map<String, dynamic> toJson() => {
+    "id": id,
         "amount": amount,
         "paymentMode": paymentMode,
       };

@@ -11,7 +11,9 @@ import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_event.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
+import 'package:legacy_workshop/presentation/widgets/loader.dart';
 import 'package:legacy_workshop/presentation/widgets/primary_card.dart';
+import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
 import 'package:legacy_workshop/utils/utils.dart';
@@ -117,11 +119,10 @@ class _PartsPageState extends State<PartsPage> {
     _partsBloc.add(FetchPartsListEvent());
     _taxableTextController.text = defaultGst;
     _lowStockLimit = lowStockItemLimit;
-  
+
     _lowStockItemLimitTextController.text = _lowStockLimit.toString();
     super.initState();
   }
-  
 
   void _setSelectedItem(Item? item) {
     _selectedItem = item;
@@ -399,20 +400,23 @@ class _PartsPageState extends State<PartsPage> {
                       const SizedBox(
                         height: 16,
                       ),
-                      _isLoading
-                          ? const Center(child: CircularProgressIndicator())
-                          : Expanded(
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceEvenly,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildAllPartsList(context),
-                                  _buildPartsDetails(context),
-                                  // _rightSection(context),
-                                ],
-                              ),
-                            ),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: animatedSwitcherDuration,
+                          child: _isLoading
+                              ? const AppLoader()
+                              : Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildAllPartsList(context),
+                                    _buildPartsDetails(context),
+                                    // _rightSection(context),
+                                  ],
+                                ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1357,9 +1361,9 @@ class _PartsPageState extends State<PartsPage> {
                                 autovalidateMode:
                                     AutovalidateMode.onUserInteraction,
                                 focusNode: _itemIdFocus,
-                                label: 'Part Code',
+                                label: 'Part Number',
                                 controller: _itemIdTextController,
-                                hintText: 'Part Code',
+                                hintText: 'Part Number',
                                 onChanged: (val) {
                                   _partsBloc.add(CheckIfItemExists(
                                     itemId: val,
@@ -1528,7 +1532,8 @@ class _PartsPageState extends State<PartsPage> {
                                 label: 'Purchase Price',
                                 controller: _mopTextController,
                                 inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
                                 ],
                                 hintText: '$currency Rate',
                                 onChanged: (val) {},
@@ -1568,7 +1573,8 @@ class _PartsPageState extends State<PartsPage> {
                                 label: 'MRP',
                                 controller: _mrpTextController,
                                 inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
                                 ],
                                 hintText: '$currency Rate',
                                 onChanged: (val) {
@@ -1615,6 +1621,10 @@ class _PartsPageState extends State<PartsPage> {
                                   FocusScope.of(context)
                                       .requestFocus(_taxFocus);
                                 },
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
+                                ],
                                 controller: _discountPercentageTextController,
                                 dropdownValue: _selectedDiscountPercentage,
                                 onDropDownSelected: (val) {
@@ -1670,7 +1680,8 @@ class _PartsPageState extends State<PartsPage> {
                                     AutovalidateMode.onUserInteraction,
                                 label: 'GST',
                                 inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
                                 ],
                                 controller: _taxableTextController,
                                 suffixIcon: const Icon(
@@ -1989,6 +2000,9 @@ class _PartsPageState extends State<PartsPage> {
                                   _setAsEdited();
                                 },
                                 controller: _minStockEditTextController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
                                 label: 'Min Stock',
                                 value: _selectedItem?.minStock.toString()),
                           ),
@@ -2012,6 +2026,10 @@ class _PartsPageState extends State<PartsPage> {
                                 onChanged: (val) {
                                   _setAsEdited();
                                 },
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
+                                ],
                                 controller: _mopEditTextController,
                                 label: 'Purchase Price',
                                 value: _selectedItem?.mop),
@@ -2022,6 +2040,10 @@ class _PartsPageState extends State<PartsPage> {
                                 onChanged: (val) {
                                   _setAsEdited();
                                 },
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
+                                ],
                                 controller: _mrpEditTextController,
                                 label: 'MRP',
                                 value: _selectedItem?.mrp),
@@ -2034,6 +2056,10 @@ class _PartsPageState extends State<PartsPage> {
                                 },
                                 controller:
                                     _discountEditPercentageTextController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
+                                ],
                                 label: 'Discount %',
                                 value: _selectedItem?.discountPercentage),
                           ),
@@ -2048,6 +2074,10 @@ class _PartsPageState extends State<PartsPage> {
                                   _setAsEdited();
                                 },
                                 controller: _taxableEditTextController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
+                                ],
                                 label: 'GST %',
                                 value: _selectedItem?.gst),
                           ),
@@ -2081,7 +2111,7 @@ class _PartsPageState extends State<PartsPage> {
               if (_selectedItem != null)
                 FloatingActionButton.extended(
                   backgroundColor: _canEdit ? secondaryColor1 : primaryColor,
-                  onPressed: () {
+                  onPressed: () async {
                     if (_canEdit && _hasEdited) {
                       _canEdit = false;
                       _hasEdited = false;
@@ -2090,7 +2120,11 @@ class _PartsPageState extends State<PartsPage> {
                       _canEdit = false;
                       _hasEdited = false;
                     } else if (!_canEdit && !_hasEdited) {
-                      _canEdit = true;
+                      final valid =
+                          await _showDeleteSelectedTransactionDialog();
+                      if (valid != null && valid) {
+                        _canEdit = true;
+                      }
                     }
                     setState(() {});
                   },
@@ -2112,6 +2146,132 @@ class _PartsPageState extends State<PartsPage> {
     );
   }
 
+  Future<bool?> _showDeleteSelectedTransactionDialog() {
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+    bool isPasswordVisible = false;
+    return showDialog<bool?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(builder: (BuildContext context, setState) {
+          return BlocConsumer<PartsBloc, PartsState>(
+            listener: (context, state) {
+              if (state is AdminPasswordLoadingState) {
+                if (state.isLoading) {
+                  loading = state.isLoading;
+                }
+              }
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                  loading = false;
+                  Navigator.pop(context, true);
+                } else {
+                  invalidState = true;
+                  loading = false;
+                }
+              }
+              if (state is PartsErrorState) {
+                loading = false;
+              }
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appBgColorLight,
+                title: const Text(
+                  'Edit This part?',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
+                            const Text(
+                              'Enter Password To Proceed',
+                              style: TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            textFormField(
+                                autofocus: true,
+                                controller: adminPasswordController,
+                                hintText: AppStrings.adminPassword,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                obscureText: !isPasswordVisible,
+                                suffixIcon: InkWell(
+                                  onTap: () {
+                                    isPasswordVisible = !isPasswordVisible;
+                                    setState(() {});
+                                  },
+                                  child: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                onChanged: (password) {},
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return ErrorMessages.requiredField;
+                                  }
+
+                                  return null;
+                                }),
+                            if (invalidState) ...[
+                              const Text(
+                                ErrorMessages.wrongPassword,
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ]
+                          ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () {
+                        Navigator.pop(context, false);
+                      },
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      )),
+                  TextButton(
+                      onPressed: () {
+                        if (adminPasswordController.text.isNotEmpty) {
+                          _partsBloc.add(GetAdminPasswordEvent(
+                            adminPassword: adminPasswordController.text.trim(),
+                          ));
+                        }
+                      },
+                      child: const Text(
+                        'Allow Edit',
+                        style: TextStyle(color: Colors.amber),
+                      )),
+                ],
+              );
+            },
+          );
+        });
+      },
+    );
+  }
+
   Color? getStockColor(int? stock, int? minStock) {
     if (stock != null && minStock != null && stock < minStock) {
       return Colors.red.withOpacity(0.2);
@@ -2127,6 +2287,7 @@ class _PartsPageState extends State<PartsPage> {
     bool readOnly = false,
     Function(String)? onChanged,
     required TextEditingController controller,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return Padding(
       padding: const EdgeInsets.all(8.0),
@@ -2134,6 +2295,7 @@ class _PartsPageState extends State<PartsPage> {
         readOnly: readOnly,
         label: label,
         color: color,
+        inputFormatters: inputFormatters,
         onChanged: onChanged,
         controller: controller,
       ),

@@ -223,4 +223,57 @@ class BillsApiImpl extends BillsApi {
       throw Exception(e.toString());
     }
   }
+  
+  @override
+  Future<Bill?> fetchBill(String path, String invoiceId) async{
+     Bill? res;
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getSavedBill(dbPath,invoiceId).then((bill) {
+          res = bill;
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return res;
+    } catch (e) {
+    
+      throw Exception(e.toString());
+    }
+  }
+  
+  @override
+  Future<int> getReturnedQuantity(String path, String invoiceId, String itemId) async{
+    int res=0;
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getReturnedQuantity(dbPath, invoiceId,itemId).then((quantity) {
+          res = quantity;
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return res;
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
 }

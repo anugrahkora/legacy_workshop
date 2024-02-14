@@ -64,3 +64,15 @@ class AddStockLoadingState extends PartsState {
 
   AddStockLoadingState(this.isLoading);
 }
+
+class AdminPasswordLoadingState extends PartsState{
+  final bool isLoading;
+
+  AdminPasswordLoadingState(this.isLoading);
+}
+
+class AdminPasswordState extends PartsState{
+  final bool isValid;
+
+  AdminPasswordState({required this.isValid});
+}

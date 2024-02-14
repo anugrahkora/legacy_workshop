@@ -88,7 +88,6 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
           .updateAdminPassword(event.password, path)
           .then((success) async {
         if (success) {
-         
           emit(AdminPasswordUpdatedState());
         }
       });
@@ -109,10 +108,8 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
       final path = disks.last.mountpoints.first.path;
       await adminRepository.getAdminPassword(path).then((password) {
         if (password != null) {
-       
           Encrypted encrypted = encrypt(securityKey, event.adminPassword);
-         
-       
+
           if (encrypted.base64 == password) {
             emit(AdminPasswordState(isValid: true));
           } else {
@@ -154,7 +151,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     GetDrivesListEvent event,
     Emitter<AdminState> emit,
   ) async {
-    emit(AdminLoadingState(true));
+    emit(FetchDrivesLoadingState(true));
     final repository = DisksRepository();
     List<Disk> disks = [];
     List<Mountpoint> drives = [];
@@ -167,7 +164,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
 
       emit(DrivesListFetchedState(drives: drives));
     }
-    emit(AdminLoadingState(false));
+    emit(FetchDrivesLoadingState(false));
   }
 
   FutureOr<void> _setDefaultPrimaryDir(
@@ -228,7 +225,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
 
   FutureOr<void> _getPrintersList(
       GetPrintersListEvent event, Emitter<AdminState> emit) async {
-    emit(AdminLoadingState(true));
+    emit(FetchDrivesLoadingState(true));
     try {
       await Printing.listPrinters().then((printers) {
         emit(PrinterListFetchedState(printers: printers));
@@ -236,6 +233,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     } catch (e) {
       emit(AdminErrorState('Failed To Fetch Printers'));
     }
+    emit(FetchDrivesLoadingState(false));
   }
 
   FutureOr<void> _setDefaultPrinter(
@@ -279,7 +277,6 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     try {
       await adminRepository.setConfig(event.config, path).then((success) async {
         if (success) {
-          
           emit(ConfigurationSetState());
         } else {
           emit(
@@ -300,7 +297,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     GetDefaultPrimaryDirEvent event,
     Emitter<AdminState> emit,
   ) async {
-    emit(AdminLoadingState(true));
+    emit(FetchDrivesLoadingState(true));
     try {
       final repository = DisksRepository();
       List<Disk> disks = [];
@@ -322,14 +319,14 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
         AdminErrorState('Failed'),
       );
     }
-    emit(AdminLoadingState(false));
+    emit(FetchDrivesLoadingState(false));
   }
 
   FutureOr<void> _defaultBackupDirFetched(
     GetDefaultBackupDirEvent event,
     Emitter<AdminState> emit,
   ) async {
-    emit(AdminLoadingState(true));
+    emit(FetchDrivesLoadingState(true));
     try {
       final repository = DisksRepository();
       List<Disk> disks = [];
@@ -351,7 +348,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
         AdminErrorState('Failed'),
       );
     }
-    emit(AdminLoadingState(false));
+    emit(FetchDrivesLoadingState(false));
   }
 
   FutureOr<void> _defaultPrinterFetched(
@@ -359,6 +356,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     Emitter<AdminState> emit,
   ) async {
     try {
+      emit(FetchDrivesLoadingState(true));
       final repository = DisksRepository();
       List<Disk> disks = [];
 
@@ -378,7 +376,7 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
         AdminErrorState('Failed'),
       );
     }
-    emit(AdminLoadingState(false));
+    emit(FetchDrivesLoadingState(false));
   }
 
   FutureOr<void> _updatePrimaryDir(
@@ -396,7 +394,6 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
           .updatePrimaryDir(event.dir, path)
           .then((success) async {
         if (success) {
-          
           add(GetDrivesListEvent());
           add(GetDefaultPrimaryDirEvent());
           emit(PrimaryDirUpdatedState());
@@ -430,7 +427,6 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
           .updateBackupDir(event.dir, path)
           .then((success) async {
         if (success) {
-         
           add(GetDrivesListEvent());
           add(GetDefaultBackupDirEvent());
           emit(BackupDirUpdatedState());
@@ -462,7 +458,6 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
           .updateDefaultPrinterDir(event.dir, path)
           .then((success) async {
         if (success) {
-          
           add(GetDrivesListEvent());
           add(GetDefaultBackupDirEvent());
           emit(DefaultPrinterUpdatedState());

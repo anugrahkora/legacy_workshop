@@ -40,34 +40,41 @@ class DbPartialPayments {
 }
 
 class DbPartialPayment {
-  String? invoiceId;
+
+  String id;
+  String invoiceId;
   String? amount;
   String? paymentMode;
 
   DbPartialPayment({
-    this.invoiceId,
+    required this.id,
+   required this.invoiceId,
     this.amount,
     this.paymentMode,
   });
 
   DbPartialPayment copyWith({
+    String? id,
     String? invoiceId,
     String? amount,
     String? paymentMode,
   }) =>
       DbPartialPayment(
+        id: id?? this.id,
         invoiceId: invoiceId ?? this.invoiceId,
         amount: amount ?? this.amount,
         paymentMode: paymentMode ?? this.paymentMode,
       );
 
   factory DbPartialPayment.fromJson(Map<String, dynamic> json) => DbPartialPayment(
+    id: json["id"],
         invoiceId: json["invoiceId"],
         amount: json["amount"],
         paymentMode: json["paymentMode"],
       );
 
   Map<String, dynamic> toJson() => {
+    "id":id,
         "invoiceId": invoiceId,
         "amount": amount,
         "paymentMode": paymentMode,

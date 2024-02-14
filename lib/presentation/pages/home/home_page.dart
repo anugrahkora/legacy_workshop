@@ -139,7 +139,9 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         Expanded(
-                          child: views.elementAt(selectedIndex),
+                          child: AnimatedSwitcher(
+                              duration: animatedSwitcherDuration,
+                              child: views.elementAt(selectedIndex)),
                         ),
                       ],
                     )),

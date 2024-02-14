@@ -28,6 +28,11 @@ class AdminLoadingState extends AdminState{
 
   AdminLoadingState(this.isLoading);
 }
+class FetchDrivesLoadingState extends AdminState{
+  final bool isLoading;
+
+  FetchDrivesLoadingState(this.isLoading);
+}
 class GetDrivesListLoadingState extends AdminState{
   final bool isLoading;
 

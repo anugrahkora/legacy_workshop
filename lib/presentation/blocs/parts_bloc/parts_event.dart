@@ -37,3 +37,9 @@ class AddStockEvent extends PartsEvent{
 
   AddStockEvent({required this.item, required this.totalStock});
 }
+
+class GetAdminPasswordEvent extends PartsEvent{
+  final String adminPassword;
+
+  GetAdminPasswordEvent({required this.adminPassword});
+}
