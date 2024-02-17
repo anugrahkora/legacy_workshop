@@ -430,7 +430,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         await employeeRepository.fetchEmployee(path).then((value) {
           List<Employee> employees = value;
           employees.add(
-            Employee(employeeId: '0', employeeName: 'Admin'),
+            Employee(employeeId: '0', employeeName: AppStrings.admin,),
           );
           final employee = prefsRepo.getBillGenerator();
           if (employee != null) {
@@ -793,7 +793,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
               invoiceDate: DateTime.now(),
               invoiceId: Utils.generateBillNumber(),
               items: event.itemsToReturn,
-              billGeneratedBy: 'Admin',
+              billGeneratedBy: AppStrings.admin,
               transactionCompleted: true,
               returnInvoiceId: event.invoice.invoiceId,
               grandTotal: event.returnTotal,

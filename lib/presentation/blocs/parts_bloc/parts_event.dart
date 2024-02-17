@@ -43,3 +43,10 @@ class GetAdminPasswordEvent extends PartsEvent{
 
   GetAdminPasswordEvent({required this.adminPassword});
 }
+
+class GetBrandsListEvent extends PartsEvent{
+  
+} 
+class GetCatrgoryListEvent extends PartsEvent{
+
+} 

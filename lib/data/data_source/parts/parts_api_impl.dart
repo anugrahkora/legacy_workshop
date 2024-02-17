@@ -232,4 +232,56 @@ class PartsApiImpl extends PartsApi {
       throw Exception(AppStrings.operationFailed);
     }
   }
+  
+  @override
+  Future<List<String>> getBrands(String path) async{
+    List<String> data = [];
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getItemBrands(dbPath).then((brands) {
+          data = brands;
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return data;
+    } catch (e) {
+      throw Exception(AppStrings.operationFailed);
+    }
+  }
+  
+  @override
+  Future<List<String>> getCatrgories(String path) async{
+    List<String> data = [];
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getItemCategory(dbPath).then((category) {
+          data = category;
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return data;
+    } catch (e) {
+      throw Exception(AppStrings.operationFailed);
+    }
+  }
 }

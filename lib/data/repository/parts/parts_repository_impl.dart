@@ -68,4 +68,22 @@ class PartsRepositoryImpl implements PartsRepository {
       rethrow;
     }
   }
+  
+  @override
+  Future<List<String>> getBrands(String path) {
+    try {
+      return partsApiImpl.getBrands(path);
+    } catch (e) {
+      rethrow;
+    }
+  }
+  
+  @override
+  Future<List<String>> getCatrgories(String path) {
+    try {
+      return partsApiImpl.getCatrgories(path);
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

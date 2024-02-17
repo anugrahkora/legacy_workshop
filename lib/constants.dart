@@ -80,6 +80,8 @@ class AppStrings {
   static const noUser = 'No User';
   static const advance = 'Advance';
   static const operationFailed = 'Operation Failed';
+  static const admin = 'Asutosh';
+  static const adminName = 'Asutosh';
 }
 
 // Dont change indexes

@@ -4,7 +4,6 @@ import 'dart:developer';
 
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
@@ -24,7 +23,6 @@ import 'package:legacy_workshop/utils/input_helper.dart';
 import 'package:legacy_workshop/utils/navigation_helper.dart';
 import 'package:legacy_workshop/utils/snackbars.dart';
 import 'package:legacy_workshop/utils/utils.dart';
-import 'package:searchfield/searchfield.dart';
 import 'package:uuid/uuid.dart';
 // ignore: depend_on_referenced_packages
 import 'package:collection/collection.dart';
@@ -536,7 +534,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
     _partialPayments = [];
     _amountReceived = false;
     _partialPayment = false;
-    _paymentMode = 'Cash';
+    _paymentMode = AppStrings.cash;
   }
 
   @override
@@ -717,6 +715,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                       _grandTotalController.text),
                                 ),
                                 _buildReceivedAmount(),
+                                if(_selectedBill!=null &&_selectedBill!.isPartiallyPaid!=null && _selectedBill!.isPartiallyPaid! )
                                 _partialPaymentCheckBox(),
                                 if (_partialPayment) ...[
                                   _buildPartialPaymentSection(context),
@@ -853,7 +852,10 @@ class _EditBillsPageState extends State<EditBillsPage> {
                               setState(() {
                                 _partialPayments[index].paymentMode = val;
                               });
-                              _saveBill(_selectedBill);
+                               if(_selectedBill!=null){
+                _selectedBill=_selectedBill!.copyWith(partialPayments: _partialPayments);
+              }
+                              // _saveBill(_selectedBill);
                             },
                           ),
                         ),
@@ -899,7 +901,10 @@ class _EditBillsPageState extends State<EditBillsPage> {
                                       .toStringAsFixed(2);
                               _balanceDueController.text =
                                   _partialBalanceController.text;
-                              _saveBill(_selectedBill);
+                              // _saveBill(_selectedBill);
+                                if(_selectedBill!=null){
+                _selectedBill=_selectedBill!.copyWith(balanceDue: _balanceDueController.text);
+              }
                               setState(() {});
                             },
                           ),
@@ -925,19 +930,24 @@ class _EditBillsPageState extends State<EditBillsPage> {
           value: _partialPayment,
           activeColor: appRed,
           side: const BorderSide(color: greyLight),
-          onChanged: (val) {
-            _partialPayment = val!;
-            if (!_partialPayment) {
-              _partialPayments = [];
-              _selectedBill?.partialPayments = [];
-              _selectedPaymentMode = 'Cash';
-            } else if (_partialPayment) {
-              _selectedPaymentMode = '';
-            }
-            _selectedBill?.isPartiallyPaid = val;
+          onChanged: null,
+          // onChanged: (val) {
+          //   _partialPayment = val!;
+          //   if (!_partialPayment) {
+          //     _partialPayments = [];
+          //     // _selectedBill?.partialPayments = [];
+          //     if(_selectedBill!=null){
+          //       _selectedBill=_selectedBill!.copyWith(partialPayments: []);
+          //     }
+          //     _selectedPaymentMode = 'Cash';
+          //   } else if (_partialPayment) {
+          //     _selectedPaymentMode = '';
+          //   }
+          //   // _selectedBill?.isPartiallyPaid = val;
+          //     _selectedBill=_selectedBill!.copyWith(isPartiallyPaid: val);
 
-            setState(() {});
-          },
+          //   setState(() {});
+          // },
         ),
         const SizedBox(
           width: 8,
@@ -1179,6 +1189,7 @@ class _EditBillsPageState extends State<EditBillsPage> {
                       SnackBarHelper.showError(context,
                           'Please Select a payment mode if No partial payments are applicable');
                     } else {
+                      // log(_selectedBill!.toJson().toString()); 
                       _billsBloc
                           .add(UpdateBillEvent(billToUpdate: _selectedBill!));
                     }
@@ -1527,11 +1538,17 @@ class _EditBillsPageState extends State<EditBillsPage> {
                           ),
                         ),
                         tableTextField(
-                          isReadOnly: true,
-                          controller: TextEditingController(
-                              text:
-                                  Utils.parseString(_selectedBill?.grandTotal)),
-                          onChanged: (mrp) {},
+                          isReadOnly: false,
+                          controller: 
+                                  _grandTotalController,
+                          onChanged: (grandTotal) {
+                             _selectedBill =
+                                      _selectedBill!.copyWith(grandTotal:grandTotal );
+                                  
+                                      setState(() {
+                                        
+                                      });
+                          },
                           onEditingComplete: () {},
                         ),
                       ],
@@ -1575,11 +1592,17 @@ class _EditBillsPageState extends State<EditBillsPage> {
                           onEditingComplete: () {},
                         ),
                         tableTextField(
-                          isReadOnly: true,
-                          controller: TextEditingController(
-                              text:
-                                  Utils.parseString(_selectedBill?.grandTotal)),
-                          onChanged: (mrp) {},
+                          isReadOnly: false,
+                          controller: 
+                                  _grandTotalController,
+                          onChanged: (grandTotal) {
+                             _selectedBill =
+                                      _selectedBill!.copyWith(grandTotal:grandTotal );
+                                  
+                                      setState(() {
+                                        
+                                      });
+                          },
                           onEditingComplete: () {},
                         ),
                       ],
@@ -1629,12 +1652,20 @@ class _EditBillsPageState extends State<EditBillsPage> {
                     onChanged: (mrp) {},
                     onEditingComplete: () {},
                   ),
-                  tableTextField(
-                    controller: TextEditingController(
-                        text: Utils.parseString(_selectedBill?.grandTotal)),
-                    onChanged: (mrp) {},
-                    onEditingComplete: () {},
-                  ),
+                tableTextField(
+                          isReadOnly: false,
+                          controller: 
+                                  _grandTotalController,
+                          onChanged: (grandTotal) {
+                             _selectedBill =
+                                      _selectedBill!.copyWith(grandTotal:grandTotal );
+                                  
+                                      setState(() {
+                                        
+                                      });
+                          },
+                          onEditingComplete: () {},
+                        ),
                 ],
               ),
             ],

@@ -86,6 +86,22 @@ class DatabaseHelper {
         where: 'itemId = ?', whereArgs: [itemId]);
     return DbItem.fromJson(res.first);
   }
+  static Future<List<String>> getItemBrands(String path,) async {
+    final db = await DatabaseHelper.db(path);
+    final res = await db.query(DatabaseConfigs.itemsTable,
+    distinct: true,
+        columns: ['brand']);
+        
+    return res.map((e) => e['brand']!=null? e['brand'].toString() :'').toList();
+  }
+  static Future<List<String>> getItemCategory(String path,) async {
+    final db = await DatabaseHelper.db(path);
+    final res = await db.query(DatabaseConfigs.itemsTable,
+    distinct: true,
+        columns: ['category']);
+        
+    return res.map((e) => e['category']!=null? e['category'].toString() :'').toList();
+  }
 
   static Future<List<DbItem>> getLowStockItems(String path) async {
     final db = await DatabaseHelper.db(path);

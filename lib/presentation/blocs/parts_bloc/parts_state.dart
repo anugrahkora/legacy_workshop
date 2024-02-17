@@ -76,3 +76,14 @@ class AdminPasswordState extends PartsState{
 
   AdminPasswordState({required this.isValid});
 }
+
+class BrandsListFetchedState extends PartsState{
+  final List<String> brands;
+
+  BrandsListFetchedState({required this.brands});
+}
+class CateogryListFetchedState extends PartsState{
+  final List<String> category;
+
+  CateogryListFetchedState({required this.category});
+}

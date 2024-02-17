@@ -1802,7 +1802,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                                           invoiceId: Utils
                                                               .generateBillNumber(),
                                                           billGeneratedBy:
-                                                              'Admin',
+                                                              AppStrings.admin,
                                                           transactionCompleted:
                                                               true,
                                                           paymentMode:
@@ -2362,7 +2362,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                                           invoiceId: Utils
                                                               .generateBillNumber(),
                                                           billGeneratedBy:
-                                                              'Admin',
+                                                              AppStrings.admin,
                                                           transactionCompleted:
                                                               true,
                                                           paymentMode:

@@ -1,6 +1,5 @@
 // ignore_for_file: prefer_final_fields
 
-import 'dart:developer';
 
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
@@ -1347,6 +1346,131 @@ class _BillsPageState extends State<BillsPage> {
     );
   }
 
+
+  Future<bool?> _showConfirmAdminPasswordDialog() {
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+    bool isPasswordVisible = false;
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(builder: (BuildContext context, setState) {
+          return BlocConsumer<BillsBloc, BillsState>(
+            listener: (context, state) {
+              if (state is AdminLoadingState) {
+                if (state.isLoading) {
+                  loading = state.isLoading;
+                }
+              }
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                 
+                  loading = false;
+                 Navigator.pop(context,true);
+                } else {
+                  loading = false;
+                  invalidState = true;
+                  
+                }
+                if (state is BillsErrorState) {
+                  loading = false;
+                }
+              }
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appBgColorLight,
+                title: const Text(
+                  'Enter Admin Password To Proceed',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
+                           
+                           
+                            
+                            textFormField(
+                                autofocus: true,
+                                controller: adminPasswordController,
+                                hintText: AppStrings.adminPassword,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                obscureText: !isPasswordVisible,
+                                suffixIcon: InkWell(
+                                  onTap: () {
+                                    isPasswordVisible = !isPasswordVisible;
+                                    setState(() {});
+                                  },
+                                  child: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                onChanged: (password) {},
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return ErrorMessages.requiredField;
+                                  }
+
+                                  return null;
+                                }),
+                            if (invalidState) ...[
+                              const Text(
+                                ErrorMessages.wrongPassword,
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ]
+                          ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () {
+                        Navigator.pop(context,false);
+                      },
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      )),
+                  TextButton(
+                      onPressed: () {
+                        _billsBloc.add(GetAdminPasswordEvent(
+                          adminPassword: adminPasswordController.text.trim(),
+                        ));
+                      },
+                      child: const Text(
+                        'Confirm',
+                        style: TextStyle(color: Colors.green),
+                      )),
+                ],
+              );
+            },
+          );
+        });
+      },
+    );
+  }
+
+
+
   Column _buildBillGenerator() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1370,11 +1494,23 @@ class _BillsPageState extends State<BillsPage> {
             getLabel: (val) => Utils.parseString(val?.employeeName),
             value: _selectedEmployee,
             options: _employeeList,
-            onChanged: (val) {
-              _selectedEmployee = val;
-              if (_selectedEmployee != null) {
+            onChanged: (val)async {
+              
+              if (val != null) {
+                if(val.employeeName==AppStrings.admin){
+        final valid=     await     _showConfirmAdminPasswordDialog()??false;
+        if(valid){ 
+           _selectedEmployee = val;
+          _billsBloc.add(
+                    UpdateBillGeneratorEvent(employee: _selectedEmployee!));
+
+                 
+        }
+                }else{
+                  _selectedEmployee = val;
                 _billsBloc.add(
                     UpdateBillGeneratorEvent(employee: _selectedEmployee!));
+                }
               }
               setState(() {});
             },

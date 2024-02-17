@@ -29,6 +29,8 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     on<FetchLowStockItemsListEvent>(_fetchLowStockItems);
     on<AddStockEvent>(_addStockEvent);
     on<GetAdminPasswordEvent>(_getAdminPassword);
+    on<GetBrandsListEvent>(_getBrandsList);
+    on<GetCatrgoryListEvent>(_getCategoryList);
   }
 
   Future<String?> _fetchPrimaryDirectory() async {
@@ -72,6 +74,8 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
         if (success) {
           emit(NewPartAddedState(newItem: event.newItem));
           add(FetchPartsListEvent());
+          add(GetBrandsListEvent());
+          add(GetCatrgoryListEvent());
         } else {
           emit(PartsErrorState('Failed to add Item'));
         }
@@ -203,5 +207,49 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
       emit(PartsErrorState("Failed To Check Admin Password",));
     }
     emit(AdminPasswordLoadingState(false));
+  }
+
+  FutureOr<void> _getBrandsList(GetBrandsListEvent event, Emitter<PartsState> emit)async {
+     emit(PartsLoadingState(true));
+    try {
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await partsRepository.getBrands(path).then((brands) {
+         brands.remove('');
+         emit(BrandsListFetchedState(brands: brands));
+
+          
+        });
+      } else {
+        emit(PartsErrorState(
+          AppStrings.failedToFetchDefaultDirectory,
+        ));
+      }
+    } catch (e) {
+      emit(PartsErrorState(e.toString()));
+    }
+    emit(PartsLoadingState(false));
+  }
+
+  FutureOr<void> _getCategoryList(GetCatrgoryListEvent event, Emitter<PartsState> emit) async{
+      emit(PartsLoadingState(true));
+    try {
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await partsRepository.getCatrgories(path).then((category) {
+         category.remove('');
+         emit(CateogryListFetchedState(category: category));
+
+          
+        });
+      } else {
+        emit(PartsErrorState(
+          AppStrings.failedToFetchDefaultDirectory,
+        ));
+      }
+    } catch (e) {
+      emit(PartsErrorState(e.toString()));
+    }
+    emit(PartsLoadingState(false));
   }
 }
