@@ -818,20 +818,9 @@ class _EditBillsPageState extends State<EditBillsPage> {
             child: ListView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: _partialPayments.length + 1,
+                itemCount: _partialPayments.length,
                 itemBuilder: (context, index) {
-                  if (index == _partialPayments.length) {
-                    return TextButton(
-                        onPressed: () {
-                          _partialPayments.add(PartialPayment(
-                            id: Utils.generateRandomId(),
-                          ));
-                          _partialAmountControllers
-                              .add(TextEditingController());
-                          setState(() {});
-                        },
-                        child: const Text('Add'));
-                  }
+                 
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Row(

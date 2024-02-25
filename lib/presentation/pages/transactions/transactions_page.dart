@@ -2239,13 +2239,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             const SizedBox(
                               width: 16,
                             ),
-                            if (_selectedBill?.isPartiallyPaid != null &&
-                                _selectedBill!.isPartiallyPaid!) ...[
-                              Text(
-                                'Partially Paid',
-                                style: TextStyle(color: Colors.indigo.shade200),
-                              ),
-                            ],
+                           
                             const SizedBox(
                               width: 16,
                             ),

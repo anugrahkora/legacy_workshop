@@ -48,7 +48,7 @@ class _BillsPageState extends State<BillsPage> {
   bool _isLoading = false;
   bool _isPrinting = false;
   bool _amountReceived = false;
-  bool _partialPayment = false;
+  bool _partialPayment = true;
   int _selectedBillIndex = 0;
   Bill? _selectedBill;
   List<Employee> _employeeList = [];
@@ -71,7 +71,9 @@ class _BillsPageState extends State<BillsPage> {
     'Item Total',
     ''
   ];
-  List<PartialPayment> _partialPayments = [];
+  List<PartialPayment> _partialPayments = [
+    
+  ];
   Item? _selectedItemToAdd;
   final FocusNode _addItemFocusNode = FocusNode();
   final FocusNode _tenderCashFocusNode = FocusNode();
@@ -727,7 +729,7 @@ class _BillsPageState extends State<BillsPage> {
           _tenderCashController.text.trim(),
           _bills[_selectedBillIndex].hasAdvance != null &&
               _bills[_selectedBillIndex].hasAdvance!),
-      isPartiallyPaid: _partialPayment,
+      isPartiallyPaid: true,
       partialPayments: _partialPayments,
       discount: _calculateTotalDiscount(_bills[_selectedBillIndex].items),
     );
@@ -1065,6 +1067,7 @@ class _BillsPageState extends State<BillsPage> {
   }
 
   void _calculateRoundOffs() {
+   
     // if (_bills[_selectedBillIndex].hasAdvance != null &&
     //     _bills[_selectedBillIndex].hasAdvance!) {
     //   _billsBloc.add(GetAdvancePaymentsOfInvoiceEvent(
@@ -1086,6 +1089,7 @@ class _BillsPageState extends State<BillsPage> {
 
     _cashController.text = _grandTotalController.text;
     _saveBill();
+  
   }
 
   void _calculateBalance() {
@@ -1716,6 +1720,7 @@ class _BillsPageState extends State<BillsPage> {
           return;
         }
 
+
         _calculateRoundOffs();
         _clearValues();
         await _showPrintPopup(context).then((print) {
@@ -1853,6 +1858,26 @@ class _BillsPageState extends State<BillsPage> {
     bool isLoading = false;
     List<Bill> advances = [];
     double totalAdvances = 0;
+    _partialPayments=[
+    PartialPayment(id: Utils.generateRandomId(),
+    paymentMode: AppStrings.cash,
+    ),
+    PartialPayment(id: Utils.generateRandomId(),
+     paymentMode: AppStrings.bank,
+    )
+   ];
+     _partialAmountControllers
+                               =[
+                                TextEditingController(),
+                                TextEditingController(),
+                               ];
+                                final grandTotal =
+                    double.tryParse(_grandTotalController.text) ?? 0;
+                final advance =
+                    double.tryParse(_advanceReceivedController.text) ?? 0;
+
+                _tenderCashController.text =
+                    (grandTotal - advance).toStringAsFixed(2);
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -1867,8 +1892,7 @@ class _BillsPageState extends State<BillsPage> {
             bindings: <ShortcutActivator, VoidCallback>{
               const SingleActivator(LogicalKeyboardKey.keyP,
                   includeRepeats: false, control: true): () async {
-                // _billsBloc.add(PrintBillEvent());
-                // context.pop();
+               
               },
             },
             child: BlocConsumer<BillsBloc, BillsState>(
@@ -1888,8 +1912,7 @@ class _BillsPageState extends State<BillsPage> {
                                 totalAdvances)
                             .toStringAsFixed(2);
                   }
-                  // _advanceReceivedTotalController.text =
-                  //     totalAdvances.toStringAsFixed(2);
+               
                 }
                 innerState(() {});
               },
@@ -1930,17 +1953,16 @@ class _BillsPageState extends State<BillsPage> {
                                     _buildAdvanceReceived(),
                                     _buildBalanceReceivable()
                                   ],
-                                  _buildTenderCash(innerState),
-                                  _partialPaymentCheckBox(innerState),
-                                  if (_partialPayment) ...[
-                                    _buildPartialPayments(context, innerState),
-                                  ],
-                                  _buildBalanceDue(),
-                                  if (!_partialPayment)
-                                    _buildPaymentMode(context, innerState),
-                                  const SizedBox(
+                               const SizedBox(
                                     height: 8,
                                   ),
+                                  
+                                    _buildPartialPaymentsNew(context, innerState),
+                                  
+                                 
+                                  _buildBalanceDue(),
+                                
+                                 
                                   const SizedBox(
                                     height: 8,
                                   ),
@@ -1961,20 +1983,8 @@ class _BillsPageState extends State<BillsPage> {
                       onPressed: () {
                         if (_printFormKey.currentState!.validate()) {
                           bool isValid = true;
-                          if (_partialPayment) {
-                            for (var payment in _partialPayments) {
-                              if (payment.paymentMode == null ||
-                                  payment.paymentMode!.isEmpty) {
-                                isValid = false;
-
-                                if (!isValid) {
-                                  break;
-                                }
-                              }
-                              if (!isValid) {
-                                break;
-                              }
-                            }
+                         if (_partialAmountControllers[0].text.isEmpty &&_partialAmountControllers[1].text.isEmpty ) {
+                           isValid=false;
                           }
                           if (!isValid) {
                             SnackBarHelper.showError(
@@ -1994,6 +2004,165 @@ class _BillsPageState extends State<BillsPage> {
       },
     );
   }
+  // Future<bool?> _showPrintPopup(BuildContext context) {
+  //   bool isLoading = false;
+  //   List<Bill> advances = [];
+  //   double totalAdvances = 0;
+  //   _partialPayments=[
+  //   PartialPayment(id: Utils.generateRandomId(),
+  //   paymentMode: AppStrings.cash,
+  //   ),
+  //   PartialPayment(id: Utils.generateRandomId(),
+  //    paymentMode: AppStrings.card,
+  //   )
+  //  ];
+  //    _partialAmountControllers
+  //                              =[
+  //                               TextEditingController(),
+  //                               TextEditingController(),
+  //                              ];
+  //   return showDialog<bool>(
+  //     context: context,
+  //     barrierDismissible: false,
+  //     builder: (BuildContext context) {
+  //       if (_bills[_selectedBillIndex].hasAdvance != null &&
+  //           _bills[_selectedBillIndex].hasAdvance!) {
+  //         _billsBloc.add(GetAdvancePaymentsOfInvoiceEvent(
+  //             invoiceId: _bills[_selectedBillIndex].invoiceId));
+  //       }
+  //       return StatefulBuilder(builder: (context, innerState) {
+  //         return CallbackShortcuts(
+  //           bindings: <ShortcutActivator, VoidCallback>{
+  //             const SingleActivator(LogicalKeyboardKey.keyP,
+  //                 includeRepeats: false, control: true): () async {
+  //               // _billsBloc.add(PrintBillEvent());
+  //               // context.pop();
+  //             },
+  //           },
+  //           child: BlocConsumer<BillsBloc, BillsState>(
+  //             listener: (context, state) {
+  //               if (state is AdvanceFetchLoadingState) {
+  //                 isLoading = state.isLoading;
+  //               }
+  //               if (state is AdvancePaymentsLoadedState) {
+  //                 advances = state.advances;
+  //                 for (var element in advances) {
+  //                   totalAdvances = totalAdvances +
+  //                       (double.tryParse(element.grandTotal ?? '0') ?? 0);
+  //                   _advanceReceivedController.text =
+  //                       totalAdvances.toStringAsFixed(2);
+  //                   _balanceReceivableController.text =
+  //                       ((double.tryParse(_grandTotalController.text) ?? 0) -
+  //                               totalAdvances)
+  //                           .toStringAsFixed(2);
+  //                 }
+  //                 // _advanceReceivedTotalController.text =
+  //                 //     totalAdvances.toStringAsFixed(2);
+  //               }
+  //               innerState(() {});
+  //             },
+  //             builder: (context, state) {
+  //               return AlertDialog(
+  //                 backgroundColor: appGrey,
+  //                 title: const Text(
+  //                   'Bill Details',
+  //                   style: TextStyle(color: appWhite),
+  //                 ),
+  //                 content: SizedBox(
+  //                   width: MediaQuery.of(context).size.width * 0.4,
+  //                   child: SingleChildScrollView(
+  //                     child: Form(
+  //                       key: _printFormKey,
+  //                       child: Column(
+  //                         children: isLoading
+  //                             ? [
+  //                                 const AppLoader(),
+  //                               ]
+  //                             : <Widget>[
+  //                                 _buildSubTotal(),
+  //                                 const SizedBox(
+  //                                   height: 8,
+  //                                 ),
+  //                                 _buildRoundOff(totalAdvances, innerState),
+  //                                 const SizedBox(
+  //                                   height: 8,
+  //                                 ),
+  //                                 _buildGrandTotal(),
+  //                                 const SizedBox(
+  //                                   height: 8,
+  //                                 ),
+  //                                 if (_bills[_selectedBillIndex].hasAdvance !=
+  //                                         null &&
+  //                                     _bills[_selectedBillIndex]
+  //                                         .hasAdvance!) ...[
+  //                                   _buildAdvanceReceived(),
+  //                                   _buildBalanceReceivable()
+  //                                 ],
+  //                                 _buildTenderCash(innerState),
+  //                                 // _partialPaymentCheckBox(innerState),
+  //                                 if (true) ...[
+  //                                   _buildPartialPaymentsNew(context, innerState),
+  //                                   // _buildPartialPayments(context, innerState),
+  //                                 ],
+  //                                 _buildBalanceDue(),
+  //                                 // if (!_partialPayment)
+  //                                 //   _buildPaymentMode(context, innerState),
+  //                                 const SizedBox(
+  //                                   height: 8,
+  //                                 ),
+  //                                 const SizedBox(
+  //                                   height: 8,
+  //                                 ),
+  //                               ],
+  //                       ),
+  //                     ),
+  //                   ),
+  //                 ),
+  //                 actions: <Widget>[
+  //                   _buildCancelButton(context),
+  //                   TextButton(
+  //                     child: const Text(
+  //                       AppStrings.print,
+  //                       style: TextStyle(
+  //                           color: secondaryColor1,
+  //                           fontWeight: FontWeight.bold),
+  //                     ),
+  //                     onPressed: () {
+  //                       if (_printFormKey.currentState!.validate()) {
+  //                         bool isValid = true;
+  //                         if (_partialPayment) {
+  //                           for (var payment in _partialPayments) {
+  //                             if (payment.paymentMode == null ||
+  //                                 payment.paymentMode!.isEmpty) {
+  //                               isValid = false;
+
+  //                               if (!isValid) {
+  //                                 break;
+  //                               }
+  //                             }
+  //                             if (!isValid) {
+  //                               break;
+  //                             }
+  //                           }
+  //                         }
+  //                         if (!isValid) {
+  //                           SnackBarHelper.showError(
+  //                               context, 'Missing Partial Payment Types');
+  //                         } else {
+  //                           Navigator.pop(context, true);
+  //                         }
+  //                       }
+  //                     },
+  //                   ),
+  //                 ],
+  //               );
+  //             },
+  //           ),
+  //         );
+  //       });
+  //     },
+  //   );
+  // }
 
   Row _buildBalanceReceivable() {
     return Row(
@@ -2073,6 +2242,28 @@ class _BillsPageState extends State<BillsPage> {
     bool isLoading = false;
     List<Bill> advances = [];
     double totalAdvances = 0;
+      _partialPayments=[
+    PartialPayment(id: Utils.generateRandomId(),
+    paymentMode: AppStrings.cash,
+    amount: '0',
+    ),
+    PartialPayment(id: Utils.generateRandomId(),
+     paymentMode: AppStrings.bank,
+       amount: '0',
+    )
+   ];
+     _partialAmountControllers
+                               =[
+                                TextEditingController(),
+                                TextEditingController(),
+                               ];
+                                final grandTotal =
+                    double.tryParse(_grandTotalController.text) ?? 0;
+                final advance =
+                    double.tryParse(_advanceReceivedController.text) ?? 0;
+
+                _tenderCashController.text =
+                    (grandTotal - advance).toStringAsFixed(2);
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -2152,17 +2343,16 @@ class _BillsPageState extends State<BillsPage> {
                                     _buildAdvanceReceived(),
                                     _buildBalanceReceivable()
                                   ],
-                                  _buildTenderCash(innerState),
-                                  _partialPaymentCheckBox(innerState),
-                                  if (_partialPayment) ...[
-                                    _buildPartialPayments(context, innerState),
-                                  ],
-                                  _buildBalanceDue(),
-                                  if (!_partialPayment)
-                                    _buildPaymentMode(context, innerState),
-                                  const SizedBox(
+                                   const SizedBox(
                                     height: 8,
                                   ),
+                                  
+                                    _buildPartialPaymentsNew(context, innerState),
+                                  
+                                 
+                                  _buildBalanceDue(),
+                                
+                                 
                                   const SizedBox(
                                     height: 8,
                                   ),
@@ -2183,20 +2373,8 @@ class _BillsPageState extends State<BillsPage> {
                       onPressed: () {
                         if (_saveFormKey.currentState!.validate()) {
                           bool isValid = true;
-                          if (_partialPayment) {
-                            for (var payment in _partialPayments) {
-                              if (payment.paymentMode == null ||
-                                  payment.paymentMode!.isEmpty) {
-                                isValid = false;
-
-                                if (!isValid) {
-                                  break;
-                                }
-                              }
-                              if (!isValid) {
-                                break;
-                              }
-                            }
+                          if (_partialAmountControllers[0].text.isEmpty &&_partialAmountControllers[1].text.isEmpty ) {
+                           isValid=false;
                           }
                           if (!isValid) {
                             SnackBarHelper.showError(
@@ -2430,7 +2608,7 @@ class _BillsPageState extends State<BillsPage> {
         Expanded(
           child: TextFormField(
             focusNode: _balanceDueFocusNode,
-            autofocus: true,
+          readOnly: true,
             textAlign: TextAlign.end,
             controller: _balanceDueController,
             style: const TextStyle(
@@ -2455,6 +2633,124 @@ class _BillsPageState extends State<BillsPage> {
     );
   }
 
+  Widget _buildPartialPaymentsNew(
+      BuildContext context, StateSetter innerState) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        SizedBox(
+          width: MediaQuery.of(context).size.width * 0.4,
+          child: ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _partialPayments.length,
+              itemBuilder: (context, index) {
+                
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: AppDropdownInput<String?>(
+                          fillColor: appWhite.withOpacity(0.1),
+                          hintText: 'Payment Mode',
+                          iconEnabledColor: appWhite,
+                          labelStyle: const TextStyle(color: appWhite),
+                          dropdownColor: appGreyMedium,
+                          style: const TextStyle(color: appWhite),
+                          getLabel: (value) => value ?? "",
+                          options: AppLists.paymentMode,
+                          value: _partialPayments[index].paymentMode,
+                          onChanged: null,
+                        ),
+                      ),
+                      const Spacer(),
+                      Expanded(
+                        child: TextFormField(
+                          textAlign: TextAlign.end,
+                          controller: _partialAmountControllers[index],
+                          style: const TextStyle(
+                            color: appWhite,
+                            fontSize: 19,
+                          ),
+                          cursorColor: appRedLowSat,
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            hintText: 'Enter Amount',
+                            hintStyle:
+                                TextStyle(color: appGreyMedium, fontSize: 15),
+                            border: OutlineInputBorder(),
+                            focusedBorder: OutlineInputBorder(
+                                borderSide: BorderSide(color: appWhite)),
+                            enabledBorder: OutlineInputBorder(
+                                borderSide: BorderSide(color: appGreyLight)),
+                            prefix: Text(
+                              currency,
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: appWhite,
+                                  fontSize: 21),
+                            ),
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                                RegExp('[0-9.]')),
+                          ],
+                         
+                          onChanged: (val) {
+                            _partialPayments[index].amount = val;
+                            double paidAmount = 0;
+                            if (_partialPayments.isNotEmpty) {
+                              for (var payment in _partialPayments) {
+                                paidAmount = paidAmount +
+                                    (double.tryParse(payment.amount ?? '0') ??
+                                        0);
+                              }
+                            }
+
+                            final partialBalance = ((double.tryParse(
+                                        _tenderCashController.text) ??
+                                    0) -
+                                paidAmount);
+
+                            _partialBalanceController.text =
+                                partialBalance.toStringAsFixed(2);
+
+                            double cash =
+                                double.tryParse(_grandTotalController.text) ??
+                                    0;
+                            double advance = double.tryParse(
+                                    _advanceReceivedController.text) ??
+                                0;
+                            double tenderCash =
+                                double.tryParse(_tenderCashController.text) ??
+                                    0;
+                            if (((cash - advance) - tenderCash).isNegative) {
+                              _balanceDueController.text = '0';
+                            } else {
+                              _balanceDueController.text = ((cash - advance) -
+                                      tenderCash +
+                                      partialBalance)
+                                  .toStringAsFixed(2);
+                            }
+
+                            _saveBill();
+                            innerState(() {});
+                          },
+                        ),
+                      ),
+                    
+                    ],
+                  ),
+                );
+              }),
+        ),
+       
+      ],
+    );
+  }
+  
   DottedBorder _buildPartialPayments(
       BuildContext context, StateSetter innerState) {
     return DottedBorder(
