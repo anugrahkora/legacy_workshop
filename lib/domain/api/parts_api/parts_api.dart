@@ -5,6 +5,7 @@ abstract class PartsApi{
   Future<bool> addItem(Item newItem);
     Future<List<String>> getBrands(String path);
    Future<List<String>> getCatrgories(String path);
+   Future<bool> deleteItem(Item item);
    Future<bool> decrementItemQuantityFromStock(String path, String itemId, int quantity);
      Future<bool> checkItemExists(String path,  String itemId,);
         Future<bool> updateItem(String path, Item newItem);

@@ -13,8 +13,11 @@ class EmployeeRepoImpl extends EmployeeRepository {
 
   @override
   Future<bool> deleteEmployee(Employee employee, String path) {
-    // TODO: implement deleteEmployee
-    throw UnimplementedError();
+    try {
+      return employeeApi.deleteEmployee(employee, path);
+    } catch (e) {
+      rethrow;
+    }
   }
 
   @override

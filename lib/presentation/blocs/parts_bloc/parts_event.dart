@@ -50,3 +50,9 @@ class GetBrandsListEvent extends PartsEvent{
 class GetCatrgoryListEvent extends PartsEvent{
 
 } 
+
+class DeletePartsEvent extends PartsEvent{
+  final Item item;
+
+  DeletePartsEvent({required this.item});
+}

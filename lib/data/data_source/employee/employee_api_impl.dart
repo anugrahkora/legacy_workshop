@@ -51,9 +51,37 @@ class EmployeeApiImpl extends EmployeeApi{
   }
 
   @override
-  Future<bool> deleteEmployee(Employee employee,String path) {
-    // TODO: implement deleteEmployee
-    throw UnimplementedError();
+  Future<bool> deleteEmployee(Employee employee,String path)async {
+    String fullPath = '';
+    bool res=false;
+    try {
+      
+      final Directory appDocDirFolder = Directory('$path/$appFolderName');
+      if (await appDocDirFolder.exists()) {
+        fullPath = appDocDirFolder.path;
+      } 
+
+      File file = File("$fullPath/$employeesFile");
+      if (file.existsSync()) {
+        final jsonData = json.decode(await file.readAsString());
+        Employees employeesList = Employees.fromJson(jsonData);
+        List<Employee> employees=employeesList.employees??[];
+        final index=employees.indexWhere((element) => element.employeeId==employee.employeeId);
+        if( !index.isNegative){
+employees.removeAt(index);
+        }
+ 
+        await file.writeAsString(
+          json.encode(
+            Employees(employees: employees).toJson()
+          ),
+        );
+       res=true;
+      } 
+      return res;
+    } catch (e) {
+      throw Exception(e);
+    }
   }
 
   @override

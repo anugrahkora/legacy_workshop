@@ -87,3 +87,13 @@ class CateogryListFetchedState extends PartsState{
 
   CateogryListFetchedState({required this.category});
 }
+
+class PartsDeleteLoadingState extends PartsState{
+  final bool isLoading;
+
+  PartsDeleteLoadingState(this.isLoading);
+}
+
+class PartDeleteSuccessState extends PartsState{
+  
+}

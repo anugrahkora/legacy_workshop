@@ -8,6 +8,7 @@ import 'package:legacy_workshop/domain/entities/db_entity/db_bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/db_entity/db_invoice_items.dart';
 import 'package:legacy_workshop/domain/entities/db_entity/db_items_entity.dart';
 import 'package:legacy_workshop/domain/entities/db_entity/db_partial_payments_entity.dart';
+import 'package:legacy_workshop/domain/entities/employee_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/utils/utils.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -118,12 +119,20 @@ class DatabaseHelper {
     await backupDatabase(path, backupPath);
     return res;
   }
+  static Future<int> deleteItem(
+      String path, String backupPath, DbItem item, String itemId) async {
+    final db = await DatabaseHelper.db(path);
+    final res = await db.delete(DatabaseConfigs.itemsTable,
+        where: "itemId = ?", whereArgs: [itemId]);
+    await backupDatabase(path, backupPath);
+    return res;
+  }
 
   static Future<int> decrementStock(
       String path, String backupPath, int quantity, String itemId) async {
     final db = await DatabaseHelper.db(path);
     final res = await db.rawUpdate(
-        'UPDATE ${DatabaseConfigs.itemsTable} SET stock = stock - $quantity WHERE itemId = ?',
+        'UPDATE ${DatabaseConfigs.itemsTable} SET stock = stock - $quantity WHERE itemId = ? AND stock >0',
         [itemId]);
     await backupDatabase(path, backupPath);
     return res;
@@ -395,5 +404,23 @@ class DatabaseHelper {
       }
     }
     await backupDatabase(path, backupPath);
+  }
+
+    static Future<int> createEmployee(
+      String path, String backupPath, Employee employee) async {
+    final db = await DatabaseHelper.db(path);
+    final res = await db.insert(DatabaseConfigs.employeesTable, employee.toJson(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    await backupDatabase(path, backupPath);
+    return res;
+  }
+
+  static Future<int> deleteEmployee(
+      String path, String backupPath, DbItem item, String employeeId) async {
+    final db = await DatabaseHelper.db(path);
+    final res = await db.delete(DatabaseConfigs.employeesTable,
+        where: "employeeId = ?", whereArgs: [employeeId]);
+    await backupDatabase(path, backupPath);
+    return res;
   }
 }

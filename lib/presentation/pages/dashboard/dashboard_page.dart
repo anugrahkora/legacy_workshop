@@ -517,6 +517,9 @@ class _DashboadPageState extends State<DashboadPage> {
     if (state is RecentTransactionsFetchedState) {
       _recentTransactions = state.bills;
     }
+    if(state is EmployeeDeletedState){
+       SnackBarHelper.showSuccess(context, "Employee Deleted");
+    }
   }
 
   void _getAllTransactionsValue() {
@@ -690,6 +693,7 @@ class _DashboadPageState extends State<DashboadPage> {
                 return Container(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const CircleAvatar(
                         backgroundColor: greyLightest,
@@ -698,9 +702,7 @@ class _DashboadPageState extends State<DashboadPage> {
                           color: greyLight,
                         ),
                       ),
-                      const SizedBox(
-                        width: 8,
-                      ),
+                     
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -717,6 +719,14 @@ class _DashboadPageState extends State<DashboadPage> {
                           ),
                         ],
                       ),
+                      IconButton(onPressed: ()async{
+                        final valid=await _showDeleteEmployeeDialog();
+                        if(valid!=null && valid){
+                          _dashBoardBloc.add(DeleteEmployeeEvent(employee: _employeeList[index]));
+                        }
+
+                        
+                      }, icon: const Icon(Icons.delete,color: Colors.red,))
                     ],
                   ),
                 );
@@ -1445,424 +1455,13 @@ class _DashboadPageState extends State<DashboadPage> {
                     ],
                   ),
                   TextButton(
-                    onPressed: () {
-                      showDialog(
-                        barrierDismissible: false,
-                        context: context,
-                        builder: (context) {
-                          String selectedPaymentMode = AppStrings.cash;
+                    onPressed: ()async {
+                      final valid = await _showAdminPasswordDialog();
 
-                          DateTime date = DateTime.now();
-                          TextEditingController amountController =
-                              TextEditingController();
-                          TextEditingController dateText =
-                              TextEditingController(
-                                  text: DateHelper.convertDateToString(date));
-                          // ignore: unused_local_variable
-                          List<String> expenseList = [
-                            'Electricty',
-                            'Petrol',
-                            'Water',
-                            'Wifi',
-                            'Salary'
-                          ];
-                          bool isAddCash = true;
-                          bool isLoading = false;
-                          FocusNode dateFocusNode = FocusNode();
-                          FocusNode amountFocusNode = FocusNode();
-                          FocusNode paymentTypeFocusNode = FocusNode();
-
-                          return AlertDialog(
-                            backgroundColor: appBgColorLight,
-                            content: StatefulBuilder(
-                              builder:
-                                  (BuildContext context, StateSetter setState) {
-                                return BlocListener<DashBoardBloc,
-                                    DashBoardState>(
-                                  listener: (context, state) {
-                                    if (state is CashAdjustmentLoadingState) {
-                                      isLoading = state.isLoading;
-                                    }
-                                    if (state is CashAdjustmentCreatedState) {
-                                      context.pop();
-                                      SnackBarHelper.showSuccess(
-                                          context, 'Cash Adjusted');
-                                      _dashBoardBloc
-                                          .add(FetchTransactionsListEvent());
-                                    }
-                                  },
-                                  child: Container(
-                                    width:
-                                        MediaQuery.of(context).size.width * 0.3,
-                                    padding: const EdgeInsets.all(8),
-                                    child: Form(
-                                      key: _addExpenseFormKey,
-                                      child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            const Text(
-                                              'Adjust Cash',
-                                              style: TextStyle(
-                                                color: appWhite,
-                                                fontSize: 21,
-                                              ),
-                                            ),
-                                            const SizedBox(
-                                              height: 16,
-                                            ),
-                                            Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.spaceEvenly,
-                                              children: [
-                                                Expanded(
-                                                  child: InkWell(
-                                                    onTap: () {
-                                                      if (isAddCash) {
-                                                        return;
-                                                      } else {
-                                                        isAddCash = !isAddCash;
-                                                      }
-                                                      setState(() {});
-                                                    },
-                                                    child: AnimatedContainer(
-                                                      duration: const Duration(
-                                                          milliseconds: 200),
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          vertical: 8,
-                                                          horizontal: 16),
-                                                      decoration: BoxDecoration(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(5),
-                                                          color: isAddCash
-                                                              ? Colors.green
-                                                                  .shade500
-                                                              : appBgColorLight,
-                                                          border: !isAddCash
-                                                              ? Border.all(
-                                                                  color: Colors
-                                                                      .green
-                                                                      .shade500)
-                                                              : null),
-                                                      child: Row(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .center,
-                                                        children: [
-                                                          Text(
-                                                            'Add Cash',
-                                                            style: TextStyle(
-                                                                color: isAddCash
-                                                                    ? appWhite
-                                                                    : Colors
-                                                                        .green
-                                                                        .shade500),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 8,
-                                                          ),
-                                                          if (isAddCash)
-                                                            CircleAvatar(
-                                                              backgroundColor:
-                                                                  Colors.green
-                                                                      .shade50,
-                                                              radius: 12,
-                                                              child: const Icon(
-                                                                Icons
-                                                                    .done_rounded,
-                                                                color: Colors
-                                                                    .green,
-                                                                size: 16,
-                                                              ),
-                                                            )
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(
-                                                  width: 16,
-                                                ),
-                                                Expanded(
-                                                  child: InkWell(
-                                                    onTap: () {
-                                                      isAddCash = !isAddCash;
-                                                      setState(() {});
-                                                    },
-                                                    child: AnimatedContainer(
-                                                      duration: const Duration(
-                                                          milliseconds: 200),
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          vertical: 8,
-                                                          horizontal: 16),
-                                                      decoration: BoxDecoration(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(5),
-                                                          color: !isAddCash
-                                                              ? Colors
-                                                                  .red.shade700
-                                                              : appBgColorLight,
-                                                          border: isAddCash
-                                                              ? Border.all(
-                                                                  color: Colors
-                                                                      .red
-                                                                      .shade700)
-                                                              : null),
-                                                      child: Row(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .center,
-                                                        children: [
-                                                          Text(
-                                                            'Reduce Cash',
-                                                            style: TextStyle(
-                                                                color: !isAddCash
-                                                                    ? appWhite
-                                                                    : Colors.red
-                                                                        .shade700),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 8,
-                                                          ),
-                                                          if (!isAddCash)
-                                                            CircleAvatar(
-                                                              backgroundColor:
-                                                                  Colors.green
-                                                                      .shade50,
-                                                              radius: 12,
-                                                              child: const Icon(
-                                                                Icons
-                                                                    .done_rounded,
-                                                                color:
-                                                                    Colors.red,
-                                                                size: 16,
-                                                              ),
-                                                            )
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(
-                                              height: 16,
-                                            ),
-                                            textFormField(
-                                                focusNode: amountFocusNode,
-                                                controller: amountController,
-                                                style: const TextStyle(
-                                                    color: appWhite),
-                                                hintStyle: const TextStyle(
-                                                    color: appGreyMedium),
-                                                maxLines: 1,
-                                                minLines: 1,
-                                                hintText:
-                                                    "Enter Amount to ${isAddCash ? "add" : "reduce"}",
-                                                inputFormatters: [
-                                                  FilteringTextInputFormatter
-                                                      .allow(RegExp(
-                                                          r'^\d+\.?\d{0,2}')),
-                                                ],
-                                                onChanged: (val) {},
-                                                onEditingComplete: () {
-                                                  amountFocusNode.nextFocus();
-                                                },
-                                                validator: (val) {
-                                                  if (val == null ||
-                                                      val.isEmpty) {
-                                                    return 'Mandatory';
-                                                  }
-                                                  return null;
-                                                }),
-                                            const SizedBox(
-                                              height: 16,
-                                            ),
-                                            TextFormField(
-                                              focusNode: dateFocusNode,
-                                              controller: dateText,
-                                              onTap: () async {
-                                                FocusScope.of(context)
-                                                    .requestFocus(FocusNode());
-
-                                                date = await showDatePicker(
-                                                        context: context,
-                                                        initialDate:
-                                                            DateTime.now(),
-                                                        firstDate:
-                                                            DateTime(1900),
-                                                        lastDate:
-                                                            DateTime(2100)) ??
-                                                    DateTime.now();
-
-                                                dateText.text = DateHelper
-                                                    .convertDateToString(date);
-                                              },
-                                              onEditingComplete: () {
-                                                dateFocusNode.nextFocus();
-                                              },
-                                              cursorColor: appRed,
-                                              style: const TextStyle(
-                                                  color: appWhite),
-                                              decoration: const InputDecoration(
-                                                  contentPadding:
-                                                      EdgeInsets.symmetric(
-                                                          vertical: 0,
-                                                          horizontal: 8),
-                                                  hintStyle: TextStyle(
-                                                      color: appGreyMedium),
-                                                  border: OutlineInputBorder(),
-                                                  focusedBorder:
-                                                      OutlineInputBorder(
-                                                          borderSide: BorderSide(
-                                                              color: appWhite)),
-                                                  enabledBorder:
-                                                      OutlineInputBorder(
-                                                          borderSide:
-                                                              BorderSide(
-                                                                  color:
-                                                                      appGrey)),
-                                                  hintText: 'Date'),
-                                            ),
-                                            const SizedBox(
-                                              height: 16,
-                                            ),
-                                            AppDropdownInput<String?>(
-                                              focusNode: paymentTypeFocusNode,
-                                              hintText: "Payment mode",
-                                              fillColor:
-                                                  appWhite.withOpacity(0.1),
-                                              style: const TextStyle(
-                                                  color: appWhite),
-                                              dropdownColor: appGrey,
-                                              options: AppLists.paymentMode,
-                                              value: selectedPaymentMode,
-                                              onChanged: (String? value) {
-                                                setState(() {
-                                                  selectedPaymentMode = value!;
-                                                });
-                                                paymentTypeFocusNode
-                                                    .nextFocus();
-                                              },
-                                              getLabel: (String? value) =>
-                                                  value ?? "",
-                                            ),
-                                            const SizedBox(
-                                              height: 16,
-                                            ),
-                                            Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.end,
-                                              children: [
-                                                TextButton(
-                                                  onPressed: () {
-                                                    context.pop();
-                                                  },
-                                                  child: const Padding(
-                                                    padding:
-                                                        EdgeInsets.symmetric(
-                                                            horizontal: 16),
-                                                    child: Text(
-                                                      AppStrings.cancel,
-                                                      style: TextStyle(
-                                                          color: greyLight),
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(
-                                                  width: 8,
-                                                ),
-                                                TextButton(
-                                                  style: ButtonStyle(
-                                                    backgroundColor:
-                                                        MaterialStateProperty
-                                                            .all<Color>(
-                                                                primaryColor),
-                                                    shape: MaterialStateProperty
-                                                        .all<
-                                                            RoundedRectangleBorder>(
-                                                      RoundedRectangleBorder(
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(5.0),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  onPressed: () {
-                                                    if (_addExpenseFormKey
-                                                        .currentState!
-                                                        .validate()) {
-                                                      final bill = Bill(
-                                                          invoiceDate: date,
-                                                          invoiceId: Utils
-                                                              .generateBillNumber(),
-                                                          billGeneratedBy:
-                                                              AppStrings.admin,
-                                                          transactionCompleted:
-                                                              true,
-                                                          paymentMode:
-                                                              selectedPaymentMode,
-                                                          transactionType:
-                                                              AppStrings
-                                                                  .cashAdjustment,
-                                                          paidAmount:
-                                                              amountController
-                                                                  .text,
-                                                          grandTotal:
-                                                              amountController
-                                                                  .text,
-                                                          items: [
-                                                            Item(
-                                                              itemId: isAddCash
-                                                                  ? AppStrings
-                                                                      .cashAdded
-                                                                  : AppStrings
-                                                                      .cashReduced,
-                                                              itemName: isAddCash
-                                                                  ? AppStrings
-                                                                      .cashAdded
-                                                                  : AppStrings
-                                                                      .cashReduced,
-                                                            )
-                                                          ]);
-
-                                                      // log(bill.toJson().toString());
-
-                                                      _dashBoardBloc.add(
-                                                          AdjustCashEvent(
-                                                              bill: bill));
-                                                    }
-                                                  },
-                                                  child: Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 16),
-                                                    child: isLoading
-                                                        ? const CircularProgressIndicator()
-                                                        : const Text(
-                                                            'Adjust',
-                                                            style: TextStyle(
-                                                                color: Colors
-                                                                    .white),
-                                                          ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ]),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          );
-                        },
-                      );
+                      if(valid!=null && valid){
+                        _showCashAdjustmentDialog();
+                      }
+                      
                     },
                     child: const Text(
                       'Adjust',
@@ -1939,6 +1538,426 @@ class _DashboadPageState extends State<DashboadPage> {
             ),
           ],
         ));
+  }
+
+  Future<dynamic> _showCashAdjustmentDialog() {
+    return showDialog(
+                      barrierDismissible: false,
+                      context: context,
+                      builder: (context) {
+                        String selectedPaymentMode = AppStrings.cash;
+
+                        DateTime date = DateTime.now();
+                        TextEditingController amountController =
+                            TextEditingController();
+                        TextEditingController dateText =
+                            TextEditingController(
+                                text: DateHelper.convertDateToString(date));
+                        // ignore: unused_local_variable
+                        List<String> expenseList = [
+                          'Electricty',
+                          'Petrol',
+                          'Water',
+                          'Wifi',
+                          'Salary'
+                        ];
+                        bool isAddCash = true;
+                        bool isLoading = false;
+                        FocusNode dateFocusNode = FocusNode();
+                        FocusNode amountFocusNode = FocusNode();
+                        FocusNode paymentTypeFocusNode = FocusNode();
+
+                        return AlertDialog(
+                          backgroundColor: appBgColorLight,
+                          content: StatefulBuilder(
+                            builder:
+                                (BuildContext context, StateSetter setState) {
+                              return BlocListener<DashBoardBloc,
+                                  DashBoardState>(
+                                listener: (context, state) {
+                                  if (state is CashAdjustmentLoadingState) {
+                                    isLoading = state.isLoading;
+                                  }
+                                  if (state is CashAdjustmentCreatedState) {
+                                    context.pop();
+                                    SnackBarHelper.showSuccess(
+                                        context, 'Cash Adjusted');
+                                    _dashBoardBloc
+                                        .add(FetchTransactionsListEvent());
+                                  }
+                                },
+                                child: Container(
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.3,
+                                  padding: const EdgeInsets.all(8),
+                                  child: Form(
+                                    key: _addExpenseFormKey,
+                                    child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Adjust Cash',
+                                            style: TextStyle(
+                                              color: appWhite,
+                                              fontSize: 21,
+                                            ),
+                                          ),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceEvenly,
+                                            children: [
+                                              Expanded(
+                                                child: InkWell(
+                                                  onTap: () {
+                                                    if (isAddCash) {
+                                                      return;
+                                                    } else {
+                                                      isAddCash = !isAddCash;
+                                                    }
+                                                    setState(() {});
+                                                  },
+                                                  child: AnimatedContainer(
+                                                    duration: const Duration(
+                                                        milliseconds: 200),
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        vertical: 8,
+                                                        horizontal: 16),
+                                                    decoration: BoxDecoration(
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(5),
+                                                        color: isAddCash
+                                                            ? Colors.green
+                                                                .shade500
+                                                            : appBgColorLight,
+                                                        border: !isAddCash
+                                                            ? Border.all(
+                                                                color: Colors
+                                                                    .green
+                                                                    .shade500)
+                                                            : null),
+                                                    child: Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      children: [
+                                                        Text(
+                                                          'Add Cash',
+                                                          style: TextStyle(
+                                                              color: isAddCash
+                                                                  ? appWhite
+                                                                  : Colors
+                                                                      .green
+                                                                      .shade500),
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 8,
+                                                        ),
+                                                        if (isAddCash)
+                                                          CircleAvatar(
+                                                            backgroundColor:
+                                                                Colors.green
+                                                                    .shade50,
+                                                            radius: 12,
+                                                            child: const Icon(
+                                                              Icons
+                                                                  .done_rounded,
+                                                              color: Colors
+                                                                  .green,
+                                                              size: 16,
+                                                            ),
+                                                          )
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(
+                                                width: 16,
+                                              ),
+                                              Expanded(
+                                                child: InkWell(
+                                                  onTap: () {
+                                                    isAddCash = !isAddCash;
+                                                    setState(() {});
+                                                  },
+                                                  child: AnimatedContainer(
+                                                    duration: const Duration(
+                                                        milliseconds: 200),
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        vertical: 8,
+                                                        horizontal: 16),
+                                                    decoration: BoxDecoration(
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(5),
+                                                        color: !isAddCash
+                                                            ? Colors
+                                                                .red.shade700
+                                                            : appBgColorLight,
+                                                        border: isAddCash
+                                                            ? Border.all(
+                                                                color: Colors
+                                                                    .red
+                                                                    .shade700)
+                                                            : null),
+                                                    child: Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      children: [
+                                                        Text(
+                                                          'Reduce Cash',
+                                                          style: TextStyle(
+                                                              color: !isAddCash
+                                                                  ? appWhite
+                                                                  : Colors.red
+                                                                      .shade700),
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 8,
+                                                        ),
+                                                        if (!isAddCash)
+                                                          CircleAvatar(
+                                                            backgroundColor:
+                                                                Colors.green
+                                                                    .shade50,
+                                                            radius: 12,
+                                                            child: const Icon(
+                                                              Icons
+                                                                  .done_rounded,
+                                                              color:
+                                                                  Colors.red,
+                                                              size: 16,
+                                                            ),
+                                                          )
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          textFormField(
+                                              focusNode: amountFocusNode,
+                                              controller: amountController,
+                                              style: const TextStyle(
+                                                  color: appWhite),
+                                              hintStyle: const TextStyle(
+                                                  color: appGreyMedium),
+                                              maxLines: 1,
+                                              minLines: 1,
+                                              hintText:
+                                                  "Enter Amount to ${isAddCash ? "add" : "reduce"}",
+                                              inputFormatters: [
+                                                FilteringTextInputFormatter
+                                                    .allow(RegExp(
+                                                        r'^\d+\.?\d{0,2}')),
+                                              ],
+                                              onChanged: (val) {},
+                                              onEditingComplete: () {
+                                                amountFocusNode.nextFocus();
+                                              },
+                                              validator: (val) {
+                                                if (val == null ||
+                                                    val.isEmpty) {
+                                                  return 'Mandatory';
+                                                }
+                                                return null;
+                                              }),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          TextFormField(
+                                            focusNode: dateFocusNode,
+                                            controller: dateText,
+                                            onTap: () async {
+                                              FocusScope.of(context)
+                                                  .requestFocus(FocusNode());
+
+                                              date = await showDatePicker(
+                                                      context: context,
+                                                      initialDate:
+                                                          DateTime.now(),
+                                                      firstDate:
+                                                          DateTime(1900),
+                                                      lastDate:
+                                                          DateTime(2100)) ??
+                                                  DateTime.now();
+
+                                              dateText.text = DateHelper
+                                                  .convertDateToString(date);
+                                            },
+                                            onEditingComplete: () {
+                                              dateFocusNode.nextFocus();
+                                            },
+                                            cursorColor: appRed,
+                                            style: const TextStyle(
+                                                color: appWhite),
+                                            decoration: const InputDecoration(
+                                                contentPadding:
+                                                    EdgeInsets.symmetric(
+                                                        vertical: 0,
+                                                        horizontal: 8),
+                                                hintStyle: TextStyle(
+                                                    color: appGreyMedium),
+                                                border: OutlineInputBorder(),
+                                                focusedBorder:
+                                                    OutlineInputBorder(
+                                                        borderSide: BorderSide(
+                                                            color: appWhite)),
+                                                enabledBorder:
+                                                    OutlineInputBorder(
+                                                        borderSide:
+                                                            BorderSide(
+                                                                color:
+                                                                    appGrey)),
+                                                hintText: 'Date'),
+                                          ),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          AppDropdownInput<String?>(
+                                            focusNode: paymentTypeFocusNode,
+                                            hintText: "Payment mode",
+                                            fillColor:
+                                                appWhite.withOpacity(0.1),
+                                            style: const TextStyle(
+                                                color: appWhite),
+                                            dropdownColor: appGrey,
+                                            options: AppLists.paymentMode,
+                                            value: selectedPaymentMode,
+                                            onChanged: (String? value) {
+                                              setState(() {
+                                                selectedPaymentMode = value!;
+                                              });
+                                              paymentTypeFocusNode
+                                                  .nextFocus();
+                                            },
+                                            getLabel: (String? value) =>
+                                                value ?? "",
+                                          ),
+                                          const SizedBox(
+                                            height: 16,
+                                          ),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.end,
+                                            children: [
+                                              TextButton(
+                                                onPressed: () {
+                                                  context.pop();
+                                                },
+                                                child: const Padding(
+                                                  padding:
+                                                      EdgeInsets.symmetric(
+                                                          horizontal: 16),
+                                                  child: Text(
+                                                    AppStrings.cancel,
+                                                    style: TextStyle(
+                                                        color: greyLight),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(
+                                                width: 8,
+                                              ),
+                                              TextButton(
+                                                style: ButtonStyle(
+                                                  backgroundColor:
+                                                      MaterialStateProperty
+                                                          .all<Color>(
+                                                              primaryColor),
+                                                  shape: MaterialStateProperty
+                                                      .all<
+                                                          RoundedRectangleBorder>(
+                                                    RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius
+                                                              .circular(5.0),
+                                                    ),
+                                                  ),
+                                                ),
+                                                onPressed: () {
+                                                  if (_addExpenseFormKey
+                                                      .currentState!
+                                                      .validate()) {
+                                                    final bill = Bill(
+                                                        invoiceDate: date,
+                                                        invoiceId: Utils
+                                                            .generateBillNumber(),
+                                                        billGeneratedBy:
+                                                            AppStrings.admin,
+                                                        transactionCompleted:
+                                                            true,
+                                                        paymentMode:
+                                                            selectedPaymentMode,
+                                                        transactionType:
+                                                            AppStrings
+                                                                .cashAdjustment,
+                                                        paidAmount:
+                                                            amountController
+                                                                .text,
+                                                        grandTotal:
+                                                            amountController
+                                                                .text,
+                                                        items: [
+                                                          Item(
+                                                            itemId: isAddCash
+                                                                ? AppStrings
+                                                                    .cashAdded
+                                                                : AppStrings
+                                                                    .cashReduced,
+                                                            itemName: isAddCash
+                                                                ? AppStrings
+                                                                    .cashAdded
+                                                                : AppStrings
+                                                                    .cashReduced,
+                                                          )
+                                                        ]);
+
+                                                    // log(bill.toJson().toString());
+
+                                                    _dashBoardBloc.add(
+                                                        AdjustCashEvent(
+                                                            bill: bill));
+                                                  }
+                                                },
+                                                child: Padding(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 16),
+                                                  child: isLoading
+                                                      ? const CircularProgressIndicator()
+                                                      : const Text(
+                                                          'Adjust',
+                                                          style: TextStyle(
+                                                              color: Colors
+                                                                  .white),
+                                                        ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ]),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    );
   }
 
   Widget _buildExpensesWidget(BuildContext context) {
@@ -2427,6 +2446,258 @@ class _DashboadPageState extends State<DashboadPage> {
           )),
     );
   }
+
+Future<bool?> _showDeleteEmployeeDialog() {
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+    bool isPasswordVisible = false;
+    return showDialog<bool?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(builder: (BuildContext context, setState) {
+          return BlocConsumer<DashBoardBloc, DashBoardState>(
+            listener: (context, state) {
+              if (state is AdminPasswordLoadingState) {
+                if (state.isLoading) {
+                  loading = state.isLoading;
+                }
+              }
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                  loading = false;
+                  Navigator.pop(context, true);
+                } else {
+                  invalidState = true;
+                  loading = false;
+                }
+              }
+              if (state is DashBoardErrorState) {
+                loading = false;
+              }
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appBgColorLight,
+                title: const Text(
+                  'Delete Employee Record?',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
+                            const Text(
+                              'Enter Password To Proceed',
+                              style: TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            textFormField(
+                                autofocus: true,
+                                controller: adminPasswordController,
+                                hintText: AppStrings.adminPassword,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                obscureText: !isPasswordVisible,
+                                suffixIcon: InkWell(
+                                  onTap: () {
+                                    isPasswordVisible = !isPasswordVisible;
+                                    setState(() {});
+                                  },
+                                  child: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                onChanged: (password) {},
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return ErrorMessages.requiredField;
+                                  }
+
+                                  return null;
+                                }),
+                            if (invalidState) ...[
+                              const Text(
+                                ErrorMessages.wrongPassword,
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ]
+                          ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () {
+                        Navigator.pop(context, false);
+                      },
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      )),
+                  TextButton(
+                      onPressed: () {
+                        if (adminPasswordController.text.isNotEmpty) {
+                          _dashBoardBloc.add(GetAdminPasswordEvent(
+                            adminPassword: adminPasswordController.text.trim(),
+                          ));
+                        }
+                      },
+                      child: const Text(
+                        'Delete',
+                        style: TextStyle(color: Colors.red),
+                      )),
+                ],
+              );
+            },
+          );
+        });
+      },
+    );
+  }
+Future<bool?> _showAdminPasswordDialog() {
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+    bool isPasswordVisible = false;
+    return showDialog<bool?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(builder: (BuildContext context, setState) {
+          return BlocConsumer<DashBoardBloc, DashBoardState>(
+            listener: (context, state) {
+              if (state is AdminPasswordLoadingState) {
+                if (state.isLoading) {
+                  loading = state.isLoading;
+                }
+              }
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                  loading = false;
+                  Navigator.pop(context, true);
+                } else {
+                  invalidState = true;
+                  loading = false;
+                }
+              }
+              if (state is DashBoardErrorState) {
+                loading = false;
+              }
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appBgColorLight,
+                title: const Text(
+                  'Allow Access?',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
+                            const Text(
+                              'Enter Password To Proceed',
+                              style: TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            textFormField(
+                                autofocus: true,
+                                controller: adminPasswordController,
+                                hintText: AppStrings.adminPassword,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                obscureText: !isPasswordVisible,
+                                suffixIcon: InkWell(
+                                  onTap: () {
+                                    isPasswordVisible = !isPasswordVisible;
+                                    setState(() {});
+                                  },
+                                  child: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                onChanged: (password) {},
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return ErrorMessages.requiredField;
+                                  }
+
+                                  return null;
+                                }),
+                            if (invalidState) ...[
+                              const Text(
+                                ErrorMessages.wrongPassword,
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ]
+                          ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () {
+                        Navigator.pop(context, false);
+                      },
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      )),
+                  TextButton(
+                      onPressed: () {
+                        if (adminPasswordController.text.isNotEmpty) {
+                          _dashBoardBloc.add(GetAdminPasswordEvent(
+                            adminPassword: adminPasswordController.text.trim(),
+                          ));
+                        }
+                      },
+                      child: const Text(
+                        'Allow Access',
+                        style: TextStyle(color: Colors.amber),
+                      )),
+                ],
+              );
+            },
+          );
+        });
+      },
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {

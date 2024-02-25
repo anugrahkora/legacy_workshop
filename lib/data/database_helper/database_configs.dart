@@ -3,6 +3,7 @@ class DatabaseConfigs {
   static const itemsTable = 'items';
   static const invoiceItemsTable = 'invoiceItems';
   static const partialPaymentsTable = 'partialPayments';
+  static const employeesTable = 'employees';
 
   static const createItemsTableQuery = '''
   CREATE TABLE $itemsTable (
@@ -76,6 +77,17 @@ CREATE TABLE $partialPaymentsTable (
   invoiceId TEXT,
   amount TEXT NULL,
   paymentMode TEXT NULL
+)
+''';
+  static const createEmployeesTableQuery = '''
+CREATE TABLE $employeesTable (
+ employeeId  TEXT PRIMARY KEY,
+  employeeName TEXT,
+  dob TEXT NULL,
+  mobileNumber TEXT NULL
+  email TEXT NULL
+  address TEXT NULL
+  salary TEXT NULL
 )
 ''';
 }

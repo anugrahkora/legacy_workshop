@@ -1,11 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
-import 'package:legacy_workshop/domain/entities/employee_entity.dart';
 import 'package:legacy_workshop/domain/repositories/employee_repository/employee_repository.dart';
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/employee_bloc/employee_events.dart';
@@ -18,6 +15,7 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
       {required this.employeeRepository, required this.prefsRepo}) {
     on<FetchEmployeesEvent>(_fetchEmployees);
     on<CreateNewEmployeeEvent>(_createNewEmployee);
+    on<DeleteEmployeeEvent>(_deleteEmployee);
   }
   final repository = DisksRepository();
   List<Disk> disks = [];
@@ -63,5 +61,9 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
       emit(EmployeesPageErrorState(e.toString()));
     }
     emit(EmployeesPageLoadingState(false));
+  }
+
+  FutureOr<void> _deleteEmployee(DeleteEmployeeEvent event, Emitter<EmployeeState> emit)async {
+    
   }
 }

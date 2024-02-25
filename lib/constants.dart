@@ -195,5 +195,5 @@ class BillConstants {
 """;
 
   static const footerText = 'Please Check your bill before leaving the shop';
-  static const thankyouNote = 'Thankyou for shopping with us';
+  static const thankyouNote = 'Thank you for shopping with us';
 }

@@ -31,6 +31,7 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     on<GetAdminPasswordEvent>(_getAdminPassword);
     on<GetBrandsListEvent>(_getBrandsList);
     on<GetCatrgoryListEvent>(_getCategoryList);
+    on<DeletePartsEvent>(_deletePartsEvent);
   }
 
   Future<String?> _fetchPrimaryDirectory() async {
@@ -251,5 +252,20 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
       emit(PartsErrorState(e.toString()));
     }
     emit(PartsLoadingState(false));
+  }
+
+  FutureOr<void> _deletePartsEvent(DeletePartsEvent event, Emitter<PartsState> emit) async{
+    emit(PartsDeleteLoadingState(true));
+    try {
+       await partsRepository.deleteItem( event.item).then((deleted) {
+          if (deleted) {
+            add(FetchPartsListEvent());
+            emit(PartDeleteSuccessState());
+          }
+        });
+    } catch (e) {
+      emit(PartsErrorState(e.toString()));
+    }
+    emit(PartsDeleteLoadingState(false));
   }
 }

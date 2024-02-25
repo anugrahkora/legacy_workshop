@@ -284,4 +284,34 @@ class PartsApiImpl extends PartsApi {
       throw Exception(AppStrings.operationFailed);
     }
   }
+  
+  @override
+  Future<bool> deleteItem(Item item) async{
+    bool res = false;
+    try {
+      final path = await _fetchPrimaryDirectory();
+      final backupPath = await _fetchBackupDirectory();
+      if (path != null && backupPath != null) {
+        final Directory appDocumentsDir = Directory('$path/$appFolderName');
+        final Directory backupDir = Directory('$backupPath/$backupFolder');
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+        String bkPath = p.join(
+          backupDir.path,
+          databaseFolderName,
+        );
+        final dbItem = DbItem.fromJson(item.toJson());
+        await DatabaseHelper.deleteItem(dbPath, bkPath, dbItem, item.itemId)
+            .then((value) {
+          res = true;
+        });
+      }
+
+      return res;
+    } on Exception catch (e) {
+      throw Exception(e.toString());
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
 }

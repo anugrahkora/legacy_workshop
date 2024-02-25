@@ -15,3 +15,13 @@ class CreateNewEmployeeEvent extends EmployeeEvent{
 
   CreateNewEmployeeEvent({required this.newEmployee});
 }
+
+class DeleteEmployeeEvent extends EmployeeEvent{
+  final Employee employee;
+
+  DeleteEmployeeEvent({required this.employee});
+}
+
+class EmployeeDeletionSuccessState extends EmployeeEvent{
+  
+}

@@ -1082,6 +1082,7 @@ class _BillsPageState extends State<BillsPage> {
         (((double.tryParse(_bills[_selectedBillIndex].subTotal ?? '0') ?? 0) -
                 ((double.tryParse(_roundOffController.text) ?? 0))))
             .toStringAsFixed(2);
+           
 
     _cashController.text = _grandTotalController.text;
     _saveBill();
@@ -3080,6 +3081,11 @@ class _BillsPageState extends State<BillsPage> {
                                         ),
                                         Text(
                                           item.itemId,
+                                          style: const TextStyle(
+                                              fontSize: 15, color: appWhite),
+                                        ),
+                                        Text(
+                                        Utils.parseString(item.location),
                                           style: const TextStyle(
                                               fontSize: 15, color: appWhite),
                                         ),

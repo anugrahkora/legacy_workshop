@@ -87,3 +87,20 @@ class SalesReportCreatedState extends DashBoardState {
 
   SalesReportCreatedState({required this.dir});
 }
+
+class EmployeeDeletedState extends DashBoardState{
+
+}
+
+class AdminPasswordLoadingState extends DashBoardState{
+  final bool isLoading;
+
+  AdminPasswordLoadingState(this.isLoading);
+}
+
+class AdminPasswordState extends DashBoardState{
+  final bool isValid;
+
+  AdminPasswordState({required this.isValid});
+}
+

@@ -29,6 +29,11 @@ class CreateNewEmployeeEvent extends DashBoardEvent {
 
   CreateNewEmployeeEvent({required this.newEmployee});
 }
+class DeleteEmployeeEvent extends DashBoardEvent {
+  final Employee employee;
+
+  DeleteEmployeeEvent({required this.employee});
+}
 
 class GenerateSalesReportEvent extends DashBoardEvent{
   final List<Bill> bills;
@@ -38,3 +43,9 @@ class GenerateSalesReportEvent extends DashBoardEvent{
 }
 
 class FetchRecentSalesTransactionsEvent extends DashBoardEvent {}
+
+class GetAdminPasswordEvent extends DashBoardEvent{
+  final String adminPassword;
+
+  GetAdminPasswordEvent({required this.adminPassword});
+}

@@ -86,4 +86,13 @@ class PartsRepositoryImpl implements PartsRepository {
       rethrow;
     }
   }
+  
+  @override
+  Future<bool> deleteItem(Item item) {
+   try {
+      return partsApiImpl.deleteItem( item);
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

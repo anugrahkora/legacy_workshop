@@ -105,7 +105,9 @@ class _PartsPageState extends State<PartsPage> {
   int _partsTraversalIndex = 0;
   bool _canEdit = false;
   bool _hasEdited = false;
+  bool _isPurchasePriceVisible=false;
   bool _updateLoading = false;
+  bool _deleteLoading = false;
   List<String> _discountTypes = ['%', 'Price'];
   List<String> _brands=[];
   List<String> _category=[];
@@ -302,6 +304,7 @@ class _PartsPageState extends State<PartsPage> {
       _lowStockItemCount = _getLowStockItemsCount(_itemList);
 
       _stockValue = Utils.getStockValue(_itemList);
+      _isPurchasePriceVisible=false;
     }
     if (state is PartsLoadingState) {
       _isLoading = state.isLoading;
@@ -333,6 +336,12 @@ class _PartsPageState extends State<PartsPage> {
     }
     if(state is CateogryListFetchedState){
       _category=state.category;
+    }
+    if(state is PartsDeleteLoadingState){
+      _deleteLoading=state.isLoading;
+    }
+    if(state is PartDeleteSuccessState){
+      SnackBarHelper.showSuccess(context, "Item Deleted");
     }
   }
 
@@ -2379,6 +2388,14 @@ class _PartsPageState extends State<PartsPage> {
                                 ],
                                 controller: _mopEditTextController,
                                 label: 'Purchase Price',
+                                obscureText:  !_isPurchasePriceVisible,
+                                suffixIcon:IconButton(onPressed: (){
+
+                                  _isPurchasePriceVisible=!_isPurchasePriceVisible;
+                                  setState(() {
+                                    
+                                  });
+                                }, icon: _isPurchasePriceVisible? const Icon(Icons.visibility,color: appWhite,): const Icon(Icons.visibility_off,color: appWhite)) ,
                                 value: _selectedItem?.mop),
                           ),
                           Expanded(
@@ -2456,35 +2473,60 @@ class _PartsPageState extends State<PartsPage> {
                 ),
               ),
               if (_selectedItem != null)
-                FloatingActionButton.extended(
-                  backgroundColor: _canEdit ? secondaryColor1 : primaryColor,
-                  onPressed: () async {
-                    if (_canEdit && _hasEdited) {
-                      _canEdit = false;
-                      _hasEdited = false;
-                      _onUpdate();
-                    } else if (_canEdit && !_hasEdited) {
-                      _canEdit = false;
-                      _hasEdited = false;
-                    } else if (!_canEdit && !_hasEdited) {
-                      final valid =
-                          await _showDeleteSelectedTransactionDialog();
-                      if (valid != null && valid) {
-                        _canEdit = true;
-                      }
-                    }
-                    setState(() {});
-                  },
-                  icon: _canEdit
-                      ? const Icon(Icons.done)
-                      : const Icon(Icons.edit),
-                  label: _updateLoading
-                      ? const CircularProgressIndicator(
-                          color: Colors.white,
-                        )
-                      : _canEdit
-                          ? const Text('Save')
-                          : const Text('Edit'),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                     FloatingActionButton.extended(
+                      backgroundColor: Colors.redAccent.shade200,
+                      onPressed: () async {
+                       final valid =
+                              await _showDeletePartDialog();
+                          if (valid != null && valid && _selectedItem!=null) {
+                            _partsBloc.add(DeletePartsEvent(item: _selectedItem!));
+                          }
+                        setState(() {});
+                      },
+                      icon: _canEdit
+                          ? const Icon(Icons.done)
+                          : const Icon(Icons.edit),
+                      label: _deleteLoading
+                          ? const CircularProgressIndicator(
+                              color: Colors.white,
+                            )
+                          :  const Text('Delete'),
+                    ),
+                     const SizedBox(width: 16,),
+                    FloatingActionButton.extended(
+                      backgroundColor: _canEdit ? secondaryColor1 : primaryColor,
+                      onPressed: () async {
+                        if (_canEdit && _hasEdited) {
+                          _canEdit = false;
+                          _hasEdited = false;
+                          _onUpdate();
+                        } else if (_canEdit && !_hasEdited) {
+                          _canEdit = false;
+                          _hasEdited = false;
+                        } else if (!_canEdit && !_hasEdited) {
+                          final valid =
+                              await _showEditTransactionDialog();
+                          if (valid != null && valid) {
+                            _canEdit = true;
+                          }
+                        }
+                        setState(() {});
+                      },
+                      icon: _canEdit
+                          ? const Icon(Icons.done)
+                          : const Icon(Icons.edit),
+                      label: _updateLoading
+                          ? const CircularProgressIndicator(
+                              color: Colors.white,
+                            )
+                          : _canEdit
+                              ? const Text('Save')
+                              : const Text('Edit'),
+                    ),
+                  ],
                 )
             ],
           ),
@@ -2493,7 +2535,7 @@ class _PartsPageState extends State<PartsPage> {
     );
   }
 
-  Future<bool?> _showDeleteSelectedTransactionDialog() {
+  Future<bool?> _showEditTransactionDialog() {
     final TextEditingController adminPasswordController =
         TextEditingController();
     bool loading = false;
@@ -2618,6 +2660,131 @@ class _PartsPageState extends State<PartsPage> {
       },
     );
   }
+  Future<bool?> _showDeletePartDialog() {
+    final TextEditingController adminPasswordController =
+        TextEditingController();
+    bool loading = false;
+    bool invalidState = false;
+    bool isPasswordVisible = false;
+    return showDialog<bool?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(builder: (BuildContext context, setState) {
+          return BlocConsumer<PartsBloc, PartsState>(
+            listener: (context, state) {
+              if (state is AdminPasswordLoadingState) {
+                if (state.isLoading) {
+                  loading = state.isLoading;
+                }
+              }
+              if (state is AdminPasswordState) {
+                if (state.isValid) {
+                  loading = false;
+                  Navigator.pop(context, true);
+                } else {
+                  invalidState = true;
+                  loading = false;
+                }
+              }
+              if (state is PartsErrorState) {
+                loading = false;
+              }
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appBgColorLight,
+                title: const Text(
+                  'Delete This part?',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: appWhite.withOpacity(0.1),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: loading
+                        ? [
+                            const AppLoader(),
+                          ]
+                        : [
+                            const Text(
+                              'Enter Password To Proceed',
+                              style: TextStyle(color: appGreyMedium),
+                            ),
+                            const SizedBox(
+                              height: 8,
+                            ),
+                            textFormField(
+                                autofocus: true,
+                                controller: adminPasswordController,
+                                hintText: AppStrings.adminPassword,
+                                style: const TextStyle(color: appWhite),
+                                hintStyle:
+                                    const TextStyle(color: appGreyMedium),
+                                obscureText: !isPasswordVisible,
+                                suffixIcon: InkWell(
+                                  onTap: () {
+                                    isPasswordVisible = !isPasswordVisible;
+                                    setState(() {});
+                                  },
+                                  child: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                    color: appWhite,
+                                  ),
+                                ),
+                                onChanged: (password) {},
+                                validator: (val) {
+                                  if (val == null || val.isEmpty) {
+                                    return ErrorMessages.requiredField;
+                                  }
+
+                                  return null;
+                                }),
+                            if (invalidState) ...[
+                              const Text(
+                                ErrorMessages.wrongPassword,
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ]
+                          ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () {
+                        Navigator.pop(context, false);
+                      },
+                      child: const Text(
+                        AppStrings.cancel,
+                        style: TextStyle(color: greyLight),
+                      )),
+                  TextButton(
+                      onPressed: () {
+                        if (adminPasswordController.text.isNotEmpty) {
+                          _partsBloc.add(GetAdminPasswordEvent(
+                            adminPassword: adminPasswordController.text.trim(),
+                          ));
+                        }
+                      },
+                      child: const Text(
+                        'Delete',
+                        style: TextStyle(color: Colors.red),
+                      )),
+                ],
+              );
+            },
+          );
+        });
+      },
+    );
+  }
 
   Color? getStockColor(int? stock, int? minStock) {
     if (stock != null && minStock != null && stock < minStock) {
@@ -2635,16 +2802,20 @@ class _PartsPageState extends State<PartsPage> {
     Function(String)? onChanged,
     required TextEditingController controller,
     List<TextInputFormatter>? inputFormatters,
+     Widget? suffixIcon,
+     bool obscureText=false,
   }) {
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: _formTextField(
+        obscureText:obscureText ,
         readOnly: readOnly,
         label: label,
         color: color,
         inputFormatters: inputFormatters,
         onChanged: onChanged,
         controller: controller,
+        suffixIcon: suffixIcon,
       ),
     );
   }
@@ -2662,6 +2833,7 @@ class _PartsPageState extends State<PartsPage> {
     List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
     Color? color,
+    bool obscureText=false,
     required bool readOnly,
   }) {
     return Column(
@@ -2681,6 +2853,7 @@ class _PartsPageState extends State<PartsPage> {
           autofocus: autofocus,
           focusNode: focusNode,
           controller: controller,
+          obscureText: obscureText,
           onChanged: onChanged,
           style: const TextStyle(color: appWhite),
           // minLines: minLines,

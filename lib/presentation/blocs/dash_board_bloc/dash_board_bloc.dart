@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:disks_desktop/disks_desktop.dart';
+import 'package:encrypt/encrypt.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
+import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
@@ -13,6 +15,7 @@ import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_event.dart';
 import 'package:legacy_workshop/presentation/blocs/dash_board_bloc/dash_board_state.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
+import 'package:legacy_workshop/utils/encrypt_decrypt.dart';
 import 'package:legacy_workshop/utils/report_helpers.dart';
 
 class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
@@ -37,8 +40,10 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     on<AdjustCashEvent>(_adjustCash);
     on<FetchEmployeesEvent>(_fetchEmployees);
     on<CreateNewEmployeeEvent>(_createEmployee);
+    on<DeleteEmployeeEvent>(_deleteEmployee);
     on<GenerateSalesReportEvent>(_generateSalesReport);
     on<FetchRecentSalesTransactionsEvent>(_fetchRecentSalesTransaction);
+    on<GetAdminPasswordEvent>(_getAdminPassword);
     billBuffer = [];
     partsBuffer = [];
   }
@@ -230,5 +235,55 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
       ));
     }
     emit(FetchTransactionLoadingState(false));
+  }
+
+  FutureOr<void> _deleteEmployee(DeleteEmployeeEvent event, Emitter<DashBoardState> emit) async{
+     emit(DashBoardLoadingState(true));
+
+    try {
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await employeeRepository
+            .deleteEmployee(event.employee, path)
+            .then((deleted) {
+          if (deleted) {
+            emit(EmployeeDeletedState());
+            add(FetchEmployeesEvent());
+          } else {
+            emit(DashBoardErrorState(AppStrings.failed));
+          }
+        });
+      }
+    } catch (e) {
+      emit(DashBoardErrorState(e.toString()));
+    }
+    emit(DashBoardLoadingState(false));
+  }
+
+  FutureOr<void> _getAdminPassword(event, Emitter<DashBoardState> emit)async {
+     try {
+      emit(AdminPasswordLoadingState(true));
+      final repository = DisksRepository();
+      List<Disk> disks = [];
+
+      disks = await repository.query;
+      final path = disks.last.mountpoints.first.path;
+      await adminRepository.getAdminPassword(path).then((password) async {
+        if (password != null) {
+          Encrypted encrypted = encrypt(securityKey, event.adminPassword);
+          if (encrypted.base64 == password) {
+            emit(AdminPasswordState(isValid: true));
+          } else {
+            emit(AdminPasswordState(isValid: false));
+          }
+          // emit(AdminPasswordFetchState(adminPassword: password));
+        }
+      });
+    } catch (e) {
+      emit(DashBoardErrorState("Failed To Check Admin Password",));
+    }
+    emit(AdminPasswordLoadingState(false));
+
+    
   }
 }
