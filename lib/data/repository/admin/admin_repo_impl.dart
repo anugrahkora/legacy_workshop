@@ -86,5 +86,10 @@ class AdminRepositoryImpl extends AdminRepository{
   Future<String> generateSalesReport(List<int> bytes, String fileName, String path) {
     return adminApi.generateSalesReport(bytes, fileName, path);
   }
+  
+  @override
+  Future<String> generateTransactionsReport(List<int> bytes, String fileName, String path) {
+     return adminApi.generateTransactionsReport(bytes, fileName, path);
+  }
 
 }

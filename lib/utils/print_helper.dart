@@ -182,13 +182,13 @@ Future<pw.Page> generatePage(Bill bill) async {
             style: textStyleHeadingRegular, textAlign: pw.TextAlign.center),
         // pw.Text(BillConstants.pin,
         //     style: textStyleHeadingRegular, textAlign: pw.TextAlign.center),
-             pw.Text(BillConstants.gstNumber,
+        pw.Text(BillConstants.gstNumber,
             style: textStyleHeadingRegular, textAlign: pw.TextAlign.center),
         pw.Text(BillConstants.phone,
             style: textStyleHeadingRegular, textAlign: pw.TextAlign.center),
         pw.Text(BillConstants.email,
             style: textStyleHeadingRegular, textAlign: pw.TextAlign.center),
-       
+
         spacerSmall,
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
           pw.Text("Bill No :${bill.invoiceId}",
@@ -281,7 +281,7 @@ Future<pw.Page> generatePage(Bill bill) async {
         buildTotalDiscount(),
         buildGrandTotal(),
         dividerThin,
-        buildCashSplit(),
+        // buildCashSplit(),
         buidNumberOfItems(),
         buidFooterText(),
         buildThankyouNote(),

@@ -50,9 +50,80 @@ List<int> generateSalesReport(List<Bill> bills, DateTime date) {
   return bytes;
 }
 
+List<int> generateTransactionsReport(List<Bill> bills, DateTime date) {
+  final Workbook workbook = Workbook();
+  final Worksheet saleReportSheet = workbook.worksheets[0];
+  final Style boldStyle = workbook.styles.add('Style1');
+  final Style numberStyle = workbook.styles.add('Style2');
+  numberStyle.hAlign = HAlignType.right;
+  numberStyle.bold = true;
+  boldStyle.bold = true;
+  boldStyle.hAlign = HAlignType.center;
+  boldStyle.wrapText = true;
+  saleReportSheet
+      .getRangeByName('A1')
+      .setText('Generated on ${DateHelper.convertDateToString(date)}');
+  saleReportSheet.getRangeByName('A1').cellStyle = boldStyle;
+
+  final List<ExcelDataRow> dataRows = _buildTransactionReportDataRows(bills);
+  int columnLength = dataRows.length;
+  final footerIndex = (columnLength + 5).toString();
+  final totalAmount = _calculateTransactionTotalAmount(bills);
+  saleReportSheet.importData(dataRows, 3, 1);
+  saleReportSheet.getRangeByName('A3:I3').cellStyle = boldStyle;
+  saleReportSheet.getRangeByName('A3:I3').columnWidth = 21;
+  saleReportSheet.getRangeByName('D$footerIndex').setText('Total');
+  saleReportSheet
+      .getRangeByName('E$footerIndex')
+      .setText(totalAmount.toStringAsFixed(2));
+  // saleReportSheet
+  //     .getRangeByName('H$footerIndex')
+  //     .setText(receivedAmount.toStringAsFixed(2));
+  // saleReportSheet
+  //     .getRangeByName('I$footerIndex')
+  //     .setText(balanceAmount.toStringAsFixed(2));
+  saleReportSheet.getRangeByName('A$footerIndex:I$footerIndex').cellStyle =
+      numberStyle;
+
+  final List<int> bytes = workbook.saveAsStream();
+
+  workbook.dispose();
+
+  return bytes;
+}
+
 List<ExcelDataRow> _buildSalesReportDataRows(List<Bill> bills) {
   List<ExcelDataRow> excelDataRows = <ExcelDataRow>[];
   final List<SalesReport> reports = _getSalesReports(bills);
+
+  excelDataRows = reports.map<ExcelDataRow>((SalesReport dataRow) {
+    return ExcelDataRow(
+      cells: <ExcelDataCell>[
+        ExcelDataCell(columnHeader: 'Date', value: dataRow.invoiceDate),
+        ExcelDataCell(columnHeader: 'Invoice No', value: dataRow.invoiceNo),
+        ExcelDataCell(
+            columnHeader: 'Return Invoice', value: dataRow.returnInvoice),
+        // ExcelDataCell(
+        //     columnHeader: 'Customer Name', value: dataRow.customerName),
+        // ExcelDataCell(columnHeader: 'Phone No', value: dataRow.customerNo),
+        ExcelDataCell(
+            columnHeader: 'Transaction Type', value: dataRow.transactionType),
+        ExcelDataCell(columnHeader: 'Total Amount', value: dataRow.totalAmount),
+        // ExcelDataCell(columnHeader: 'Payment Type', value: dataRow.paymentType),
+        // ExcelDataCell(
+        //     columnHeader: 'Received Amount', value: dataRow.receivedAmount),
+        // ExcelDataCell(
+        //     columnHeader: 'Balance Amount', value: dataRow.balanceAmount),
+      ],
+    );
+  }).toList();
+
+  return excelDataRows;
+}
+
+List<ExcelDataRow> _buildTransactionReportDataRows(List<Bill> bills) {
+  List<ExcelDataRow> excelDataRows = <ExcelDataRow>[];
+  final List<SalesReport> reports = _getTransactionsReports(bills);
 
   excelDataRows = reports.map<ExcelDataRow>((SalesReport dataRow) {
     return ExcelDataRow(
@@ -86,6 +157,22 @@ double _calculateTotalAmount(List<Bill> bills) {
       totalAmount =
           totalAmount - (double.tryParse(bill.grandTotal ?? '0') ?? 0);
     } else if (bill.transactionType == AppStrings.sales) {
+      totalAmount =
+          totalAmount + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
+    }
+  }
+  return totalAmount;
+}
+
+double _calculateTransactionTotalAmount(List<Bill> bills) {
+  double totalAmount = 0;
+  for (var bill in bills) {
+    if (bill.transactionType == AppStrings.returns ||
+        bill.transactionType == AppStrings.expenses ||
+        bill.items?.first.itemId == AppStrings.cashReduced) {
+      totalAmount =
+          totalAmount - (double.tryParse(bill.grandTotal ?? '0') ?? 0);
+    } else {
       totalAmount =
           totalAmount + (double.tryParse(bill.grandTotal ?? '0') ?? 0);
     }
@@ -131,6 +218,38 @@ List<SalesReport> _getSalesReports(List<Bill> bills) {
   }
 
   return reports;
+}
+
+List<SalesReport> _getTransactionsReports(List<Bill> bills) {
+  final List<SalesReport> reports = <SalesReport>[];
+  for (var bill in bills) {
+    final salesReportToAdd = SalesReport(
+        invoiceDate: DateHelper.convertDateToString(bill.invoiceDate),
+        invoiceNo: bill.invoiceId,
+        returnInvoice: Utils.parseString(bill.returnInvoiceId),
+        customerName: Utils.parseString(bill.customerName),
+        customerNo: Utils.parseString(bill.customerMobile),
+        transactionType: _getTransactionType(bill),
+        totalAmount: (bill.transactionType == AppStrings.returns ||
+                bill.transactionType == AppStrings.expenses ||
+                bill.items?.first.itemId == AppStrings.cashReduced)
+            ? "-${Utils.parseString(bill.grandTotal)}"
+            : Utils.parseString(bill.grandTotal),
+        paymentType: Utils.parseString(bill.paymentMode),
+        receivedAmount: Utils.parseString(bill.paidAmount),
+        balanceAmount: Utils.parseString(bill.balanceDue));
+    reports.add(salesReportToAdd);
+  }
+
+  return reports;
+}
+
+String _getTransactionType(Bill bill) {
+  if (bill.transactionType == AppStrings.cashAdjustment) {
+    return Utils.parseString(bill.items?.first.itemId);
+  } else {
+    return Utils.parseString(bill.transactionType);
+  }
 }
 
 class SalesReport {

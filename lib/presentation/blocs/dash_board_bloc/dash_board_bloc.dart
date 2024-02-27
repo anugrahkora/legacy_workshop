@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:encrypt/encrypt.dart';
@@ -44,6 +45,7 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     on<GenerateSalesReportEvent>(_generateSalesReport);
     on<FetchRecentSalesTransactionsEvent>(_fetchRecentSalesTransaction);
     on<GetAdminPasswordEvent>(_getAdminPassword);
+    on<GenerateTransactionsReportEvent>(_generateTransactionReport);
     billBuffer = [];
     partsBuffer = [];
   }
@@ -216,12 +218,16 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     emit(SalesReportGenerationLoadingState(false));
   }
 
-  FutureOr<void> _fetchRecentSalesTransaction(FetchRecentSalesTransactionsEvent event, Emitter<DashBoardState> emit) async{
-     try {
+  FutureOr<void> _fetchRecentSalesTransaction(
+      FetchRecentSalesTransactionsEvent event,
+      Emitter<DashBoardState> emit) async {
+    try {
       emit(FetchTransactionLoadingState(true));
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
-        await billsRepository.fetchRecentSalesTransactions(path).then((bills) async {
+        await billsRepository
+            .fetchRecentSalesTransactions(path)
+            .then((bills) async {
           billBuffer = bills;
 
           emit(RecentTransactionsFetchedState(bills: bills));
@@ -237,8 +243,9 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     emit(FetchTransactionLoadingState(false));
   }
 
-  FutureOr<void> _deleteEmployee(DeleteEmployeeEvent event, Emitter<DashBoardState> emit) async{
-     emit(DashBoardLoadingState(true));
+  FutureOr<void> _deleteEmployee(
+      DeleteEmployeeEvent event, Emitter<DashBoardState> emit) async {
+    emit(DashBoardLoadingState(true));
 
     try {
       final path = await _fetchPrimaryDirectory();
@@ -260,8 +267,8 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     emit(DashBoardLoadingState(false));
   }
 
-  FutureOr<void> _getAdminPassword(event, Emitter<DashBoardState> emit)async {
-     try {
+  FutureOr<void> _getAdminPassword(event, Emitter<DashBoardState> emit) async {
+    try {
       emit(AdminPasswordLoadingState(true));
       final repository = DisksRepository();
       List<Disk> disks = [];
@@ -280,10 +287,37 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
         }
       });
     } catch (e) {
-      emit(DashBoardErrorState("Failed To Check Admin Password",));
+      emit(DashBoardErrorState(
+        "Failed To Check Admin Password",
+      ));
     }
     emit(AdminPasswordLoadingState(false));
+  }
 
-    
+  FutureOr<void> _generateTransactionReport(
+      GenerateTransactionsReportEvent event,
+      Emitter<DashBoardState> emit) async {
+    emit(SalesReportGenerationLoadingState(true));
+
+    try {
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        final bytes = generateTransactionsReport(event.bills, event.date);
+
+        await adminRepository
+            .generateTransactionsReport(
+          bytes,
+          "${DateHelper.convertDateToString(event.date)}${event.date.hour}-${event.date.minute}-${event.date.second}",
+          path,
+        )
+            .then((savedPath) {
+          emit(SalesReportCreatedState(dir: savedPath));
+        });
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(DashBoardErrorState(e.toString()));
+    }
+    emit(SalesReportGenerationLoadingState(false));
   }
 }

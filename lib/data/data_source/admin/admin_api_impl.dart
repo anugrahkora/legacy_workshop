@@ -530,4 +530,30 @@ class AdminApiImpl extends AdminApi {
 
     return report.path;
   }
+  
+  @override
+  Future<String> generateTransactionsReport(List<int> bytes, String fileName, String path)async {
+  
+    String fullPath = '';
+    final Directory? appDownloadsDir = await getDownloadsDirectory();
+
+    if (appDownloadsDir != null && await appDownloadsDir.exists()) {
+      final Directory reportSaveDir =
+          Directory('${appDownloadsDir.path}/$reportsFolderName');
+
+      if (await reportSaveDir.exists()) {
+        fullPath = reportSaveDir.path;
+      } else {
+        final Directory reportSaveDirNew =
+            await reportSaveDir.create(recursive: true);
+        fullPath = reportSaveDirNew.path;
+      }
+    }
+
+    File file = File("$fullPath/transactions_report_$fileName.xlsx");
+
+    final report = await file.writeAsBytes(bytes);
+
+    return report.path;
+  }
 }

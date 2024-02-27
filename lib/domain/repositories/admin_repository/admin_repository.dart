@@ -17,5 +17,6 @@ abstract class AdminRepository{
   Future<bool> updateBackupDir(String dir,String path);
   Future<bool> updateDefaultPrinterDir(String printer,String path);
   Future<String> generateSalesReport(List<int> bytes,String fileName, String path);
+  Future<String> generateTransactionsReport(List<int> bytes,String fileName, String path);
   Future<String> generateGSTReport(List<int> bytes,String fileName,String path);
 }
