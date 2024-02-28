@@ -1713,6 +1713,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                   ),
                                 ),
                                 onChanged: (password) {},
+                                onEditingComplete: () {
+                                  if (adminPasswordController.text.isNotEmpty) {
+                                    _billsBloc.add(GetAdminPasswordEvent(
+                                      adminPassword:
+                                          adminPasswordController.text.trim(),
+                                    ));
+                                  }
+                                },
                                 validator: (val) {
                                   if (val == null || val.isEmpty) {
                                     return ErrorMessages.requiredField;
@@ -1740,9 +1748,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       )),
                   TextButton(
                       onPressed: () {
-                        _billsBloc.add(GetAdminPasswordEvent(
-                          adminPassword: adminPasswordController.text.trim(),
-                        ));
+                        if (adminPasswordController.text.isNotEmpty) {
+                          _billsBloc.add(GetAdminPasswordEvent(
+                            adminPassword: adminPasswordController.text.trim(),
+                          ));
+                        }
                       },
                       child: const Text(
                         'Delete Transaction',
@@ -1862,6 +1872,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                   ),
                                 ),
                                 onChanged: (password) {},
+                                onEditingComplete: () {
+                                  if (adminPasswordController.text.isNotEmpty) {
+                                    _billsBloc.add(GetAdminPasswordEvent(
+                                      adminPassword:
+                                          adminPasswordController.text.trim(),
+                                    ));
+                                  }
+                                },
                                 validator: (val) {
                                   if (val == null || val.isEmpty) {
                                     return ErrorMessages.requiredField;
@@ -1889,9 +1907,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       )),
                   TextButton(
                       onPressed: () {
-                        _billsBloc.add(GetAdminPasswordEvent(
-                          adminPassword: adminPasswordController.text.trim(),
-                        ));
+                        if (adminPasswordController.text.isNotEmpty) {
+                          _billsBloc.add(GetAdminPasswordEvent(
+                            adminPassword: adminPasswordController.text.trim(),
+                          ));
+                        }
                       },
                       child: const Text(
                         'Delete Transaction',
@@ -2239,7 +2259,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             const SizedBox(
                               width: 16,
                             ),
-                           
                             const SizedBox(
                               width: 16,
                             ),

@@ -72,16 +72,11 @@ List<int> generateTransactionsReport(List<Bill> bills, DateTime date) {
   saleReportSheet.importData(dataRows, 3, 1);
   saleReportSheet.getRangeByName('A3:I3').cellStyle = boldStyle;
   saleReportSheet.getRangeByName('A3:I3').columnWidth = 21;
-  saleReportSheet.getRangeByName('D$footerIndex').setText('Total');
+  saleReportSheet.getRangeByName('E$footerIndex').setText('Total');
   saleReportSheet
-      .getRangeByName('E$footerIndex')
+      .getRangeByName('F$footerIndex')
       .setText(totalAmount.toStringAsFixed(2));
-  // saleReportSheet
-  //     .getRangeByName('H$footerIndex')
-  //     .setText(receivedAmount.toStringAsFixed(2));
-  // saleReportSheet
-  //     .getRangeByName('I$footerIndex')
-  //     .setText(balanceAmount.toStringAsFixed(2));
+
   saleReportSheet.getRangeByName('A$footerIndex:I$footerIndex').cellStyle =
       numberStyle;
 
@@ -123,15 +118,18 @@ List<ExcelDataRow> _buildSalesReportDataRows(List<Bill> bills) {
 
 List<ExcelDataRow> _buildTransactionReportDataRows(List<Bill> bills) {
   List<ExcelDataRow> excelDataRows = <ExcelDataRow>[];
-  final List<SalesReport> reports = _getTransactionsReports(bills);
+  final List<TransactionReport> reports = _getTransactionsReports(bills);
 
-  excelDataRows = reports.map<ExcelDataRow>((SalesReport dataRow) {
+  excelDataRows = reports.map<ExcelDataRow>((TransactionReport dataRow) {
     return ExcelDataRow(
       cells: <ExcelDataCell>[
         ExcelDataCell(columnHeader: 'Date', value: dataRow.invoiceDate),
         ExcelDataCell(columnHeader: 'Invoice No', value: dataRow.invoiceNo),
         ExcelDataCell(
             columnHeader: 'Return Invoice', value: dataRow.returnInvoice),
+        ExcelDataCell(
+            columnHeader: 'Advance For Invoice',
+            value: dataRow.advanceForInvoice),
         // ExcelDataCell(
         //     columnHeader: 'Customer Name', value: dataRow.customerName),
         // ExcelDataCell(columnHeader: 'Phone No', value: dataRow.customerNo),
@@ -168,7 +166,10 @@ double _calculateTransactionTotalAmount(List<Bill> bills) {
   double totalAmount = 0;
   for (var bill in bills) {
     if (bill.transactionType == AppStrings.returns ||
-        bill.transactionType == AppStrings.expenses ||
+        bill.transactionType == AppStrings.expenses) {
+      totalAmount =
+          totalAmount - (double.tryParse(bill.grandTotal ?? '0') ?? 0);
+    } else if (bill.transactionType == AppStrings.cashAdjustment &&
         bill.items?.first.itemId == AppStrings.cashReduced) {
       totalAmount =
           totalAmount - (double.tryParse(bill.grandTotal ?? '0') ?? 0);
@@ -220,21 +221,18 @@ List<SalesReport> _getSalesReports(List<Bill> bills) {
   return reports;
 }
 
-List<SalesReport> _getTransactionsReports(List<Bill> bills) {
-  final List<SalesReport> reports = <SalesReport>[];
+List<TransactionReport> _getTransactionsReports(List<Bill> bills) {
+  final List<TransactionReport> reports = <TransactionReport>[];
   for (var bill in bills) {
-    final salesReportToAdd = SalesReport(
+    final salesReportToAdd = TransactionReport(
         invoiceDate: DateHelper.convertDateToString(bill.invoiceDate),
         invoiceNo: bill.invoiceId,
         returnInvoice: Utils.parseString(bill.returnInvoiceId),
+        advanceForInvoice: Utils.parseString(bill.advanceInvoiceId),
         customerName: Utils.parseString(bill.customerName),
         customerNo: Utils.parseString(bill.customerMobile),
         transactionType: _getTransactionType(bill),
-        totalAmount: (bill.transactionType == AppStrings.returns ||
-                bill.transactionType == AppStrings.expenses ||
-                bill.items?.first.itemId == AppStrings.cashReduced)
-            ? "-${Utils.parseString(bill.grandTotal)}"
-            : Utils.parseString(bill.grandTotal),
+        totalAmount: _getTransactionTotalAmount(bill),
         paymentType: Utils.parseString(bill.paymentMode),
         receivedAmount: Utils.parseString(bill.paidAmount),
         balanceAmount: Utils.parseString(bill.balanceDue));
@@ -247,8 +245,25 @@ List<SalesReport> _getTransactionsReports(List<Bill> bills) {
 String _getTransactionType(Bill bill) {
   if (bill.transactionType == AppStrings.cashAdjustment) {
     return Utils.parseString(bill.items?.first.itemId);
+  } else if (bill.transactionType == AppStrings.expenses) {
+    return Utils.parseString(bill.items?.first.itemId);
   } else {
     return Utils.parseString(bill.transactionType);
+  }
+}
+
+String _getTransactionTotalAmount(Bill bill) {
+  if (bill.transactionType == AppStrings.cashAdjustment) {
+    if (bill.items?.first.itemId == AppStrings.cashReduced) {
+      return "-${Utils.parseString(bill.grandTotal)}";
+    } else {
+      return Utils.parseString(bill.grandTotal);
+    }
+  } else if ((bill.transactionType == AppStrings.returns ||
+      bill.transactionType == AppStrings.expenses)) {
+    return "-${Utils.parseString(bill.grandTotal)}";
+  } else {
+    return Utils.parseString(bill.grandTotal);
   }
 }
 
@@ -267,6 +282,33 @@ class SalesReport {
     required this.invoiceDate,
     required this.invoiceNo,
     required this.returnInvoice,
+    required this.customerName,
+    required this.customerNo,
+    required this.transactionType,
+    required this.totalAmount,
+    required this.paymentType,
+    required this.receivedAmount,
+    required this.balanceAmount,
+  });
+}
+
+class TransactionReport {
+  final String invoiceDate;
+  final String invoiceNo;
+  final String returnInvoice;
+  final String advanceForInvoice;
+  final String customerName;
+  final String customerNo;
+  final String transactionType;
+  final String totalAmount;
+  final String paymentType;
+  final String receivedAmount;
+  final String balanceAmount;
+  TransactionReport({
+    required this.invoiceDate,
+    required this.invoiceNo,
+    required this.returnInvoice,
+    required this.advanceForInvoice,
     required this.customerName,
     required this.customerNo,
     required this.transactionType,

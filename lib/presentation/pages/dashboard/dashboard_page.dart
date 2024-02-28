@@ -316,6 +316,8 @@ class _DashboadPageState extends State<DashboadPage> {
             }
           }
         }
+        final balance = double.tryParse(bill.balance ?? '0') ?? 0;
+        res = res - balance;
       } else if (_expenseTransaction(bill) &&
           bill.transactionCompleted &&
           bill.paidAmount != null &&
@@ -386,8 +388,9 @@ class _DashboadPageState extends State<DashboadPage> {
           bill.paidAmount != null &&
           bill.transactionType == AppStrings.sales) {
         final amount = double.tryParse(bill.paidAmount!) ?? 0;
+        final balance = double.tryParse(bill.balance ?? '0') ?? 0;
 
-        salesCash = salesCash + amount;
+        salesCash = salesCash + amount - balance;
       } else if (bill.transactionCompleted &&
           bill.paidAmount != null &&
           bill.transactionType == AppStrings.cashAdjustment &&
@@ -591,7 +594,7 @@ class _DashboadPageState extends State<DashboadPage> {
                           ),
                           Text(
                             Utils.parseString(
-                                "Sales - ${_recentTransactions[index].customerName}"),
+                                "Sales - ${Utils.parseString(_recentTransactions[index].customerName)}"),
                             style:
                                 const TextStyle(fontSize: 17, color: appWhite),
                           ),

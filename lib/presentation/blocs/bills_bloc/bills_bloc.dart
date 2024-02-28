@@ -100,6 +100,26 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     final employee = prefsRepo.getBillGenerator();
     final savedBills = prefsRepo.getSavedBills();
     if (savedBills != null && savedBills.isNotEmpty) {
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        List<Bill> savedTransactions = await billsRepository.fetchBills(path);
+
+        for (var index = 0; index < savedBills.length; ++index) {
+          double totalAdvances = 0;
+          final advancePayments = savedTransactions
+              .where((bill) =>
+                  bill.advanceInvoiceId == savedBills[index].invoiceId)
+              .toList();
+          for (var advance in advancePayments) {
+            totalAdvances += double.tryParse(advance.grandTotal ?? '0') ?? 0;
+          }
+          savedBills[index] = savedBills[index]
+              .copyWith(advanceTotal: totalAdvances.toStringAsFixed(2));
+        }
+
+        // emit(AdvancePaymentsLoadedState(advances: advancePayments));
+      }
+
       _bills = savedBills;
     } else {
       _bills = [
@@ -430,7 +450,10 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         await employeeRepository.fetchEmployee(path).then((value) {
           List<Employee> employees = value;
           employees.add(
-            Employee(employeeId: '0', employeeName: AppStrings.admin,),
+            Employee(
+              employeeId: '0',
+              employeeName: AppStrings.admin,
+            ),
           );
           final employee = prefsRepo.getBillGenerator();
           if (employee != null) {
@@ -552,7 +575,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
                 _bills[_selectedBillIndex],
               );
               doc.addPage(generatedPage);
-
+              log(_bills[_selectedBillIndex].toJson().toString());
               await _saveBillPdf(_bills[_selectedBillIndex]);
               final res = await Printing.directPrintPdf(
                 printer: defaultPrinter,
@@ -1032,16 +1055,18 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     emit(BillsLoadingState(false));
   }
 
-  FutureOr<void> _getReturnedQuantity(GetReturnedQuantityEvent event, Emitter<BillsState> emit)async {
-     try {
+  FutureOr<void> _getReturnedQuantity(
+      GetReturnedQuantityEvent event, Emitter<BillsState> emit) async {
+    try {
       emit(ReturnQuantityFetchLoadingState(true));
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
         await billsRepository
-            .getReturnedQuantity(path, event.invoiceId,event.itemId)
+            .getReturnedQuantity(path, event.invoiceId, event.itemId)
             .then((quantity) async {
-          emit(BillItemReturnedQuantityFetchedState(quantity: quantity,
-          itemId: event.itemId,
+          emit(BillItemReturnedQuantityFetchedState(
+            quantity: quantity,
+            itemId: event.itemId,
           ));
         });
       } else {
