@@ -791,11 +791,10 @@ class _BillsPageState extends State<BillsPage> {
 
   String _calculatePaidAmount(
       String amount, String balanceAmount, bool hasAdvance) {
-    
     double res = double.tryParse(amount) ?? 0;
     double tenderCash = double.tryParse(amount) ?? 0;
     double grandTotal = double.tryParse(_grandTotalController.text) ?? 0;
-   
+
     double advanceTotal = 0;
     if (hasAdvance) {
       advanceTotal = double.tryParse(_advanceReceivedTotalController.text) ?? 0;
@@ -1707,15 +1706,17 @@ class _BillsPageState extends State<BillsPage> {
             _bills[_selectedBillIndex].items!.isEmpty) {
           SnackBarHelper.showWarning(context, 'No Items Added');
           return;
+        } else if (_bills[_selectedBillIndex].transactionCompleted) {
+          _billsBloc.add(PrintOtherBillEvent(bill: _bills[_selectedBillIndex]));
+        } else {
+          _calculateRoundOffs();
+          _clearValues();
+          await _showPrintPopup(context).then((print) {
+            if (print != null && print) {
+              _billsBloc.add(PrintBillEvent());
+            }
+          });
         }
-
-        _calculateRoundOffs();
-        _clearValues();
-        await _showPrintPopup(context).then((print) {
-          if (print != null && print) {
-            _billsBloc.add(PrintBillEvent());
-          }
-        });
       },
       child: const PrimaryCard(
         height: 100,

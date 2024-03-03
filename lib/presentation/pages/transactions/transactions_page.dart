@@ -13,6 +13,7 @@ import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_event.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
 import 'package:legacy_workshop/presentation/widgets/card_widget.dart';
+import 'package:legacy_workshop/presentation/widgets/dashed_line.dart';
 import 'package:legacy_workshop/presentation/widgets/dropdown_textfield.dart';
 import 'package:legacy_workshop/presentation/widgets/loader.dart';
 import 'package:legacy_workshop/presentation/widgets/text_form_field.dart';
@@ -2241,10 +2242,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 _selectedBill!.hasAdvance != null &&
                                 _selectedBill!.hasAdvance! &&
                                 _selectedBill!.advanceTotal != null) ...[
-                              Text(
-                                'Advance Paid',
-                                style: TextStyle(
-                                    color: Colors.lightBlueAccent.shade100),
+                              InkWell(
+                                onTap: () async {
+                                  await _showAdvancesPaidPopup(
+                                      context, _selectedBill!.invoiceId);
+                                },
+                                child: Text(
+                                  'Advance Paid',
+                                  style: TextStyle(
+                                      color: Colors.lightBlueAccent.shade100),
+                                ),
                               ),
                               const SizedBox(
                                 width: 8,
@@ -2357,6 +2364,146 @@ class _TransactionsPageState extends State<TransactionsPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<bool?> _showAdvancesPaidPopup(BuildContext context, String invoiceId) {
+    bool isLoading = false;
+    List<Bill> advances = [];
+    double totalAdvances = 0;
+    return showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(builder: (context, innerState) {
+          _billsBloc
+              .add(GetAdvancePaymentsOfInvoiceEvent(invoiceId: invoiceId));
+          return BlocConsumer<BillsBloc, BillsState>(
+            listener: (context, state) {
+              if (state is AdvanceFetchLoadingState) {
+                isLoading = state.isLoading;
+              }
+              if (state is AdvancePaymentsLoadedState) {
+                advances = state.advances;
+                for (var element in advances) {
+                  totalAdvances = totalAdvances +
+                      (double.tryParse(element.grandTotal ?? '0') ?? 0);
+                }
+              }
+            },
+            builder: (context, state) {
+              return AlertDialog(
+                backgroundColor: appGrey,
+                title: const Text(
+                  'Advances Paid',
+                  style: TextStyle(color: appWhite),
+                ),
+                content: SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.4,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: isLoading
+                          ? [
+                              const AppLoader(),
+                            ]
+                          : <Widget>[
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: DataTable(
+                                      border: TableBorder(
+                                        horizontalInside: BorderSide(
+                                          width: 1,
+                                          color: appGreyMedium.withOpacity(0.5),
+                                        ),
+                                      ),
+                                      columns: const [
+                                        DataColumn(
+                                          label: Text(
+                                            'Date',
+                                            style: TextStyle(color: appWhite),
+                                          ),
+                                        ),
+                                        DataColumn(
+                                          label: Text(
+                                            'Advance Amount $currency',
+                                            style: TextStyle(color: appWhite),
+                                          ),
+                                        ),
+                                      ],
+                                      rows: List.generate(advances.length,
+                                          (index) {
+                                        return DataRow(cells: [
+                                          DataCell(Text(
+                                            DateHelper.convertDateToString(
+                                                advances[index].invoiceDate),
+                                            style: const TextStyle(
+                                                color: appWhite),
+                                          )),
+                                          DataCell(Text(
+                                            Utils.parseCash(
+                                                advances[index].grandTotal),
+                                            style: const TextStyle(
+                                                color: appWhite),
+                                          )),
+                                        ]);
+                                      }),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(
+                                height: 32,
+                              ),
+                              dashedLine(color: appGreyMedium),
+                              const SizedBox(
+                                height: 8,
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    const Text(
+                                      'Total',
+                                      style: TextStyle(
+                                          color: appWhite,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Text(
+                                      Utils.parseCash(
+                                          totalAdvances.toStringAsFixed(2)),
+                                      style: const TextStyle(
+                                          color: appWhite,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            ],
+                    ),
+                  ),
+                ),
+                actions: <Widget>[
+                  TextButton(
+                    child: const Text(
+                      'Close',
+                      style: TextStyle(
+                          color: appGreyMedium, fontWeight: FontWeight.bold),
+                    ),
+                    onPressed: () {
+                      // _clearValues();
+                      Navigator.pop(context, false);
+                    },
+                  ),
+                ],
+              );
+            },
+          );
+        });
+      },
     );
   }
 
@@ -3004,7 +3151,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                     width: MediaQuery.of(context).size.width *
                                         0.06,
                                     child: Text(
-                                      "$currency ${Utils.parseString(_billsFilteredList[index].grandTotal)}",
+                                      "$currency ${Utils.parseString(_billsFilteredList[index].paidAmount)}",
                                       textAlign: TextAlign.end,
                                       style: TextStyle(
                                           fontSize: 15,

@@ -46,6 +46,9 @@ class _ReturnsPageState extends State<ReturnsPage> {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
     if (_billsBloc.returnBillBuffer != null) {
       _selectedBill = _billsBloc.returnBillBuffer;
+      _billsBloc.add(FetchBillEvent(
+        invoiceId: _selectedBill!.invoiceId,
+      ));
       _invoiceIDController.text = _selectedBill!.invoiceId;
     }
     super.initState();
@@ -164,8 +167,9 @@ class _ReturnsPageState extends State<ReturnsPage> {
                   validator: (val) {
                     if (val != null &&
                         items[index].qty != null &&
-                        Utils.parseIntFromString(val) > items[index].qty!) {
-                      return 'Maximum returnable is ${Utils.parseStringFromInt(items[index].qty)}';
+                        Utils.parseIntFromString(val) >
+                            (items[index].qty! - (returnedQuantity ?? 0))) {
+                      return 'Maximum returnable is ${Utils.parseStringFromInt((items[index].qty! - (returnedQuantity ?? 0)))}';
                     }
                     return null;
                   }),

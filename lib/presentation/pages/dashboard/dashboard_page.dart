@@ -311,12 +311,13 @@ class _DashboadPageState extends State<DashboadPage> {
           if (payments.paymentMode == AppStrings.cash) {
             if (payments.amount != null) {
               final amount = double.tryParse(payments.amount!) ?? 0;
-
+              log(amount.toString());
               res = res + amount;
             }
           }
         }
         final balance = double.tryParse(bill.balance ?? '0') ?? 0;
+
         res = res - balance;
       } else if (_expenseTransaction(bill) &&
           bill.transactionCompleted &&

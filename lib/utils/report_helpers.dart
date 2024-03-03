@@ -255,15 +255,15 @@ String _getTransactionType(Bill bill) {
 String _getTransactionTotalAmount(Bill bill) {
   if (bill.transactionType == AppStrings.cashAdjustment) {
     if (bill.items?.first.itemId == AppStrings.cashReduced) {
-      return "-${Utils.parseString(bill.grandTotal)}";
+      return "-${Utils.parseString(bill.paidAmount)}";
     } else {
-      return Utils.parseString(bill.grandTotal);
+      return Utils.parseString(bill.paidAmount);
     }
   } else if ((bill.transactionType == AppStrings.returns ||
       bill.transactionType == AppStrings.expenses)) {
-    return "-${Utils.parseString(bill.grandTotal)}";
+    return "-${Utils.parseString(bill.paidAmount)}";
   } else {
-    return Utils.parseString(bill.grandTotal);
+    return Utils.parseString(bill.paidAmount);
   }
 }
 
