@@ -886,7 +886,7 @@ class _PartsPageState extends State<PartsPage> {
           style: TextStyle(fontSize: 13, color: greyDark),
         ),
         Text(
-          "$currency$_stockValue",
+          "$currency${_stockValue.toStringAsFixed(2)}",
           style: const TextStyle(fontSize: 21, color: secondaryColor1),
         ),
       ],

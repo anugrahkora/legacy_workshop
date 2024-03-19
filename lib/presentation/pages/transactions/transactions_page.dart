@@ -3171,6 +3171,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                           )),
                                     ),
                                   ),
+                                  if (_billsFilteredList[index]
+                                              .transactionType ==
+                                          AppStrings.expenses ||
+                                      _billsFilteredList[index]
+                                              .transactionType ==
+                                          AppStrings.cashAdjustment)
+                                    Text(
+                                      _billsFilteredList[index].paymentMode ??
+                                          '',
+                                      style: const TextStyle(
+                                        color: appWhite,
+                                      ),
+                                    ),
                                   if (!_billsFilteredList[index]
                                       .transactionCompleted)
                                     Text(

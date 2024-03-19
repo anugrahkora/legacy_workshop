@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'dart:io';
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:legacy_workshop/constants.dart';
@@ -169,10 +170,11 @@ class BillsApiImpl extends BillsApi {
     final path = disks.last.mountpoints.first.path;
     return await adminRepository.getDefaultBackupDir(path);
   }
-  
+
   @override
-  Future<List<Bill>> fetchAdvancePayments(String path,String advanceInvoiceId)async{
-     List<Bill> res = [];
+  Future<List<Bill>> fetchAdvancePayments(
+      String path, String advanceInvoiceId) async {
+    List<Bill> res = [];
     try {
       final configPath = await _fetchPrimaryDirectory();
 
@@ -183,7 +185,8 @@ class BillsApiImpl extends BillsApi {
         String dbPath =
             p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
 
-        await DatabaseHelper.getAdvancePayments(dbPath, advanceInvoiceId).then((bills) {
+        await DatabaseHelper.getAdvancePayments(dbPath, advanceInvoiceId)
+            .then((bills) {
           res = bills;
         });
       } else {
@@ -192,14 +195,13 @@ class BillsApiImpl extends BillsApi {
 
       return res;
     } catch (e) {
-    
       throw Exception(e.toString());
     }
   }
-  
+
   @override
-  Future<List<Bill>> fetchRecentSalesTransactions(String path) async{
-     List<Bill> res = [];
+  Future<List<Bill>> fetchRecentSalesTransactions(String path) async {
+    List<Bill> res = [];
     try {
       final configPath = await _fetchPrimaryDirectory();
 
@@ -219,14 +221,13 @@ class BillsApiImpl extends BillsApi {
 
       return res;
     } catch (e) {
-    
       throw Exception(e.toString());
     }
   }
-  
+
   @override
-  Future<Bill?> fetchBill(String path, String invoiceId) async{
-     Bill? res;
+  Future<Bill?> fetchBill(String path, String invoiceId) async {
+    Bill? res;
     try {
       final configPath = await _fetchPrimaryDirectory();
 
@@ -237,7 +238,7 @@ class BillsApiImpl extends BillsApi {
         String dbPath =
             p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
 
-        await DatabaseHelper.getSavedBill(dbPath,invoiceId).then((bill) {
+        await DatabaseHelper.getSavedBill(dbPath, invoiceId).then((bill) {
           res = bill;
         });
       } else {
@@ -246,14 +247,14 @@ class BillsApiImpl extends BillsApi {
 
       return res;
     } catch (e) {
-    
       throw Exception(e.toString());
     }
   }
-  
+
   @override
-  Future<int> getReturnedQuantity(String path, String invoiceId, String itemId) async{
-    int res=0;
+  Future<int> getReturnedQuantity(
+      String path, String invoiceId, String itemId) async {
+    int res = 0;
     try {
       final configPath = await _fetchPrimaryDirectory();
 
@@ -264,7 +265,8 @@ class BillsApiImpl extends BillsApi {
         String dbPath =
             p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
 
-        await DatabaseHelper.getReturnedQuantity(dbPath, invoiceId,itemId).then((quantity) {
+        await DatabaseHelper.getReturnedQuantity(dbPath, invoiceId, itemId)
+            .then((quantity) {
           res = quantity;
         });
       } else {
@@ -272,6 +274,34 @@ class BillsApiImpl extends BillsApi {
       }
 
       return res;
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
+  @override
+  Future<List<String>> getExpensesName(String path) async {
+    List<String> namesList = [];
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getExpenseNames(
+          dbPath,
+        ).then((names) {
+          namesList.addAll(names);
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return namesList;
     } catch (e) {
       throw Exception(e.toString());
     }

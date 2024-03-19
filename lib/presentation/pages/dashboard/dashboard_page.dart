@@ -2257,6 +2257,7 @@ class _DashboadPageState extends State<DashboadPage> {
                         backgroundColor: MaterialStatePropertyAll(
                             Colors.purple.withOpacity(0.2))),
                     onPressed: () {
+                      _dashBoardBloc.add(GetExpenseNamesEvent());
                       showDialog(
                         barrierDismissible: false,
                         context: context,
@@ -2270,18 +2271,18 @@ class _DashboadPageState extends State<DashboadPage> {
                           TextEditingController dateText =
                               TextEditingController(
                                   text: DateHelper.convertDateToString(date));
-                          List<String> expenseList = [
-                            'Electricty',
-                            'Petrol',
-                            'Water',
-                            'Wifi',
-                            'Salary'
-                          ];
+                          // List<String> expenseList = [
+                          //   'Electricty',
+                          //   'Petrol',
+                          //   'Water',
+                          //   'Wifi',
+                          //   'Salary'
+                          // ];
                           bool isLoading = false;
                           FocusNode dateFocusNode = FocusNode();
                           FocusNode amountFocusNode = FocusNode();
                           FocusNode paymentTypeFocusNode = FocusNode();
-
+                          List<String> expenseNames = [];
                           return AlertDialog(
                             backgroundColor: appBgColorLight,
                             content: StatefulBuilder(
@@ -2293,12 +2294,19 @@ class _DashboadPageState extends State<DashboadPage> {
                                     if (state is ExpenseCreationLoadingState) {
                                       isLoading = state.isLoading;
                                     }
+                                    if (state is ExpensesNamesLoadingState) {
+                                      isLoading = state.isLoading;
+                                    }
                                     if (state is ExpenseCreatedState) {
                                       context.pop();
                                       SnackBarHelper.showSuccess(
                                           context, 'Expense Added');
                                       _dashBoardBloc
                                           .add(FetchTransactionsListEvent());
+                                    }
+                                    if (state is ExpensesNamesLoadedState) {
+                                      expenseNames = state.expensesNames;
+                                      print(expenseNames.length);
                                     }
                                   },
                                   child: Container(
@@ -2390,7 +2398,7 @@ class _DashboadPageState extends State<DashboadPage> {
                                                         String>.empty();
                                                   }
 
-                                                  return expenseList
+                                                  return expenseNames
                                                       .where((option) {
                                                     return option
                                                         .toLowerCase()

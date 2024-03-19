@@ -46,6 +46,7 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     on<FetchRecentSalesTransactionsEvent>(_fetchRecentSalesTransaction);
     on<GetAdminPasswordEvent>(_getAdminPassword);
     on<GenerateTransactionsReportEvent>(_generateTransactionReport);
+    on<GetExpenseNamesEvent>(_getExpenseNames);
     billBuffer = [];
     partsBuffer = [];
   }
@@ -319,5 +320,27 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
       emit(DashBoardErrorState(e.toString()));
     }
     emit(SalesReportGenerationLoadingState(false));
+  }
+
+  FutureOr<void> _getExpenseNames(
+      GetExpenseNamesEvent event, Emitter<DashBoardState> emit) async {
+    emit(ExpensesNamesLoadingState(true));
+    try {
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository.getExpensesName(path).then((expenseNames) {
+           expenseNames.remove('');
+           emit(ExpensesNamesLoadedState(expensesNames: expenseNames));
+        });
+      } else {
+        emit(DashBoardErrorState(
+          AppStrings.failedToFetchDefaultDirectory,
+        ));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(DashBoardErrorState('Failed To fetch expenses Name'));
+    }
+    emit(DashBoardLoadingState(false));
   }
 }

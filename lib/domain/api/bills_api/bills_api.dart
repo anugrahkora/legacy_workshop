@@ -11,4 +11,5 @@ abstract class BillsApi {
      Future<bool> updateBill(Bill bill, String path);
      Future<bool> deleteBill(Bill bill, String path);
      Future<bool> returnItem(Bill bill, List<Item> item, String path);
+       Future<List<String>> getExpensesName(String path);
 }

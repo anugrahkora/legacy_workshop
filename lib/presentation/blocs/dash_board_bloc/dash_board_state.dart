@@ -104,3 +104,15 @@ class AdminPasswordState extends DashBoardState{
   AdminPasswordState({required this.isValid});
 }
 
+class ExpensesNamesLoadingState extends DashBoardState{
+  final bool isLoading;
+
+  ExpensesNamesLoadingState(this.isLoading);
+}
+
+
+class ExpensesNamesLoadedState extends DashBoardState{
+  final List<String> expensesNames;
+
+  ExpensesNamesLoadedState({required this.expensesNames});
+}

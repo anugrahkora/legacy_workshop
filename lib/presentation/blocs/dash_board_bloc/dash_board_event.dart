@@ -55,3 +55,4 @@ class GetAdminPasswordEvent extends DashBoardEvent{
 
   GetAdminPasswordEvent({required this.adminPassword});
 }
+class GetExpenseNamesEvent extends DashBoardEvent{}

@@ -87,21 +87,29 @@ class DatabaseHelper {
         where: 'itemId = ?', whereArgs: [itemId]);
     return DbItem.fromJson(res.first);
   }
-  static Future<List<String>> getItemBrands(String path,) async {
+
+  static Future<List<String>> getItemBrands(
+    String path,
+  ) async {
     final db = await DatabaseHelper.db(path);
-    final res = await db.query(DatabaseConfigs.itemsTable,
-    distinct: true,
-        columns: ['brand']);
-        
-    return res.map((e) => e['brand']!=null? e['brand'].toString() :'').toList();
+    final res = await db
+        .query(DatabaseConfigs.itemsTable, distinct: true, columns: ['brand']);
+
+    return res
+        .map((e) => e['brand'] != null ? e['brand'].toString() : '')
+        .toList();
   }
-  static Future<List<String>> getItemCategory(String path,) async {
+
+  static Future<List<String>> getItemCategory(
+    String path,
+  ) async {
     final db = await DatabaseHelper.db(path);
     final res = await db.query(DatabaseConfigs.itemsTable,
-    distinct: true,
-        columns: ['category']);
-        
-    return res.map((e) => e['category']!=null? e['category'].toString() :'').toList();
+        distinct: true, columns: ['category']);
+
+    return res
+        .map((e) => e['category'] != null ? e['category'].toString() : '')
+        .toList();
   }
 
   static Future<List<DbItem>> getLowStockItems(String path) async {
@@ -119,6 +127,7 @@ class DatabaseHelper {
     await backupDatabase(path, backupPath);
     return res;
   }
+
   static Future<int> deleteItem(
       String path, String backupPath, DbItem item, String itemId) async {
     final db = await DatabaseHelper.db(path);
@@ -268,11 +277,10 @@ class DatabaseHelper {
         where: 'returnInvoiceId = ?', whereArgs: [invoiceId]);
     if (res.isNotEmpty) {
       DbBill dbBill = DbBill.fromJson(res.first);
-     
+
       if (dbBill.invoiceId != null) {
         final item = await getInvoiceItem(path, dbBill.invoiceId!, itemId);
         if (item != null) {
-          
           quantity = item.qty ?? 0;
         }
       }
@@ -406,10 +414,11 @@ class DatabaseHelper {
     await backupDatabase(path, backupPath);
   }
 
-    static Future<int> createEmployee(
+  static Future<int> createEmployee(
       String path, String backupPath, Employee employee) async {
     final db = await DatabaseHelper.db(path);
-    final res = await db.insert(DatabaseConfigs.employeesTable, employee.toJson(),
+    final res = await db.insert(
+        DatabaseConfigs.employeesTable, employee.toJson(),
         conflictAlgorithm: ConflictAlgorithm.replace);
     await backupDatabase(path, backupPath);
     return res;
@@ -422,5 +431,24 @@ class DatabaseHelper {
         where: "employeeId = ?", whereArgs: [employeeId]);
     await backupDatabase(path, backupPath);
     return res;
+  }
+
+  static Future<List<String>> getExpenseNames(
+    String path,
+  ) async {
+    final db = await DatabaseHelper.db(path);
+    final res = await db.query(DatabaseConfigs.transactionsTable,
+        where: 'transactionType = ?', whereArgs: [AppStrings.expenses]);
+    List<String> expenseNames = [];
+    final expensesIds = res
+        .map((e) => e['invoiceId'] != null ? e['invoiceId'].toString() : '')
+        .toList();
+    for (var id in expensesIds) {
+      final names = await db.query(DatabaseConfigs.invoiceItemsTable,
+          where: 'invoiceId = ?', whereArgs: [id], columns: ['itemId']);
+     
+      expenseNames.add(names.first['itemId']!=null?names.first['itemId'].toString(): '' );
+    }
+    return expenseNames;
   }
 }
