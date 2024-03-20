@@ -1,5 +1,8 @@
 // ignore_for_file: prefer_final_fields
 
+import 'dart:developer';
+
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +49,8 @@ class _PartsPageState extends State<PartsPage> {
       TextEditingController();
   final TextEditingController _stockTextController = TextEditingController();
   final TextEditingController _itemTotalPriceController =
+      TextEditingController();
+  final TextEditingController _stockTotalPriceController =
       TextEditingController();
   final TextEditingController _minStockTextController = TextEditingController();
   final TextEditingController _brandTextController = TextEditingController();
@@ -105,12 +110,13 @@ class _PartsPageState extends State<PartsPage> {
   int _partsTraversalIndex = 0;
   bool _canEdit = false;
   bool _hasEdited = false;
-  bool _isPurchasePriceVisible=false;
+  bool _isPurchasePriceVisible = false;
+  bool _isPurchaseTotalPriceVisible = false;
   bool _updateLoading = false;
   bool _deleteLoading = false;
   List<String> _discountTypes = ['%', 'Price'];
-  List<String> _brands=[];
-  List<String> _category=[];
+  List<String> _brands = [];
+  List<String> _category = [];
   String? _selectedDiscountPercentage = '%';
   int _lowStockLimit = 0;
   int _lowStockItemCount = 0;
@@ -242,7 +248,8 @@ class _PartsPageState extends State<PartsPage> {
     final mrp = double.tryParse(mrpString) ?? 0;
 
     final discount = (100 * (mrp - (mrp - rate))) / mrp;
-    return discount.toStringAsFixed(2);
+
+    return discount.toStringAsFixed(4);
   }
 
   void _onCancelPressed(BuildContext context) {
@@ -259,6 +266,7 @@ class _PartsPageState extends State<PartsPage> {
     _descriptionTextController.clear();
     _hsnTextController.clear();
     _itemTotalPriceController.clear();
+    _stockTotalPriceController.clear();
     _stockTextController.clear();
     _minStockTextController.clear();
     _discountPercentageTextController.clear();
@@ -296,15 +304,27 @@ class _PartsPageState extends State<PartsPage> {
 
       _itemFilteredList = _itemList;
       _allItemsCount = _itemList.length;
-      if (_itemList.isNotEmpty) {
+      if (_itemList.isNotEmpty && _selectedItem == null) {
         _setSelectedItem(_itemList.first);
-      } else {
+      } else if (_itemList.isEmpty && _selectedItem != null) {
         _setSelectedItem(null);
+      } else if (_itemList.isNotEmpty && _selectedItem != null) {
+        final item = _itemList.firstWhereOrNull(
+            (element) => element.itemId == _selectedItem!.itemId);
+        if (item != null) {
+          _setSelectedItem(item);
+        }
       }
+      // } else if(_selectedItem!=null) {
+      //   _setSelectedItem(_selectedItem);
+      // }else{
+      //   _setSelectedItem(null);
+      // }
       _lowStockItemCount = _getLowStockItemsCount(_itemList);
 
       _stockValue = Utils.getStockValue(_itemList);
-      _isPurchasePriceVisible=false;
+      _isPurchasePriceVisible = false;
+      _isPurchaseTotalPriceVisible = false;
     }
     if (state is PartsLoadingState) {
       _isLoading = state.isLoading;
@@ -331,18 +351,20 @@ class _PartsPageState extends State<PartsPage> {
       } else {
         _setSelectedItem(null);
       }
-    }if(state is BrandsListFetchedState){
-      _brands=state.brands;
     }
-    if(state is CateogryListFetchedState){
-      _category=state.category;
+    if (state is BrandsListFetchedState) {
+      _brands = state.brands;
     }
-    if(state is PartsDeleteLoadingState){
-      _deleteLoading=state.isLoading;
+    if (state is CateogryListFetchedState) {
+      _category = state.category;
     }
-    if(state is PartDeleteSuccessState){
+    if (state is PartsDeleteLoadingState) {
+      _deleteLoading = state.isLoading;
+    }
+    if (state is PartDeleteSuccessState) {
       SnackBarHelper.showSuccess(context, "Item Deleted");
     }
+    setState(() {});
   }
 
   @override
@@ -1332,8 +1354,32 @@ class _PartsPageState extends State<PartsPage> {
     );
   }
 
-  String _calculateItemTotal(String mrp, String discount) {
-    return Utils.getItemDiscountedPrice(mrp, discount);
+  String _calculateItemTotal(String mrp, String discount, String gst) {
+    return Utils.getItemDiscountedPriceWithGST(mrp, discount, gst);
+  }
+
+  String _calculateItemTotalStockValue(
+      String mrp, String discount, int quantity) {
+    return (((double.tryParse(Utils.getItemDiscountedPrice(
+                  mrp,
+                  discount,
+                ))) ??
+                0) *
+            quantity)
+        .toString();
+  }
+
+  String _calculatePurchaseTotal(String mrp, String gst) {
+    return Utils.getItemPurchaseTotal(mrp, gst);
+  }
+
+  String _calculateStockTotal(
+      String mrp, String discount, String quantity, String gst) {
+    return ((double.tryParse(
+                    Utils.getItemDiscountedPriceWithGST(mrp, discount, gst)) ??
+                0) *
+            (double.tryParse(quantity) ?? 0))
+        .toStringAsFixed(2);
   }
 
   Future<dynamic> _showAddPartsDialog(BuildContext context) {
@@ -1453,171 +1499,165 @@ class _PartsPageState extends State<PartsPage> {
                         ),
                         Row(
                           children: [
-                            
                             Expanded(
                               child: Row(
                                 children: [
-                                const  SizedBox(
-          width: 125,
-          child: Text(
-            'Brand',
-            style:
-                 TextStyle(fontWeight: FontWeight.bold, color: appWhite),
-          ),
-        ),
+                                  const SizedBox(
+                                    width: 125,
+                                    child: Text(
+                                      'Brand',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: appWhite),
+                                    ),
+                                  ),
                                   Expanded(
-                                    child: LayoutBuilder(builder:
-                                                      (context, constraints) {
-                                                    return RawAutocomplete<String>(
-                                                      fieldViewBuilder: (context,
-                                                          textEditingController,
-                                                          focusNode,
-                                                          onFieldSubmitted) {
-                                                        return TextFormField(
-                                                            controller:
-                                                                textEditingController,
-                                                            focusNode: focusNode,
-                                                            onEditingComplete: () {
-                                                              onFieldSubmitted();
-                                                              selectedBrand =
-                                                                  textEditingController
-                                                                      .text;
-                                                                       _brandTextController.text=Utils.parseString(  selectedBrand);
-                                                              focusNode.nextFocus();
-                                                            },
-                                                            onChanged: (val) {
-                                                              selectedBrand = val;
-                                                               _brandTextController.text=Utils.parseString(  selectedBrand);
-                                                            },
-                                                            textInputAction:
-                                                                TextInputAction.next,
-                                                            cursorColor: appRed,
-                                                            style: const TextStyle(
-                                                                color: appWhite),
-                                                            decoration:  InputDecoration(
-                                                                contentPadding:
-                                                                 const   EdgeInsets.symmetric(
-                                                                        vertical: 0,
-                                                                        horizontal:
-                                                                            8),
-                                                                hintStyle: const TextStyle(
-                                                                    color:
-                                                                        appGreyMedium),
-                                                                border: OutlineInputBorder(
-              borderSide: BorderSide(
-                color: appWhite.withOpacity(0.15),
-              ),
-            ),
-            focusedBorder: const OutlineInputBorder(
-              borderSide: BorderSide(
-                color: appWhite,
-              ),
-            ),
-            fillColor: appWhite.withOpacity(0.1),
-            filled: true,
-            enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(
-                color: appWhite.withOpacity(0.2),
-              ),
-            ),
-                                                                hintText:
-                                                                    'Enter Brand'),
-                                                            );
+                                    child: LayoutBuilder(
+                                        builder: (context, constraints) {
+                                      return RawAutocomplete<String>(
+                                        fieldViewBuilder: (context,
+                                            textEditingController,
+                                            focusNode,
+                                            onFieldSubmitted) {
+                                          return TextFormField(
+                                            controller: textEditingController,
+                                            focusNode: focusNode,
+                                            onEditingComplete: () {
+                                              onFieldSubmitted();
+                                              selectedBrand =
+                                                  textEditingController.text;
+                                              _brandTextController.text =
+                                                  Utils.parseString(
+                                                      selectedBrand);
+                                              focusNode.nextFocus();
+                                            },
+                                            onChanged: (val) {
+                                              selectedBrand = val;
+                                              _brandTextController.text =
+                                                  Utils.parseString(
+                                                      selectedBrand);
+                                            },
+                                            textInputAction:
+                                                TextInputAction.next,
+                                            cursorColor: appRed,
+                                            style: const TextStyle(
+                                                color: appWhite),
+                                            decoration: InputDecoration(
+                                                contentPadding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 0,
+                                                        horizontal: 8),
+                                                hintStyle: const TextStyle(
+                                                    color: appGreyMedium),
+                                                border: OutlineInputBorder(
+                                                  borderSide: BorderSide(
+                                                    color: appWhite
+                                                        .withOpacity(0.15),
+                                                  ),
+                                                ),
+                                                focusedBorder:
+                                                    const OutlineInputBorder(
+                                                  borderSide: BorderSide(
+                                                    color: appWhite,
+                                                  ),
+                                                ),
+                                                fillColor:
+                                                    appWhite.withOpacity(0.1),
+                                                filled: true,
+                                                enabledBorder:
+                                                    OutlineInputBorder(
+                                                  borderSide: BorderSide(
+                                                    color: appWhite
+                                                        .withOpacity(0.2),
+                                                  ),
+                                                ),
+                                                hintText: 'Enter Brand'),
+                                          );
+                                        },
+                                        optionsBuilder: (TextEditingValue
+                                            expenseEditingTextValue) {
+                                          if (expenseEditingTextValue.text ==
+                                              '') {
+                                            return const Iterable<
+                                                String>.empty();
+                                          }
+
+                                          return _brands.where((option) {
+                                            return option
+                                                .toLowerCase()
+                                                .contains(
+                                                    expenseEditingTextValue.text
+                                                        .toLowerCase());
+                                          });
+                                        },
+                                        optionsViewBuilder:
+                                            (context, onSelected, options) {
+                                          return Align(
+                                            alignment: Alignment.topLeft,
+                                            child: Material(
+                                              elevation: 20,
+                                              child: SizedBox(
+                                                height: 52.0 * options.length,
+                                                width:
+                                                    constraints.biggest.width,
+                                                child: ListView.builder(
+                                                  padding: EdgeInsets.zero,
+                                                  shrinkWrap: true,
+                                                  itemCount: options.length,
+                                                  itemBuilder:
+                                                      (context, index) {
+                                                    final item = options
+                                                        .elementAt(index);
+                                                    return InkWell(
+                                                      onTap: () {
+                                                        onSelected(item);
                                                       },
-                                                      optionsBuilder: (TextEditingValue
-                                                          expenseEditingTextValue) {
-                                                        if (expenseEditingTextValue
-                                                                .text ==
-                                                            '') {
-                                                          return const Iterable<
-                                                              String>.empty();
+                                                      child: Builder(builder:
+                                                          (BuildContext
+                                                              context) {
+                                                        final bool highlight =
+                                                            AutocompleteHighlightedOption
+                                                                    .of(context) ==
+                                                                index;
+                                                        if (highlight) {
+                                                          SchedulerBinding
+                                                              .instance
+                                                              .addPostFrameCallback(
+                                                                  (Duration
+                                                                      timeStamp) {
+                                                            Scrollable
+                                                                .ensureVisible(
+                                                                    context,
+                                                                    alignment:
+                                                                        0.5);
+                                                          });
                                                         }
-                                  
-                                                        return _brands
-                                                            .where((option) {
-                                                          return option
-                                                              .toLowerCase()
-                                                              .contains(
-                                                                  expenseEditingTextValue
-                                                                      .text
-                                                                      .toLowerCase());
-                                                        });
-                                                      },
-                                                      optionsViewBuilder: (context,
-                                                          onSelected, options) {
-                                                        return Align(
-                                                          alignment:
-                                                              Alignment.topLeft,
-                                                          child: Material(
-                                                            elevation: 20,
-                                                            child: SizedBox(
-                                                              height: 52.0 *
-                                                                  options.length,
-                                                              width: constraints
-                                                                  .biggest.width,
-                                                              child: ListView.builder(
-                                                                padding:
-                                                                    EdgeInsets.zero,
-                                                                shrinkWrap: true,
-                                                                itemCount:
-                                                                    options.length,
-                                                                itemBuilder:
-                                                                    (context, index) {
-                                                                  final item = options
-                                                                      .elementAt(
-                                                                          index);
-                                                                  return InkWell(
-                                                                    onTap: () {
-                                                                      onSelected(
-                                                                          item);
-                                                                    },
-                                                                    child: Builder(builder:
-                                                                        (BuildContext
-                                                                            context) {
-                                                                      final bool
-                                                                          highlight =
-                                                                          AutocompleteHighlightedOption.of(
-                                                                                  context) ==
-                                                                              index;
-                                                                      if (highlight) {
-                                                                        SchedulerBinding
-                                                                            .instance
-                                                                            .addPostFrameCallback(
-                                                                                (Duration
-                                                                                    timeStamp) {
-                                                                          Scrollable.ensureVisible(
-                                                                              context,
-                                                                              alignment:
-                                                                                  0.5);
-                                                                        });
-                                                                      }
-                                                                      return Container(
-                                                                        color: highlight
-                                                                            ? Theme.of(
-                                                                                    context)
-                                                                                .focusColor
-                                                                            : null,
-                                                                        padding:
-                                                                            const EdgeInsets
-                                                                                .all(
-                                                                                16.0),
-                                                                        child: Text(
-                                                                            item),
-                                                                      );
-                                                                    }),
-                                                                  );
-                                                                },
-                                                              ),
-                                                            ),
-                                                          ),
+                                                        return Container(
+                                                          color: highlight
+                                                              ? Theme.of(
+                                                                      context)
+                                                                  .focusColor
+                                                              : null,
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .all(16.0),
+                                                          child: Text(item),
                                                         );
-                                                      },
-                                                      onSelected: (String value) {
-                                                        selectedBrand = value;
-                                                         _brandTextController.text=Utils.parseString(  selectedBrand);
-                                                      },
+                                                      }),
                                                     );
-                                                  }),
+                                                  },
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        onSelected: (String value) {
+                                          selectedBrand = value;
+                                          _brandTextController.text =
+                                              Utils.parseString(selectedBrand);
+                                        },
+                                      );
+                                    }),
                                   ),
                                 ],
                               ),
@@ -1649,170 +1689,166 @@ class _PartsPageState extends State<PartsPage> {
                             //     onChanged: (val) {},
                             //   ),
                             // ),
-                             Expanded(
+                            Expanded(
                               child: Row(
                                 children: [
-                                const  SizedBox(
-          width: 125,
-          child: Text(
-            'Category',
-            style:
-                 TextStyle(fontWeight: FontWeight.bold, color: appWhite),
-          ),
-        ),
+                                  const SizedBox(
+                                    width: 125,
+                                    child: Text(
+                                      'Category',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: appWhite),
+                                    ),
+                                  ),
                                   Expanded(
-                                    child: LayoutBuilder(builder:
-                                                      (context, constraints) {
-                                                    return RawAutocomplete<String>(
-                                                      fieldViewBuilder: (context,
-                                                          textEditingController,
-                                                          focusNode,
-                                                          onFieldSubmitted) {
-                                                        return TextFormField(
-                                                            controller:
-                                                                textEditingController,
-                                                            focusNode: focusNode,
-                                                            onEditingComplete: () {
-                                                              onFieldSubmitted();
-                                                              selectedCategory =
-                                                                  textEditingController
-                                                                      .text;
-                                                                       _categoryTextController.text=Utils.parseString(  selectedCategory);
-                                                              focusNode.nextFocus();
-                                                            },
-                                                            onChanged: (val) {
-                                                              selectedCategory = val;
-                                                               _categoryTextController.text=Utils.parseString(  selectedCategory);
-                                                            },
-                                                            textInputAction:
-                                                                TextInputAction.next,
-                                                            cursorColor: appRed,
-                                                            style: const TextStyle(
-                                                                color: appWhite),
-                                                            decoration:  InputDecoration(
-                                                                contentPadding:
-                                                                 const   EdgeInsets.symmetric(
-                                                                        vertical: 0,
-                                                                        horizontal:
-                                                                            8),
-                                                                hintStyle: const TextStyle(
-                                                                    color:
-                                                                        appGreyMedium),
-                                                                border: OutlineInputBorder(
-              borderSide: BorderSide(
-                color: appWhite.withOpacity(0.15),
-              ),
-            ),
-            focusedBorder: const OutlineInputBorder(
-              borderSide: BorderSide(
-                color: appWhite,
-              ),
-            ),
-            fillColor: appWhite.withOpacity(0.1),
-            filled: true,
-            enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(
-                color: appWhite.withOpacity(0.2),
-              ),
-            ),
-                                                                hintText:
-                                                                    'Enter Category'),
-                                                            );
+                                    child: LayoutBuilder(
+                                        builder: (context, constraints) {
+                                      return RawAutocomplete<String>(
+                                        fieldViewBuilder: (context,
+                                            textEditingController,
+                                            focusNode,
+                                            onFieldSubmitted) {
+                                          return TextFormField(
+                                            controller: textEditingController,
+                                            focusNode: focusNode,
+                                            onEditingComplete: () {
+                                              onFieldSubmitted();
+                                              selectedCategory =
+                                                  textEditingController.text;
+                                              _categoryTextController.text =
+                                                  Utils.parseString(
+                                                      selectedCategory);
+                                              focusNode.nextFocus();
+                                            },
+                                            onChanged: (val) {
+                                              selectedCategory = val;
+                                              _categoryTextController.text =
+                                                  Utils.parseString(
+                                                      selectedCategory);
+                                            },
+                                            textInputAction:
+                                                TextInputAction.next,
+                                            cursorColor: appRed,
+                                            style: const TextStyle(
+                                                color: appWhite),
+                                            decoration: InputDecoration(
+                                                contentPadding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 0,
+                                                        horizontal: 8),
+                                                hintStyle: const TextStyle(
+                                                    color: appGreyMedium),
+                                                border: OutlineInputBorder(
+                                                  borderSide: BorderSide(
+                                                    color: appWhite
+                                                        .withOpacity(0.15),
+                                                  ),
+                                                ),
+                                                focusedBorder:
+                                                    const OutlineInputBorder(
+                                                  borderSide: BorderSide(
+                                                    color: appWhite,
+                                                  ),
+                                                ),
+                                                fillColor:
+                                                    appWhite.withOpacity(0.1),
+                                                filled: true,
+                                                enabledBorder:
+                                                    OutlineInputBorder(
+                                                  borderSide: BorderSide(
+                                                    color: appWhite
+                                                        .withOpacity(0.2),
+                                                  ),
+                                                ),
+                                                hintText: 'Enter Category'),
+                                          );
+                                        },
+                                        optionsBuilder: (TextEditingValue
+                                            expenseEditingTextValue) {
+                                          if (expenseEditingTextValue.text ==
+                                              '') {
+                                            return const Iterable<
+                                                String>.empty();
+                                          }
+
+                                          return _category.where((option) {
+                                            return option
+                                                .toLowerCase()
+                                                .contains(
+                                                    expenseEditingTextValue.text
+                                                        .toLowerCase());
+                                          });
+                                        },
+                                        optionsViewBuilder:
+                                            (context, onSelected, options) {
+                                          return Align(
+                                            alignment: Alignment.topLeft,
+                                            child: Material(
+                                              elevation: 20,
+                                              child: SizedBox(
+                                                height: 52.0 * options.length,
+                                                width:
+                                                    constraints.biggest.width,
+                                                child: ListView.builder(
+                                                  padding: EdgeInsets.zero,
+                                                  shrinkWrap: true,
+                                                  itemCount: options.length,
+                                                  itemBuilder:
+                                                      (context, index) {
+                                                    final item = options
+                                                        .elementAt(index);
+                                                    return InkWell(
+                                                      onTap: () {
+                                                        onSelected(item);
                                                       },
-                                                      optionsBuilder: (TextEditingValue
-                                                          expenseEditingTextValue) {
-                                                        if (expenseEditingTextValue
-                                                                .text ==
-                                                            '') {
-                                                          return const Iterable<
-                                                              String>.empty();
+                                                      child: Builder(builder:
+                                                          (BuildContext
+                                                              context) {
+                                                        final bool highlight =
+                                                            AutocompleteHighlightedOption
+                                                                    .of(context) ==
+                                                                index;
+                                                        if (highlight) {
+                                                          SchedulerBinding
+                                                              .instance
+                                                              .addPostFrameCallback(
+                                                                  (Duration
+                                                                      timeStamp) {
+                                                            Scrollable
+                                                                .ensureVisible(
+                                                                    context,
+                                                                    alignment:
+                                                                        0.5);
+                                                          });
                                                         }
-                                  
-                                                        return _category
-                                                            .where((option) {
-                                                          return option
-                                                              .toLowerCase()
-                                                              .contains(
-                                                                  expenseEditingTextValue
-                                                                      .text
-                                                                      .toLowerCase());
-                                                        });
-                                                      },
-                                                      optionsViewBuilder: (context,
-                                                          onSelected, options) {
-                                                        return Align(
-                                                          alignment:
-                                                              Alignment.topLeft,
-                                                          child: Material(
-                                                            elevation: 20,
-                                                            child: SizedBox(
-                                                              height: 52.0 *
-                                                                  options.length,
-                                                              width: constraints
-                                                                  .biggest.width,
-                                                              child: ListView.builder(
-                                                                padding:
-                                                                    EdgeInsets.zero,
-                                                                shrinkWrap: true,
-                                                                itemCount:
-                                                                    options.length,
-                                                                itemBuilder:
-                                                                    (context, index) {
-                                                                  final item = options
-                                                                      .elementAt(
-                                                                          index);
-                                                                  return InkWell(
-                                                                    onTap: () {
-                                                                      onSelected(
-                                                                          item);
-                                                                    },
-                                                                    child: Builder(builder:
-                                                                        (BuildContext
-                                                                            context) {
-                                                                      final bool
-                                                                          highlight =
-                                                                          AutocompleteHighlightedOption.of(
-                                                                                  context) ==
-                                                                              index;
-                                                                      if (highlight) {
-                                                                        SchedulerBinding
-                                                                            .instance
-                                                                            .addPostFrameCallback(
-                                                                                (Duration
-                                                                                    timeStamp) {
-                                                                          Scrollable.ensureVisible(
-                                                                              context,
-                                                                              alignment:
-                                                                                  0.5);
-                                                                        });
-                                                                      }
-                                                                      return Container(
-                                                                        color: highlight
-                                                                            ? Theme.of(
-                                                                                    context)
-                                                                                .focusColor
-                                                                            : null,
-                                                                        padding:
-                                                                            const EdgeInsets
-                                                                                .all(
-                                                                                16.0),
-                                                                        child: Text(
-                                                                            item),
-                                                                      );
-                                                                    }),
-                                                                  );
-                                                                },
-                                                              ),
-                                                            ),
-                                                          ),
+                                                        return Container(
+                                                          color: highlight
+                                                              ? Theme.of(
+                                                                      context)
+                                                                  .focusColor
+                                                              : null,
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .all(16.0),
+                                                          child: Text(item),
                                                         );
-                                                      },
-                                                      onSelected: (String value) {
-                                                        selectedCategory = value;
-                                                        _categoryTextController.text=Utils.parseString(  selectedCategory);
-                                                      },
+                                                      }),
                                                     );
-                                                  }),
+                                                  },
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        onSelected: (String value) {
+                                          selectedCategory = value;
+                                          _categoryTextController.text =
+                                              Utils.parseString(
+                                                  selectedCategory);
+                                        },
+                                      );
+                                    }),
                                   ),
                                 ],
                               ),
@@ -1842,7 +1878,23 @@ class _PartsPageState extends State<PartsPage> {
                                   FilteringTextInputFormatter.digitsOnly
                                 ],
                                 hintText: 'Stock',
-                                onChanged: (val) {},
+                                onChanged: (val) {
+                                  _stockTotalPriceController.text =
+                                      _calculateStockTotal(
+                                    _mrpTextController.text.trim(),
+                                    _selectedDiscountPercentage == '%'
+                                        ? _discountPercentageTextController.text
+                                        : _getDiscountPercentageFromRate(
+                                            _discountPercentageTextController
+                                                .text
+                                                .trim(),
+                                            _mrpTextController.text.trim(),
+                                          ),
+                                    val.trim(),
+                                    _taxableTextController.text.trim(),
+                                  );
+                                  innerState(() {});
+                                },
                                 onEditingComplete: () {
                                   _stockFocus.nextFocus();
                                 },
@@ -1925,35 +1977,60 @@ class _PartsPageState extends State<PartsPage> {
                           children: [
                             Expanded(
                               child: _dialogTextField(
-                                focusNode: _mrpFocus,
-                                label: 'MRP',
-                                controller: _mrpTextController,
+                                focusNode: _taxFocus,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+                                label: 'Purchase GST',
                                 inputFormatters: [
                                   FilteringTextInputFormatter.allow(
                                       RegExp(r"[0-9.]")),
                                 ],
-                                hintText: '$currency Rate',
-                                onChanged: (val) {
+                                controller: _taxableTextController,
+                                suffixIcon: const Icon(
+                                  Icons.percent,
+                                  size: 15,
+                                  color: appRed,
+                                ),
+                                onChanged: (gst) {
                                   _itemTotalPriceController.text =
                                       _calculateItemTotal(
-                                    val.trim(),
+                                    _mrpTextController.text.trim(),
                                     _selectedDiscountPercentage == '%'
                                         ? _discountPercentageTextController.text
+                                            .trim()
                                         : _getDiscountPercentageFromRate(
                                             _discountPercentageTextController
                                                 .text
                                                 .trim(),
-                                            val.trim(),
+                                            _mrpTextController.text.trim(),
                                           ),
+                                    gst.trim(),
+                                  );
+                                  _stockTotalPriceController.text =
+                                      _calculateStockTotal(
+                                    _mrpTextController.text.trim(),
+                                    _selectedDiscountPercentage == '%'
+                                        ? _discountPercentageTextController.text
+                                            .trim()
+                                        : _getDiscountPercentageFromRate(
+                                            _discountPercentageTextController
+                                                .text
+                                                .trim(),
+                                            _mrpTextController.text.trim(),
+                                          ),
+                                    _stockTextController.text,
+                                    gst.trim(),
                                   );
                                   setState(() {});
                                 },
                                 onEditingComplete: () {
-                                  _mrpFocus.nextFocus();
+                                  _taxFocus.nextFocus();
                                 },
                                 validator: (val) {
-                                  if (val == null || val.isEmpty) {
-                                    return "Sale Price is Mandatory";
+                                  if (val != null &&
+                                      val.isNotEmpty &&
+                                      double.parse(val) > 100) {
+                                    return "Maximum is 100%";
                                   }
                                   return null;
                                 },
@@ -1975,7 +2052,7 @@ class _PartsPageState extends State<PartsPage> {
                                 ),
                                 onEditingComplete: () {
                                   FocusScope.of(context)
-                                      .requestFocus(_taxFocus);
+                                      .requestFocus(_mrpFocus);
                                 },
                                 inputFormatters: [
                                   FilteringTextInputFormatter.allow(
@@ -1997,6 +2074,21 @@ class _PartsPageState extends State<PartsPage> {
                                                 .trim(),
                                             _mrpTextController.text.trim(),
                                           ),
+                                    _taxableTextController.text.trim(),
+                                  );
+                                  _stockTotalPriceController.text =
+                                      _calculateStockTotal(
+                                    _mrpTextController.text.trim(),
+                                    _selectedDiscountPercentage == '%'
+                                        ? _discountPercentageTextController.text
+                                        : _getDiscountPercentageFromRate(
+                                            _discountPercentageTextController
+                                                .text
+                                                .trim(),
+                                            _mrpTextController.text.trim(),
+                                          ),
+                                    _stockTextController.text,
+                                    _taxableTextController.text.trim(),
                                   );
                                   innerState(() {});
                                   setState(() {});
@@ -2011,6 +2103,19 @@ class _PartsPageState extends State<PartsPage> {
                                             val.trim(),
                                             _mrpTextController.text.trim(),
                                           ),
+                                    _taxableTextController.text.trim(),
+                                  );
+                                  _stockTotalPriceController.text =
+                                      _calculateStockTotal(
+                                    _mrpTextController.text.trim(),
+                                    _selectedDiscountPercentage == '%'
+                                        ? val
+                                        : _getDiscountPercentageFromRate(
+                                            val.trim(),
+                                            _mrpTextController.text.trim(),
+                                          ),
+                                    _stockTextController.text,
+                                    _taxableTextController.text.trim(),
                                   );
                                   setState(() {});
                                 },
@@ -2031,29 +2136,51 @@ class _PartsPageState extends State<PartsPage> {
                           children: [
                             Expanded(
                               child: _dialogTextField(
-                                focusNode: _taxFocus,
-                                autovalidateMode:
-                                    AutovalidateMode.onUserInteraction,
-                                label: 'GST',
+                                focusNode: _mrpFocus,
+                                label: 'MRP',
+                                controller: _mrpTextController,
                                 inputFormatters: [
                                   FilteringTextInputFormatter.allow(
                                       RegExp(r"[0-9.]")),
                                 ],
-                                controller: _taxableTextController,
-                                suffixIcon: const Icon(
-                                  Icons.percent,
-                                  size: 15,
-                                  color: appRed,
-                                ),
-                                onChanged: (val) {},
+                                hintText: '$currency Rate',
+                                onChanged: (val) {
+                                  _itemTotalPriceController.text =
+                                      _calculateItemTotal(
+                                    val.trim(),
+                                    _selectedDiscountPercentage == '%'
+                                        ? _discountPercentageTextController.text
+                                        : _getDiscountPercentageFromRate(
+                                            _discountPercentageTextController
+                                                .text
+                                                .trim(),
+                                            val.trim(),
+                                          ),
+                                    _taxableTextController.text.trim(),
+                                  );
+                                  _stockTotalPriceController.text =
+                                      _calculateStockTotal(
+                                    val.trim(),
+                                    _selectedDiscountPercentage == '%'
+                                        ? _discountPercentageTextController.text
+                                        : _getDiscountPercentageFromRate(
+                                            _discountPercentageTextController
+                                                .text
+                                                .trim(),
+                                            val.trim(),
+                                          ),
+                                    _stockTextController.text,
+                                    _taxableTextController.text.trim(),
+                                  );
+                                  innerState(() {});
+                                  setState(() {});
+                                },
                                 onEditingComplete: () {
-                                  _taxFocus.nextFocus();
+                                  _mrpFocus.nextFocus();
                                 },
                                 validator: (val) {
-                                  if (val != null &&
-                                      val.isNotEmpty &&
-                                      double.parse(val) > 100) {
-                                    return "Maximum is 100%";
+                                  if (val == null || val.isEmpty) {
+                                    return "MRP is Mandatory";
                                   }
                                   return null;
                                 },
@@ -2073,14 +2200,34 @@ class _PartsPageState extends State<PartsPage> {
                             ),
                           ],
                         ),
-                        _dialogTextField(
-                          textAlign: TextAlign.end,
-                          readOnly: true,
-                          label: 'Total Price',
-                          controller: _itemTotalPriceController,
-                          hintText: 'Total Price',
-                          onChanged: (val) {},
-                          onEditingComplete: () {},
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _dialogTextField(
+                                textAlign: TextAlign.end,
+                                readOnly: true,
+                                label: 'Item Price',
+                                controller: _itemTotalPriceController,
+                                hintText: 'Item Price',
+                                onChanged: (val) {},
+                                onEditingComplete: () {},
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 16,
+                            ),
+                            Expanded(
+                              child: _dialogTextField(
+                                textAlign: TextAlign.end,
+                                readOnly: true,
+                                label: 'Total Price',
+                                controller: _stockTotalPriceController,
+                                hintText: 'Total Price',
+                                onChanged: (val) {},
+                                onEditingComplete: () {},
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -2368,9 +2515,9 @@ class _PartsPageState extends State<PartsPage> {
                                 onChanged: (val) {
                                   _setAsEdited();
                                 },
-                                controller: _locationEditTextController,
-                                label: 'Location',
-                                value: _selectedItem?.location),
+                                controller: _hsnEditTextController,
+                                label: 'HSN Code',
+                                value: _selectedItem?.hsnCode),
                           ),
                         ],
                       ),
@@ -2388,16 +2535,72 @@ class _PartsPageState extends State<PartsPage> {
                                 ],
                                 controller: _mopEditTextController,
                                 label: 'Purchase Price',
-                                obscureText:  !_isPurchasePriceVisible,
-                                suffixIcon:IconButton(onPressed: (){
-
-                                  _isPurchasePriceVisible=!_isPurchasePriceVisible;
-                                  setState(() {
-                                    
-                                  });
-                                }, icon: _isPurchasePriceVisible? const Icon(Icons.visibility,color: appWhite,): const Icon(Icons.visibility_off,color: appWhite)) ,
+                                obscureText: !_isPurchasePriceVisible,
+                                suffixIcon: IconButton(
+                                    onPressed: () {
+                                      _isPurchasePriceVisible =
+                                          !_isPurchasePriceVisible;
+                                      setState(() {});
+                                    },
+                                    icon: _isPurchasePriceVisible
+                                        ? const Icon(
+                                            Icons.visibility,
+                                            color: appWhite,
+                                          )
+                                        : const Icon(Icons.visibility_off,
+                                            color: appWhite)),
                                 value: _selectedItem?.mop),
                           ),
+                          Expanded(
+                            child: _partDetailTextField(
+                                readOnly: !_canEdit,
+                                onChanged: (val) {
+                                  _setAsEdited();
+                                },
+                                controller: _taxableEditTextController,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
+                                ],
+                                label: 'Purchase GST %',
+                                value: _selectedItem?.gst),
+                          ),
+                          Expanded(
+                            child: _partDetailTextField(
+                                readOnly: true,
+                                onChanged: (val) {
+                                  _setAsEdited();
+                                },
+                                controller: TextEditingController(
+                                    text: _calculatePurchaseTotal(
+                                        _mopEditTextController.text,
+                                        _taxableEditTextController.text
+                                            .trim())),
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                      RegExp(r"[0-9.]")),
+                                ],
+                                label: 'Purchase Total (incl GST)',
+                                value: _selectedItem?.gst,
+                                obscureText: !_isPurchaseTotalPriceVisible,
+                                suffixIcon: IconButton(
+                                    onPressed: () {
+                                      _isPurchaseTotalPriceVisible =
+                                          !_isPurchaseTotalPriceVisible;
+                                      setState(() {});
+                                    },
+                                    icon: _isPurchaseTotalPriceVisible
+                                        ? const Icon(
+                                            Icons.visibility,
+                                            color: appWhite,
+                                          )
+                                        : const Icon(Icons.visibility_off,
+                                            color: appWhite))),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
                           Expanded(
                             child: _partDetailTextField(
                                 readOnly: !_canEdit,
@@ -2427,47 +2630,56 @@ class _PartsPageState extends State<PartsPage> {
                                 label: 'Discount %',
                                 value: _selectedItem?.discountPercentage),
                           ),
+                          Expanded(
+                            child: _partDetailTextField(
+                                readOnly: !_canEdit,
+                                onChanged: (val) {
+                                  _setAsEdited();
+                                },
+                                controller: _locationEditTextController,
+                                label: 'Location',
+                                value: _selectedItem?.location),
+                          ),
                         ],
                       ),
                       Row(
                         children: [
                           Expanded(
                             child: _partDetailTextField(
-                                readOnly: !_canEdit,
-                                onChanged: (val) {
-                                  _setAsEdited();
-                                },
-                                controller: _taxableEditTextController,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.allow(
-                                      RegExp(r"[0-9.]")),
-                                ],
-                                label: 'GST %',
-                                value: _selectedItem?.gst),
+                                readOnly: true,
+                                onChanged: (val) {},
+                                controller: TextEditingController(
+                                    text: _calculateItemTotal(
+                                        _mrpEditTextController.text,
+                                        _discountEditPercentageTextController
+                                            .text,
+                                        _taxableEditTextController.text
+                                            .trim())),
+                                label: 'Item Price',
+                                value: _calculateItemTotal(
+                                    _selectedItem?.mrp ?? '0',
+                                    _selectedItem?.discountPercentage ?? '0',
+                                    _selectedItem?.gst ?? '0')),
                           ),
                           Expanded(
                             child: _partDetailTextField(
-                                readOnly: !_canEdit,
-                                onChanged: (val) {
-                                  _setAsEdited();
-                                },
-                                controller: _hsnEditTextController,
-                                label: 'HSN Code',
-                                value: _selectedItem?.hsnCode),
+                                readOnly: true,
+                                onChanged: (val) {},
+                                controller: TextEditingController(
+                                    text: _calculateItemTotalStockValue(
+                                        _mrpEditTextController.text,
+                                        _discountEditPercentageTextController
+                                            .text,
+                                        _selectedItem?.stock ?? 0)),
+                                label: 'Total Price',
+                                value: _calculateItemTotalStockValue(
+                                    _mrpEditTextController.text,
+                                    _discountEditPercentageTextController.text,
+                                    _selectedItem?.stock ?? 0)),
                           ),
                           const Spacer(),
                         ],
                       ),
-                      _partDetailTextField(
-                          readOnly: true,
-                          onChanged: (val) {},
-                          controller: TextEditingController(
-                              text: _calculateItemTotal(
-                                  _selectedItem?.mrp ?? '0',
-                                  _selectedItem?.discountPercentage ?? '0')),
-                          label: 'Item Total',
-                          value: _calculateItemTotal(_selectedItem?.mrp ?? '0',
-                              _selectedItem?.discountPercentage ?? '0')),
                     ],
                   ),
                 ),
@@ -2476,28 +2688,31 @@ class _PartsPageState extends State<PartsPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                     FloatingActionButton.extended(
+                    FloatingActionButton.extended(
                       backgroundColor: Colors.redAccent.shade200,
                       onPressed: () async {
-                       final valid =
-                              await _showDeletePartDialog();
-                          if (valid != null && valid && _selectedItem!=null) {
-                            _partsBloc.add(DeletePartsEvent(item: _selectedItem!));
-                          }
+                        final valid = await _showDeletePartDialog();
+                        if (valid != null && valid && _selectedItem != null) {
+                          _partsBloc
+                              .add(DeletePartsEvent(item: _selectedItem!));
+                        }
                         setState(() {});
                       },
                       icon: _canEdit
                           ? const Icon(Icons.done)
-                          : const Icon(Icons.edit),
+                          : const Icon(Icons.delete),
                       label: _deleteLoading
                           ? const CircularProgressIndicator(
                               color: Colors.white,
                             )
-                          :  const Text('Delete'),
+                          : const Text('Delete'),
                     ),
-                     const SizedBox(width: 16,),
+                    const SizedBox(
+                      width: 16,
+                    ),
                     FloatingActionButton.extended(
-                      backgroundColor: _canEdit ? secondaryColor1 : primaryColor,
+                      backgroundColor:
+                          _canEdit ? secondaryColor1 : primaryColor,
                       onPressed: () async {
                         if (_canEdit && _hasEdited) {
                           _canEdit = false;
@@ -2507,8 +2722,7 @@ class _PartsPageState extends State<PartsPage> {
                           _canEdit = false;
                           _hasEdited = false;
                         } else if (!_canEdit && !_hasEdited) {
-                          final valid =
-                              await _showEditTransactionDialog();
+                          final valid = await _showEditTransactionDialog();
                           if (valid != null && valid) {
                             _canEdit = true;
                           }
@@ -2615,6 +2829,14 @@ class _PartsPageState extends State<PartsPage> {
                                   ),
                                 ),
                                 onChanged: (password) {},
+                                onEditingComplete: () {
+                                  if (adminPasswordController.text.isNotEmpty) {
+                                    _partsBloc.add(GetAdminPasswordEvent(
+                                      adminPassword:
+                                          adminPasswordController.text.trim(),
+                                    ));
+                                  }
+                                },
                                 validator: (val) {
                                   if (val == null || val.isEmpty) {
                                     return ErrorMessages.requiredField;
@@ -2660,6 +2882,7 @@ class _PartsPageState extends State<PartsPage> {
       },
     );
   }
+
   Future<bool?> _showDeletePartDialog() {
     final TextEditingController adminPasswordController =
         TextEditingController();
@@ -2802,13 +3025,13 @@ class _PartsPageState extends State<PartsPage> {
     Function(String)? onChanged,
     required TextEditingController controller,
     List<TextInputFormatter>? inputFormatters,
-     Widget? suffixIcon,
-     bool obscureText=false,
+    Widget? suffixIcon,
+    bool obscureText = false,
   }) {
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: _formTextField(
-        obscureText:obscureText ,
+        obscureText: obscureText,
         readOnly: readOnly,
         label: label,
         color: color,
@@ -2833,7 +3056,7 @@ class _PartsPageState extends State<PartsPage> {
     List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
     Color? color,
-    bool obscureText=false,
+    bool obscureText = false,
     required bool readOnly,
   }) {
     return Column(
@@ -2905,6 +3128,7 @@ class _PartsPageState extends State<PartsPage> {
             ),
             Expanded(
               child: ListView.builder(
+                key: const PageStorageKey<String>('partsScrollPosition'),
                 controller: _partsListScrollController,
                 shrinkWrap: true,
                 itemCount: _itemFilteredList.length,
@@ -2918,7 +3142,8 @@ class _PartsPageState extends State<PartsPage> {
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                          color: _selectedItem == _itemFilteredList[index]
+                          color: _selectedItem?.itemId ==
+                                  _itemFilteredList[index].itemId
                               ? appWhite.withOpacity(0.1)
                               : null,
                           borderRadius: BorderRadius.circular(5)),

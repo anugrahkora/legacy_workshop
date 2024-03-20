@@ -42,6 +42,26 @@ class Utils {
     return (discountedPrice).toStringAsFixed(2);
   }
 
+  static String getItemDiscountedPriceWithGST(
+      String? itemPrice, String? discount, String? gstPercentage) {
+    final salePrice = double.tryParse(itemPrice ?? '0') ?? 0.0;
+    final disc = double.tryParse(discount ?? '0') ?? 0.0;
+    // final gst = double.tryParse(gstPercentage ?? '0') ?? 0.0;
+
+    // final discountedPrice =
+    //     (salePrice - (salePrice * (disc / 100)) + (salePrice * (gst / 100)));
+    final discountedPrice = (salePrice - (salePrice * (disc / 100)));
+    // print(discountedPrice);
+    return (discountedPrice).toStringAsFixed(2);
+  }
+
+  static String getItemPurchaseTotal(String? itemPrice, String? gst) {
+    final salePrice = double.tryParse(itemPrice ?? '0') ?? 0.0;
+    final gstAmount = double.tryParse(gst ?? '0') ?? 0.0;
+    final purchaseTotal = salePrice + (salePrice * (gstAmount / 100));
+    return (purchaseTotal).toStringAsFixed(2);
+  }
+
   static double getItemTotalWithDiscountPercentageDouble(
       String? quantity, String? itemPrice, String? discount) {
     final qty = double.tryParse(quantity ?? '0') ?? 0.0;
@@ -81,8 +101,11 @@ class Utils {
       if (item.stock != null && item.mop != null) {
         final qty = item.stock!;
         final price = double.tryParse(item.mop!) ?? 0;
-
-        res = res + (qty * price);
+        double gst = 0;
+        if (item.gst != null) {
+          gst = double.tryParse(item.gst!) ?? 0;
+        }
+        res = res + (qty * price) + ((price * qty) * (gst / 100));
       }
     }
     return res;
@@ -99,13 +122,11 @@ class Utils {
     }
     return res;
   }
-  static String calculateProfit(Bill bill){
-    double res=0;
 
+  static String calculateProfit(Bill bill) {
+    double res = 0;
 
-
-   
-   if (bill.transactionCompleted &&
+    if (bill.transactionCompleted &&
         (bill.transactionType == AppStrings.sales ||
             bill.transactionType == AppStrings.returns) &&
         bill.items != null &&
@@ -116,11 +137,18 @@ class Utils {
             item.mrp != null &&
             item.discountPercentage != null &&
             item.qty != null) {
+          double gst = 0;
+          if (item.gst != null) {
+            gst = double.tryParse(item.gst!) ?? 0;
+          }
+
           final purchasePrice = double.tryParse(item.mop!) ?? 0;
           final salePrice = double.tryParse(item.mrp!) ?? 0;
           final discount = double.tryParse(item.discountPercentage!) ?? 0;
           final discountedPrice = (salePrice - (salePrice * (discount / 100)));
-          final profit = (discountedPrice - purchasePrice) * item.qty!;
+          final profit = (discountedPrice -
+                  (purchasePrice + (purchasePrice * (gst / 100)))) *
+              item.qty!;
           if (bill.transactionType == AppStrings.sales) {
             res = res + profit;
           } else if (bill.transactionType == AppStrings.returns) {
@@ -133,10 +161,6 @@ class Utils {
     final balanceDue = double.tryParse(bill.balanceDue ?? '0') ?? 0;
 
     res = res - balanceDue - roundOff;
-
-
-
-
 
     return res.toStringAsFixed(2);
   }

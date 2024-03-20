@@ -171,9 +171,15 @@ class _DashboadPageState extends State<DashboadPage> {
             final purchasePrice = double.tryParse(item.mop!) ?? 0;
             final salePrice = double.tryParse(item.mrp!) ?? 0;
             final discount = double.tryParse(item.discountPercentage!) ?? 0;
+            double gst = 0;
+            if (item.gst != null) {
+              gst = double.tryParse(item.gst!) ?? 0;
+            }
             final discountedPrice =
                 (salePrice - (salePrice * (discount / 100)));
-            final profit = (discountedPrice - purchasePrice) * item.qty!;
+            final profit = (discountedPrice -
+                    (purchasePrice + (purchasePrice * (gst / 100)))) *
+                item.qty!;
             if (bill.transactionType == AppStrings.sales) {
               res = res + profit;
             } else if (bill.transactionType == AppStrings.returns) {
@@ -358,7 +364,11 @@ class _DashboadPageState extends State<DashboadPage> {
         final qty = item.stock!;
         final price = double.tryParse(item.mop!) ?? 0;
 
-        res = res + (qty * price);
+        double gst = 0;
+        if (item.gst != null) {
+          gst = double.tryParse(item.gst!) ?? 0;
+        }
+        res = res + (qty * price) + ((price * qty) * (gst / 100));
       }
     }
     return res;
