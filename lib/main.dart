@@ -130,6 +130,10 @@ class MainApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         routes: AppRoutes.routes,
         initialRoute: AppRoutes.home,
+        theme: ThemeData.light().copyWith(
+            scrollbarTheme: const ScrollbarThemeData().copyWith(
+          thumbColor: MaterialStateProperty.all(Colors.grey[500]),
+        )),
       ),
     );
   }

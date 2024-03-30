@@ -40,6 +40,7 @@ class BillsPage extends StatefulWidget {
 
 class _BillsPageState extends State<BillsPage> {
   late BillsBloc _billsBloc;
+  var _itemSectionKey = UniqueKey();
   var uuid = const Uuid();
   List<Bill> _bills = [];
   List<Widget> _tabs = [];
@@ -2303,6 +2304,7 @@ class _BillsPageState extends State<BillsPage> {
                                   ),
                                   _buildPartialPaymentsNew(context, innerState),
                                   _buildBalanceDue(),
+                                  _buildBalance(),
                                   const SizedBox(
                                     height: 8,
                                   ),
@@ -3577,6 +3579,7 @@ class _BillsPageState extends State<BillsPage> {
               padding: const EdgeInsets.all(8.0),
               child: LayoutBuilder(builder: (context, constraints) {
                 return RawAutocomplete(
+                  key: _itemSectionKey,
                   displayStringForOption: (option) {
                     return option.itemName;
                   },
@@ -3733,6 +3736,9 @@ class _BillsPageState extends State<BillsPage> {
                     discountPercentage: _selectedItemToAdd!.discountPercentage,
                   )
                 ]));
+                setState(() {
+                  _itemSectionKey = UniqueKey();
+                });
               }
             },
             child: const Row(

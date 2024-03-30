@@ -59,13 +59,15 @@ class _DashboadPageState extends State<DashboadPage> {
   DateTime _toDate = DateTime.now();
   double _maxCash = 0;
   DateTime _currentDateTime = DateTime.now();
-  bool _isCurrentYearSelected = true;
-  bool _isCurrentMonthSelected = false;
+  bool _isCurrentYearSelected = false;
+  bool _isCurrentMonthSelected = true;
   bool _isDateRangeSelected = false;
   bool _isLifeTimeSelected = false;
+  bool _isTodaySelected = false;
   bool _salesReportGenerationLoading = false;
   List<Bill> _transactionsList = [];
   List<Bill> _transactionsFilteredList = [];
+  List<Bill> _transactionsCaluculationFilteredList = [];
   List<Bill> _recentTransactions = [];
   Bill? _selectedTransaction;
   double _cashTransactionAmount = 0;
@@ -79,7 +81,7 @@ class _DashboadPageState extends State<DashboadPage> {
   final _newEmployeeNameController = TextEditingController();
   final FocusNode _expenseNameFocusNode = FocusNode();
   final FocusNode _expenseAmount = FocusNode();
-
+  String _sortByTimeZone = 'Current Month';
   @override
   void initState() {
     _dashBoardBloc = BlocProvider.of<DashBoardBloc>(context);
@@ -510,7 +512,7 @@ class _DashboadPageState extends State<DashboadPage> {
     if (state is TransactionsFetchedState) {
       _transactionsList = state.bills;
       _transactionsFilteredList = _transactionsList;
-      _getAllTransactionsValue();
+      _filterTransactions();
     }
     if (state is EmployeesListFetchedState) {
       _employeeList = state.employees;
@@ -539,12 +541,12 @@ class _DashboadPageState extends State<DashboadPage> {
   void _getAllTransactionsValue() {
     _getAllSalesCash(_transactionsFilteredList);
 
-    _expenses = _getAllExpenses(_transactionsFilteredList);
+    _expenses = _getAllExpenses(_transactionsCaluculationFilteredList);
     _bankTransactionAmount = _getBankTransactions(_transactionsFilteredList);
     _cashTransactionAmount = _getCashTransactions(_transactionsFilteredList);
     _cashAdded = _getCashAdded(_transactionsFilteredList);
     _cashReduced = _getCashReduced(_transactionsFilteredList);
-    _profit = _getProfit(_transactionsFilteredList);
+    _profit = _getProfit(_transactionsCaluculationFilteredList);
     _pendingAmount = _getPendingAmount(_transactionsFilteredList);
     _payableAmount = _getPayableAmount(_transactionsFilteredList);
     _paidExpense = _getPaidExpenses(_transactionsFilteredList);
@@ -2995,6 +2997,46 @@ class _DashboadPageState extends State<DashboadPage> {
     );
   }
 
+  void _filterTransactions() {
+    _transactionsCaluculationFilteredList = _transactionsList;
+    if (_isTodaySelected) {
+      _transactionsCaluculationFilteredList =
+          _transactionsCaluculationFilteredList.where((bill) {
+        final today = DateTime.now();
+        return bill.invoiceDate.day == today.day &&
+            bill.invoiceDate.month == today.month &&
+            bill.invoiceDate.year == today.year;
+      }).toList();
+    } else if (_isCurrentYearSelected) {
+      final currentDate = DateTime.now();
+      _transactionsCaluculationFilteredList =
+          _transactionsCaluculationFilteredList.where((bill) {
+        return (bill.invoiceDate.year == currentDate.year);
+      }).toList();
+    } else if (_isCurrentMonthSelected) {
+      final currentDate = DateTime.now();
+      _transactionsCaluculationFilteredList =
+          _transactionsCaluculationFilteredList.where((bill) {
+        return (bill.invoiceDate.month == currentDate.month &&
+            bill.invoiceDate.year == currentDate.year);
+      }).toList();
+    } else if (_isDateRangeSelected) {
+      final fromDate = DateTime(_fromDate.year, _fromDate.month, _fromDate.day);
+      final toDate = DateTime(_toDate.year, _toDate.month, _toDate.day);
+      _transactionsCaluculationFilteredList =
+          _transactionsCaluculationFilteredList.where((bill) {
+        return ((bill.invoiceDate.isAfter(fromDate) ||
+                bill.invoiceDate.isAtSameMomentAs(fromDate)) &&
+            (bill.invoiceDate.isBefore(toDate) ||
+                bill.invoiceDate.isAtSameMomentAs(toDate)));
+      }).toList();
+    } else if (_isLifeTimeSelected) {
+      _transactionsCaluculationFilteredList = _transactionsFilteredList;
+    }
+    _getAllTransactionsValue();
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -3018,7 +3060,8 @@ class _DashboadPageState extends State<DashboadPage> {
             child: _isDashboadLoading()
                 ? const AppLoader()
                 : Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -3029,6 +3072,254 @@ class _DashboadPageState extends State<DashboadPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.start,
                               children: [
+                                Container(
+                                  padding: const EdgeInsets.all(16.0),
+                                  margin: const EdgeInsets.symmetric(
+                                      horizontal: 8.0),
+                                  decoration: BoxDecoration(
+                                    color: appWhite.withOpacity(0.1),
+                                    borderRadius: const BorderRadius.all(
+                                      Radius.circular(15),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceEvenly,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text(
+                                        'Sort by',
+                                        style: TextStyle(color: appGreyMedium),
+                                      ),
+
+                                      const SizedBox(
+                                        width: 8,
+                                      ),
+                                      SizedBox(
+                                        width:
+                                            MediaQuery.of(context).size.width *
+                                                0.1,
+                                        child: AppDropdownInput<String>(
+                                          fillColor: appWhite.withOpacity(0.1),
+                                          iconEnabledColor: appWhite,
+                                          labelStyle:
+                                              const TextStyle(color: appWhite),
+                                          dropdownColor: appGreyMedium,
+                                          style:
+                                              const TextStyle(color: appWhite),
+                                          getLabel: (value) => value,
+                                          options: AppLists.sortableTimesZones,
+                                          value: _sortByTimeZone,
+                                          onChanged: (val) {
+                                            _sortByTimeZone = val!;
+
+                                            switch (_sortByTimeZone) {
+                                              case 'Today':
+                                                _isTodaySelected = true;
+                                                _isCurrentYearSelected = false;
+                                                _isCurrentMonthSelected = false;
+                                                _isLifeTimeSelected = false;
+
+                                                setState(() {});
+                                                break;
+                                              case 'Current Month':
+                                                _isCurrentMonthSelected = true;
+                                                _isCurrentYearSelected = false;
+                                                _isTodaySelected = false;
+                                                _isLifeTimeSelected = false;
+                                                setState(() {});
+                                                break;
+                                              case 'Current Year':
+                                                _isCurrentYearSelected = true;
+                                                _isCurrentMonthSelected = false;
+                                                _isTodaySelected = false;
+                                                _isLifeTimeSelected = false;
+                                                setState(() {});
+                                                break;
+                                              case 'Life Time':
+                                                _isLifeTimeSelected = true;
+                                                _isCurrentYearSelected = false;
+                                                _isCurrentMonthSelected = false;
+                                                _isTodaySelected = false;
+                                                setState(() {});
+                                                break;
+                                              default:
+                                                _isLifeTimeSelected = true;
+                                                _isCurrentYearSelected = false;
+                                                _isCurrentMonthSelected = false;
+                                                _isTodaySelected = false;
+                                            }
+                                            _filterTransactions();
+                                            setState(() {});
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(
+                                        width: 8,
+                                      ),
+                                      const Text(
+                                        'OR',
+                                        style: TextStyle(color: appWhite),
+                                      ),
+                                      const SizedBox(
+                                        width: 8,
+                                      ),
+                                      Container(
+                                        // width: MediaQuery.of(context).size.width * 0.2,
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 16, horizontal: 8),
+                                        decoration: BoxDecoration(
+                                          color: appWhite.withOpacity(0.1),
+                                          borderRadius: const BorderRadius.all(
+                                            Radius.circular(5),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const SizedBox(
+                                              width: 8,
+                                            ),
+                                            const Text(
+                                              'From',
+                                              style: TextStyle(color: appWhite),
+                                            ),
+                                            const SizedBox(
+                                              width: 8,
+                                            ),
+                                            InkWell(
+                                              onTap: () async {
+                                                DateTime bufferDate = _fromDate;
+                                                FocusScope.of(context)
+                                                    .requestFocus(FocusNode());
+
+                                                _fromDate =
+                                                    await showDatePicker(
+                                                            context: context,
+                                                            initialDate:
+                                                                _fromDate,
+                                                            firstDate:
+                                                                DateTime(1900),
+                                                            lastDate: DateTime(
+                                                                2100)) ??
+                                                        DateTime.now();
+
+                                                if (_fromDate
+                                                    .isAfter(_toDate)) {
+                                                  _fromDate = bufferDate;
+                                                  // ignore: use_build_context_synchronously
+                                                  SnackBarHelper.showWarning(
+                                                      context,
+                                                      'From Date cannot be after To date');
+                                                }
+                                                if (_isDateRangeSelected) {
+                                                  _filterTransactions();
+                                                }
+                                              },
+                                              child: Text(
+                                                "${_fromDate.day}/${_fromDate.month}/${_fromDate.year}",
+                                                style: const TextStyle(
+                                                    color: appWhite,
+                                                    fontWeight:
+                                                        FontWeight.bold),
+                                              ),
+                                            ),
+                                            const SizedBox(
+                                              width: 8,
+                                            ),
+                                            const SizedBox(
+                                              width: 8,
+                                            ),
+                                            const Text(
+                                              'To',
+                                              style: TextStyle(color: appWhite),
+                                            ),
+                                            const SizedBox(
+                                              width: 8,
+                                            ),
+                                            InkWell(
+                                              onTap: () async {
+                                                FocusScope.of(context)
+                                                    .requestFocus(FocusNode());
+                                                DateTime bufferDate = _toDate;
+                                                _toDate = await showDatePicker(
+                                                        context: context,
+                                                        initialDate: _toDate,
+                                                        firstDate:
+                                                            DateTime(1900),
+                                                        lastDate:
+                                                            DateTime(2100)) ??
+                                                    DateTime.now();
+
+                                                if (_toDate
+                                                    .isBefore(_fromDate)) {
+                                                  _toDate = bufferDate;
+                                                  // ignore: use_build_context_synchronously
+                                                  SnackBarHelper.showWarning(
+                                                      context,
+                                                      'To Date cannot be Before From Date date');
+                                                }
+                                                if (_isDateRangeSelected) {
+                                                  _filterTransactions();
+                                                }
+                                              },
+                                              child: Text(
+                                                "${_toDate.day}/${_toDate.month}/${_toDate.year}",
+                                                style: const TextStyle(
+                                                    color: appWhite,
+                                                    fontWeight:
+                                                        FontWeight.bold),
+                                              ),
+                                            ),
+                                            const SizedBox(
+                                              width: 8,
+                                            ),
+                                            InkWell(
+                                              onTap: () {
+                                                _isDateRangeSelected =
+                                                    !_isDateRangeSelected;
+
+                                                if (_isDateRangeSelected) {
+                                                  _isCurrentYearSelected =
+                                                      false;
+                                                  _isCurrentMonthSelected =
+                                                      false;
+                                                  _isLifeTimeSelected = false;
+                                                  _isTodaySelected = false;
+                                                  _filterTransactions();
+                                                }
+                                                setState(() {});
+                                              },
+                                              child: CircleAvatar(
+                                                radius: 12,
+                                                backgroundColor:
+                                                    _isDateRangeSelected
+                                                        ? Colors.green
+                                                            .withOpacity(0.2)
+                                                        : appWhite
+                                                            .withOpacity(0.15),
+                                                child: _isDateRangeSelected
+                                                    ? const Icon(
+                                                        Icons.done,
+                                                        color: Colors.green,
+                                                        size: 12,
+                                                      )
+                                                    : const SizedBox(),
+                                              ),
+                                            )
+                                          ],
+                                        ),
+                                      ),
+
+                                      const SizedBox(
+                                        width: 8,
+                                      ),
+                                      // _lifeTime(),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(
+                                  height: 16,
+                                ),
                                 SizedBox(
                                   width:
                                       MediaQuery.of(context).size.width * 0.4,

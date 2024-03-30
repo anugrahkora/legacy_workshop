@@ -3119,11 +3119,45 @@ class _PartsPageState extends State<PartsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.all(4.0),
-              child: Text(
-                'Parts List',
-                style: TextStyle(fontWeight: FontWeight.bold, color: appWhite),
+            Padding(
+              padding: const EdgeInsets.all(4.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Parts List',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, color: appWhite),
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                          onPressed: () {
+                            _partsListScrollController.animateTo(
+                                _partsListScrollController
+                                    .position.minScrollExtent,
+                                curve: Curves.linear,
+                                duration: const Duration(seconds: 1));
+                          },
+                          icon: const Icon(
+                            Icons.arrow_drop_up,
+                            color: appGreyLight,
+                          )),
+                      IconButton(
+                          onPressed: () {
+                            _partsListScrollController.animateTo(
+                                _partsListScrollController
+                                    .position.maxScrollExtent,
+                                curve: Curves.linear,
+                                duration: const Duration(seconds: 1));
+                          },
+                          icon: const Icon(
+                            Icons.arrow_drop_down,
+                            color: appGreyLight,
+                          ))
+                    ],
+                  ),
+                ],
               ),
             ),
             Expanded(

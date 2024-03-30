@@ -320,7 +320,7 @@ class DatabaseHelper {
       where: 'transactionType = ?',
       whereArgs: [AppStrings.sales],
       orderBy: 'invoiceDate DESC',
-      limit: 5,
+      limit: 7,
     );
 
     List<DbBill> dbBill = res.map((e) => DbBill.fromJson(e)).toList();
@@ -446,8 +446,10 @@ class DatabaseHelper {
     for (var id in expensesIds) {
       final names = await db.query(DatabaseConfigs.invoiceItemsTable,
           where: 'invoiceId = ?', whereArgs: [id], columns: ['itemId']);
-     
-      expenseNames.add(names.first['itemId']!=null?names.first['itemId'].toString(): '' );
+
+      expenseNames.add(names.first['itemId'] != null
+          ? names.first['itemId'].toString()
+          : '');
     }
     return expenseNames;
   }
