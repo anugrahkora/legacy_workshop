@@ -180,18 +180,37 @@ class _PartsPageState extends State<PartsPage> {
     if (val.isEmpty) {
       _itemFilteredList = _itemList;
     }
-    _itemFilteredList = _itemList
-        .where((item) =>
-            item.itemId.toLowerCase().startsWith(val.toLowerCase()) ||
-            item.itemName.toLowerCase().startsWith(val.toLowerCase()) ||
-            (item.brand != null &&
-                item.brand!.toLowerCase().startsWith(val.toLowerCase())) ||
-            (item.category != null &&
-                item.category!.toLowerCase().startsWith(val.toLowerCase())) ||
-            item.itemId.toLowerCase().contains(val.toLowerCase()) ||
-            item.itemName.toLowerCase().contains(val.toLowerCase()))
-        .toList();
+    _itemFilteredList = _itemList.where((item) {
+      // final nameKeys = item.itemName.toLowerCase().split(' ').toSet();
+      // final queryKeys = val.toLowerCase().split(' ').toSet();
+      // final contains = nameKeys.intersection(queryKeys).isNotEmpty;
+      final contains = checkItemName(val, item.itemName);
+
+      return contains ||
+          (item.itemId.toLowerCase().startsWith(val.toLowerCase()) ||
+              item.itemName.toLowerCase().startsWith(val.toLowerCase()) ||
+              (item.brand != null &&
+                  item.brand!.toLowerCase().startsWith(val.toLowerCase())) ||
+              (item.category != null &&
+                  item.category!.toLowerCase().startsWith(val.toLowerCase())) ||
+              item.itemId.toLowerCase().contains(val.toLowerCase()) ||
+              item.itemName.toLowerCase().contains(val.toLowerCase()));
+    }).toList();
     setState(() {});
+  }
+
+  bool checkItemName(String queryName, String name) {
+    bool exists = false;
+    final queryList = queryName.toLowerCase().split(' ');
+    for (int index = 0; index < queryList.length; ++index) {
+      if (name.toLowerCase().contains(queryList[index])) {
+        exists = true;
+      } else {
+        exists = false;
+        break;
+      }
+    }
+    return exists;
   }
 
   void _setAsEdited() {
@@ -205,8 +224,9 @@ class _PartsPageState extends State<PartsPage> {
       if (item.stock == null && item.minStock == null) {
         res = res + 1;
       } else if (item.stock != null &&
-          item.minStock != null &&
-          item.stock! < item.minStock!) {
+              item.minStock != null &&
+              ((item.stock! <= item.minStock!)) ||
+          (item.stock == 0)) {
         res = res + 1;
       }
     }
@@ -383,7 +403,7 @@ class _PartsPageState extends State<PartsPage> {
                     if (_itemFilteredList.isNotEmpty && _selectedItem == null) {
                       _setSelectedItem(_itemFilteredList.first);
 
-                      _partsSearchTextController.text = _selectedItem!.itemName;
+                      // _partsSearchTextController.text = _selectedItem!.itemName;
                       setState(() {});
                     } else {
                       _partsTraversalIndex = 0;
@@ -400,8 +420,8 @@ class _PartsPageState extends State<PartsPage> {
 
                         _setSelectedItem(
                             _itemFilteredList[_partsTraversalIndex]);
-                        _partsSearchTextController.text =
-                            _selectedItem!.itemName;
+                        // _partsSearchTextController.text =
+                        //     _selectedItem!.itemName;
 
                         setState(() {});
                       }
@@ -415,8 +435,8 @@ class _PartsPageState extends State<PartsPage> {
                         _partsTraversalIndex = _partsTraversalIndex - 1;
                         _setSelectedItem(
                             _itemFilteredList[_partsTraversalIndex]);
-                        _partsSearchTextController.text =
-                            _selectedItem!.itemName;
+                        // _partsSearchTextController.text =
+                        //     _selectedItem!.itemName;
 
                         setState(() {});
                       }

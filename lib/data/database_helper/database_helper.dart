@@ -115,7 +115,7 @@ class DatabaseHelper {
   static Future<List<DbItem>> getLowStockItems(String path) async {
     final db = await DatabaseHelper.db(path);
     final res = await db.rawQuery(
-        'SELECT * FROM ${DatabaseConfigs.itemsTable} WHERE stock < minStock');
+        'SELECT * FROM ${DatabaseConfigs.itemsTable} WHERE stock <= minStock OR stock = 0');
     return res.map((e) => DbItem.fromJson(e)).toList();
   }
 

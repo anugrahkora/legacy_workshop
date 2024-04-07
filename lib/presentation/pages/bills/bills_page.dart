@@ -3565,6 +3565,20 @@ class _BillsPageState extends State<BillsPage> {
     );
   }
 
+  bool checkItemName(String queryName, String name) {
+    bool exists = false;
+    final queryList = queryName.toLowerCase().split(' ');
+    for (int index = 0; index < queryList.length; ++index) {
+      if (name.toLowerCase().contains(queryList[index])) {
+        exists = true;
+      } else {
+        exists = false;
+        break;
+      }
+    }
+    return exists;
+  }
+
   Widget _addItemSectionNew(
     BuildContext context,
   ) {
@@ -3692,7 +3706,10 @@ class _BillsPageState extends State<BillsPage> {
                     }
 
                     return _itemsList.where((option) {
-                      return option.itemName.toLowerCase().startsWith(
+                      final contains = checkItemName(
+                          expenseEditingTextValue.text, option.itemName);
+                      return (contains ||
+                          option.itemName.toLowerCase().startsWith(
                               expenseEditingTextValue.text.toLowerCase()) ||
                           option.itemId.toLowerCase().startsWith(
                               expenseEditingTextValue.text.toLowerCase()) ||
@@ -3707,7 +3724,7 @@ class _BillsPageState extends State<BillsPage> {
                           option.itemName.toLowerCase().contains(
                               expenseEditingTextValue.text.toLowerCase()) ||
                           option.itemId.toLowerCase().contains(
-                              expenseEditingTextValue.text.toLowerCase());
+                              expenseEditingTextValue.text.toLowerCase()));
                     });
                   },
                   onSelected: (Item value) {
