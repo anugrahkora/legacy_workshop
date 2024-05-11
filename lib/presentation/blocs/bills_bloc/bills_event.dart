@@ -137,3 +137,15 @@ class GetReturnedQuantityEvent extends BillsEvent{
 
   GetReturnedQuantityEvent({required this.invoiceId, required this.itemId});
 }
+
+class GetTransactionCountEvent extends BillsEvent{
+
+}
+
+class SaveBillSeriesEvent extends BillsEvent{
+  final String series;
+
+  SaveBillSeriesEvent({required this.series});
+}
+
+class GetBillSeriesEvent extends BillsEvent{}

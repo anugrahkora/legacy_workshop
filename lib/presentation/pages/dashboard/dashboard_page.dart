@@ -351,8 +351,9 @@ class _DashboadPageState extends State<DashboadPage> {
       if (item.stock == null && item.minStock == null) {
         res = res + 1;
       } else if (item.stock != null &&
-          item.minStock != null &&
-          item.stock! < item.minStock!) {
+              item.minStock != null &&
+              ((item.stock! <= item.minStock!)) ||
+          (item.stock == 0)) {
         res = res + 1;
       }
     }
@@ -2256,7 +2257,7 @@ class _DashboadPageState extends State<DashboadPage> {
                       ),
                     ),
                     Text(
-                      '$currency $_expenses',
+                      '$currency ${_expenses.toStringAsFixed(2)}',
                       style: const TextStyle(
                           color: Colors.purple,
                           fontSize: 27,

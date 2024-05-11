@@ -91,7 +91,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
             bill.invoiceId.startsWith(val) ||
             bill.billGeneratedBy.toLowerCase().startsWith(val.toLowerCase()) ||
             (bill.vehicleNumber != null &&
-                bill.vehicleNumber!.startsWith(val)) ||
+                bill.vehicleNumber!
+                    .toLowerCase()
+                    .startsWith(val.toLowerCase())) ||
             (bill.customerName != null &&
                 bill.customerName!
                     .toLowerCase()

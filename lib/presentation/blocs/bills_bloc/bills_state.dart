@@ -247,3 +247,19 @@ class ReturnQuantityFetchLoadingState extends BillsState{
 
   ReturnQuantityFetchLoadingState( this.isLoading);
 }
+
+class TransactionCountFetchedState extends BillsState{
+  final int count;
+
+  TransactionCountFetchedState({required this.count});
+}
+
+class BillSeriesSetState extends BillsState{
+
+}
+
+class BillSeriesFetchedState extends BillsState{
+  final String series;
+
+  BillSeriesFetchedState({required this.series});
+}

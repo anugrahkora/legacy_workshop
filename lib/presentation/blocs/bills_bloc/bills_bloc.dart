@@ -73,6 +73,9 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     on<GetAdvancePaymentsOfInvoiceEvent>(_getAdvancePayments);
     on<FetchBillEvent>(_fetchBillEvent);
     on<GetReturnedQuantityEvent>(_getReturnedQuantity);
+    on<GetTransactionCountEvent>(_getTransactionCount);
+    on<SaveBillSeriesEvent>(_saveBillSeries);
+    on<GetBillSeriesEvent>(_getBillSeries);
 
     returnBillBuffer = null;
   }
@@ -1078,5 +1081,55 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       emit(BillsErrorState("Failed To Fetch Transactions", ErrorType.error));
     }
     emit(ReturnQuantityFetchLoadingState(false));
+  }
+
+  FutureOr<void> _getTransactionCount(GetTransactionCountEvent event, Emitter<BillsState> emit) async{
+     try {
+      emit(BillsLoadingState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository
+            .getTransactionCount(path,)
+            .then((count) async {
+          emit(TransactionCountFetchedState(count:count ));
+        });
+      } else {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState("Failed To Fetch Last Bill Number", ErrorType.error));
+    }
+    emit(BillsLoadingState(false));
+  }
+
+  FutureOr<void> _saveBillSeries(SaveBillSeriesEvent event, Emitter<BillsState> emit)async {
+    try {
+      emit(BillsLoadingState(true));
+  final success= await prefsRepo.setBillSeries(event.series);
+      if(success){
+        emit(BillSeriesSetState());
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(BillsErrorState("Failed To Save Bill Series", ErrorType.error));
+    }
+    emit(BillsLoadingState(false));
+  }
+
+  FutureOr<void> _getBillSeries(GetBillSeriesEvent event, Emitter<BillsState> emit)async {
+     try {
+      emit(BillsLoadingState(true));
+      final series = await prefsRepo.getBillSeries();
+      if (series!=null) {
+        emit(BillSeriesFetchedState(series: series));
+      }
+    } catch (e) {
+      log(e.toString());
+      emit(
+          BillsErrorState("Failed To Fetch Bill Series", ErrorType.error));
+    }
+    emit(BillsLoadingState(false));
   }
 }

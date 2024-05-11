@@ -100,4 +100,15 @@ class BillsRepositoryImpl extends BillsRepository {
       rethrow;
     }
   }
+  
+  @override
+  Future<int> getTransactionCount(String path) {
+   try {
+      return billsApi.getTransactionCount(
+        path,
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

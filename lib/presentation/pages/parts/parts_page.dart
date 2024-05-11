@@ -2049,7 +2049,7 @@ class _PartsPageState extends State<PartsPage> {
                                 validator: (val) {
                                   if (val != null &&
                                       val.isNotEmpty &&
-                                      double.parse(val) > 100) {
+                                      (double.tryParse(val)?? 0) > 100) {
                                     return "Maximum is 100%";
                                   }
                                   return null;
@@ -2143,7 +2143,7 @@ class _PartsPageState extends State<PartsPage> {
                                   if (val != null &&
                                       val.isNotEmpty &&
                                       _selectedDiscountPercentage == '%' &&
-                                      double.parse(val) > 100) {
+                                      (double.tryParse(val)?? 0) > 100) {
                                     return "Maximum is 100%";
                                   }
                                   return null;

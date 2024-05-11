@@ -131,7 +131,17 @@ class LocalPrefsRepoImpl implements PrefsRepo {
         }
       }
     }
-    log('here 4');
+   
     return await appPrefs.setJson(billsKey, savedBill.toJson());
+  }
+  
+  @override
+  String? getBillSeries() {
+    return appPrefs.getString(seriesKey);
+  }
+  
+  @override
+  Future<bool> setBillSeries(String series) {
+   return appPrefs.setString(seriesKey, series);
   }
 }

@@ -306,4 +306,32 @@ class BillsApiImpl extends BillsApi {
       throw Exception(e.toString());
     }
   }
+  
+  @override
+  Future<int> getTransactionCount(String path)async {
+   int res=-1;
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getTransactionCount(
+          dbPath,
+        ).then((count) {
+          res=count;
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return res;
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
 }

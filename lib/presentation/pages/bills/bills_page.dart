@@ -110,12 +110,13 @@ class _BillsPageState extends State<BillsPage> {
       TextEditingController();
   final TextEditingController _odometerController = TextEditingController();
   final TextEditingController _invoiceDateController = TextEditingController();
-
+  String? _selectedSeries;
   @override
   void initState() {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
     _billsBloc.add(InitialiseBillsEvent());
     _billsBloc.add(ChangeSelectedBillIndex(index: 0));
+    _billsBloc.add(GetTransactionCountEvent());
     _billsBloc.add(FetchAllEmployeeEvent());
     _billsBloc.add(FetchDefaultBillGeneratorEvent());
     _billsBloc.add(FetchItemListEvent());
@@ -1045,6 +1046,9 @@ class _BillsPageState extends State<BillsPage> {
       _generateTabView();
       SnackBarHelper.showSuccess(context, "Advance Payment Saved SuccessFully");
     }
+    if(state is TransactionCountFetchedState){
+      print(state.count);
+    }
 
     setState(() {});
   }
@@ -1334,6 +1338,7 @@ class _BillsPageState extends State<BillsPage> {
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
                             _buildBillGenerator(),
+                            _buildSeriesSelection(),
                             _addNewBillCard(),
                             _clearBillCard(context),
                             _advanceCard(context),
@@ -1506,6 +1511,39 @@ class _BillsPageState extends State<BillsPage> {
                       UpdateBillGeneratorEvent(employee: _selectedEmployee!));
                 }
               }
+              setState(() {});
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Column _buildSeriesSelection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 8, left: 16),
+          child: Text(
+            'Select Series',
+            style: TextStyle(color: appWhite),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: AppDropdownInput<String?>(
+            fillColor: appWhite.withOpacity(0.1),
+            iconEnabledColor: appWhite,
+            labelStyle: const TextStyle(color: appWhite),
+            dropdownColor: appGreyMedium,
+            style: const TextStyle(color: appWhite),
+            hintText: 'Select',
+            getLabel: (val) => Utils.parseString(val),
+            value: _selectedSeries,
+            options: AppLists.alphabets,
+            onChanged: (val) async {
+              _selectedSeries = val;
               setState(() {});
             },
           ),

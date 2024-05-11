@@ -16,4 +16,6 @@ abstract class PrefsRepo {
   Future<bool> setBillGenerator(Employee employee);
   Employee? getBillGenerator();
   Future<bool> deleteItemFromBill(Bill bill, Item item);
+  Future<bool> setBillSeries(String series);
+  String? getBillSeries();
 }

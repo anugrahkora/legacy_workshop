@@ -453,4 +453,19 @@ class DatabaseHelper {
     }
     return expenseNames;
   }
+
+  static Future<int> getTransactionCount(
+    String path,
+  ) async {
+    final db = await DatabaseHelper.db(path);
+    final res = await db.rawQuery(
+      '''SELECT COUNT(*) FROM ${DatabaseConfigs.transactionsTable}
+    ''',
+    );
+
+    return (int.tryParse(res.first['COUNT(*)'] != null
+            ? res.first['COUNT(*)'].toString()
+            : '-1') ??
+        -1);
+  }
 }

@@ -36,6 +36,7 @@ const defaultGst = '0';
 const lowStockItemLimit = 5;
 const moderateStockItemLimit = 15;
 const animatedSwitcherDuration= Duration(milliseconds: 350);
+const seriesKey='seriesKey';
 
 enum ExpenseTypes { add, reduce }
 
@@ -139,6 +140,34 @@ class AppLists {
 
   static const sortablePaymentModes = ['Cash', 'Bank', 'All'];
   static const cashAdjustmentTypes = ['Cash Added', 'Cash Reduced'];
+   static const alphabets = [
+    'A',
+    'B',
+    'C',
+    'D',
+    'E',
+    'F',
+    'G',
+    'H',
+    'I',
+    'J',
+    'K',
+    'L',
+    'M',
+    'N',
+    'O',
+    'P',
+    'Q',
+    'R',
+    'S',
+    'T',
+    'U',
+    'V',
+    'W',
+    'X',
+    'Y',
+    'Z'
+  ];
 }
 
 class BillConstants {
@@ -196,4 +225,6 @@ class BillConstants {
 
   static const footerText = 'Please Check your bill before leaving the shop';
   static const thankyouNote = 'Thank you for shopping with us';
+
+ 
 }
