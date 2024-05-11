@@ -322,6 +322,10 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             _bills[_selectedBillIndex].items!.isEmpty) {
           emit(BillsErrorState("No Items Added", ErrorType.info));
         } else {
+           int billNumber = await billsRepository.getTransactionCount(path);
+          billNumber = billNumber + 1;
+          _bills[_selectedBillIndex] = _bills[_selectedBillIndex]
+              .copyWith(invoiceId: billNumber.toString());
           await billsRepository
               .saveBill(_bills[_selectedBillIndex], path)
               .then((success) async {
@@ -574,11 +578,14 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             final path = await _fetchPrimaryDirectory();
             if (path != null) {
               final doc = pw.Document();
+              int billNumber=await billsRepository.getTransactionCount(path);
+              billNumber=billNumber+1;
+               _bills[_selectedBillIndex]= _bills[_selectedBillIndex].copyWith(invoiceId: billNumber.toString());
               final generatedPage = await generatePage(
                 _bills[_selectedBillIndex],
               );
               doc.addPage(generatedPage);
-              log(_bills[_selectedBillIndex].toJson().toString());
+             
               await _saveBillPdf(_bills[_selectedBillIndex]);
               final res = await Printing.directPrintPdf(
                 printer: defaultPrinter,
@@ -1121,7 +1128,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   FutureOr<void> _getBillSeries(GetBillSeriesEvent event, Emitter<BillsState> emit)async {
      try {
       emit(BillsLoadingState(true));
-      final series = await prefsRepo.getBillSeries();
+      final series =  prefsRepo.getBillSeries();
       if (series!=null) {
         emit(BillSeriesFetchedState(series: series));
       }

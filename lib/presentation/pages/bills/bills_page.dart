@@ -117,6 +117,7 @@ class _BillsPageState extends State<BillsPage> {
     _billsBloc.add(InitialiseBillsEvent());
     _billsBloc.add(ChangeSelectedBillIndex(index: 0));
     _billsBloc.add(GetTransactionCountEvent());
+    // _billsBloc.add(GetBillSeriesEvent());
     _billsBloc.add(FetchAllEmployeeEvent());
     _billsBloc.add(FetchDefaultBillGeneratorEvent());
     _billsBloc.add(FetchItemListEvent());
@@ -882,6 +883,10 @@ class _BillsPageState extends State<BillsPage> {
       _generateTabs();
       _generateTabView();
     }
+    if (state is BillSeriesFetchedState) {
+      _selectedSeries = AppLists.alphabets
+          .firstWhereOrNull((element) => element == state.series);
+    }
     if (state is NewItemAddedToBillState) {
       _bills = state.bills;
       _selectedBill = state.bill;
@@ -1046,7 +1051,7 @@ class _BillsPageState extends State<BillsPage> {
       _generateTabView();
       SnackBarHelper.showSuccess(context, "Advance Payment Saved SuccessFully");
     }
-    if(state is TransactionCountFetchedState){
+    if (state is TransactionCountFetchedState) {
       print(state.count);
     }
 
@@ -1338,7 +1343,7 @@ class _BillsPageState extends State<BillsPage> {
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
                             _buildBillGenerator(),
-                            _buildSeriesSelection(),
+                            // _buildSeriesSelection(),
                             _addNewBillCard(),
                             _clearBillCard(context),
                             _advanceCard(context),
@@ -1544,7 +1549,9 @@ class _BillsPageState extends State<BillsPage> {
             options: AppLists.alphabets,
             onChanged: (val) async {
               _selectedSeries = val;
-              setState(() {});
+              if (_selectedSeries != null)
+                // _billsBloc.add(SaveBillSeriesEvent(series: _selectedSeries));
+                setState(() {});
             },
           ),
         ),
@@ -1861,6 +1868,7 @@ class _BillsPageState extends State<BillsPage> {
     bool isLoading = false;
     List<Bill> advances = [];
     double totalAdvances = 0;
+    int billNumber = 0;
     _partialPayments = [
       PartialPayment(
         id: Utils.generateRandomId(),
@@ -1883,6 +1891,7 @@ class _BillsPageState extends State<BillsPage> {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
+        _billsBloc.add(GetTransactionCountEvent());
         if (_bills[_selectedBillIndex].hasAdvance != null &&
             _bills[_selectedBillIndex].hasAdvance!) {
           _billsBloc.add(GetAdvancePaymentsOfInvoiceEvent(
@@ -1912,14 +1921,27 @@ class _BillsPageState extends State<BillsPage> {
                             .toStringAsFixed(2);
                   }
                 }
+                if (state is TransactionCountFetchedState) {
+                  billNumber = state.count;
+                  billNumber = billNumber + 1;
+                }
                 innerState(() {});
               },
               builder: (context, state) {
                 return AlertDialog(
                   backgroundColor: appGrey,
-                  title: const Text(
-                    'Bill Details',
-                    style: TextStyle(color: appWhite),
+                  title: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Bill Details',
+                        style: TextStyle(color: appWhite),
+                      ),
+                      Text(
+                        '#$billNumber',
+                        style: const TextStyle(color: appWhite),
+                      ),
+                    ],
                   ),
                   content: SizedBox(
                     width: MediaQuery.of(context).size.width * 0.4,
@@ -2238,6 +2260,7 @@ class _BillsPageState extends State<BillsPage> {
     bool isLoading = false;
     List<Bill> advances = [];
     double totalAdvances = 0;
+    int billNumber = 0;
     _partialPayments = [
       PartialPayment(
         id: Utils.generateRandomId(),
@@ -2262,6 +2285,7 @@ class _BillsPageState extends State<BillsPage> {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
+        _billsBloc.add(GetTransactionCountEvent());
         if (_bills[_selectedBillIndex].hasAdvance != null &&
             _bills[_selectedBillIndex].hasAdvance!) {
           _billsBloc.add(GetAdvancePaymentsOfInvoiceEvent(
@@ -2295,17 +2319,31 @@ class _BillsPageState extends State<BillsPage> {
                                 totalAdvances)
                             .toStringAsFixed(2);
                   }
+
                   // _advanceReceivedTotalController.text =
                   // totalAdvances.toStringAsFixed(2);
+                }
+                if (state is TransactionCountFetchedState) {
+                  billNumber = state.count;
+                  billNumber = billNumber + 1;
                 }
                 innerState(() {});
               },
               builder: (context, state) {
                 return AlertDialog(
                   backgroundColor: appGrey,
-                  title: const Text(
-                    'Bill Details',
-                    style: TextStyle(color: appWhite),
+                  title: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Bill Details',
+                        style: TextStyle(color: appWhite),
+                      ),
+                      Text(
+                        '#$billNumber',
+                        style: const TextStyle(color: appWhite),
+                      ),
+                    ],
                   ),
                   content: SizedBox(
                     width: MediaQuery.of(context).size.width * 0.4,
@@ -3849,6 +3887,7 @@ class _BillsPageState extends State<BillsPage> {
     required Function()? onDateSelected,
   }) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Column(
@@ -3892,6 +3931,7 @@ class _BillsPageState extends State<BillsPage> {
         ),
         Expanded(
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               Row(
                 children: [
@@ -3927,12 +3967,12 @@ class _BillsPageState extends State<BillsPage> {
                   ),
                 ],
               ),
-              headingTextField(
-                isReadOnly: true,
-                label: 'Bill Number',
-                hintText: 'Bill Number',
-                controller: billNumber,
-              ),
+              // headingTextField(
+              //   isReadOnly: true,
+              //   label: 'Bill Number',
+              //   hintText: 'Bill Number',
+              //   controller: billNumber,
+              // ),
               headingTextField(
                 focusNode: _odometerFocus,
                 label: 'Odometer Reading',
@@ -3943,6 +3983,7 @@ class _BillsPageState extends State<BillsPage> {
                   FocusScope.of(context).requestFocus(_addItemFocusNode);
                 },
               ),
+              const SizedBox(),
             ],
           ),
         )
