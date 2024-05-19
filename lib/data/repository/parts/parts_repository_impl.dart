@@ -43,9 +43,9 @@ class PartsRepositoryImpl implements PartsRepository {
   }
   
   @override
-  Future<bool> updateItem(String path, Item newItem) {
+  Future<bool> updateItem(String path, Item newItem,String itemId) {
    try {
-      return partsApiImpl.updateItem(path, newItem);
+      return partsApiImpl.updateItem(path, newItem,itemId);
     } catch (e) {
       rethrow;
     }

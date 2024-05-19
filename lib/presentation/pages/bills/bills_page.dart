@@ -38,7 +38,7 @@ class BillsPage extends StatefulWidget {
   State<BillsPage> createState() => _BillsPageState();
 }
 
-class _BillsPageState extends State<BillsPage> {
+class _BillsPageState extends State<BillsPage> with TickerProviderStateMixin {
   late BillsBloc _billsBloc;
   var _itemSectionKey = UniqueKey();
   var uuid = const Uuid();
@@ -111,6 +111,7 @@ class _BillsPageState extends State<BillsPage> {
   final TextEditingController _odometerController = TextEditingController();
   final TextEditingController _invoiceDateController = TextEditingController();
   String? _selectedSeries;
+  TabController? _tabController;
   @override
   void initState() {
     _billsBloc = BlocProvider.of<BillsBloc>(context);
@@ -127,6 +128,8 @@ class _BillsPageState extends State<BillsPage> {
   }
 
   _generateTabs() {
+    _tabController = TabController(
+        initialIndex: _selectedBillIndex, length: _bills.length, vsync: this);
     _tabs = List.generate(
       _bills.length,
       (index) {
@@ -386,200 +389,214 @@ class _BillsPageState extends State<BillsPage> {
                         ),
                       ),
                     )),
-                _bills[billIndex].items?[index].itemId == AppStrings.others
-                    ? tableTextField(
-                        isReadOnly: true,
-                        controller: TextEditingController(
-                            text: _bills[billIndex].items?[index].itemId),
-                        onChanged: null,
-                        onEditingComplete: null,
-                      )
-                    : TableCell(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0, vertical: 8),
-                          child: SearchField<Item>(
-                            searchStyle: const TextStyle(
-                                fontWeight: FontWeight.w500, color: appWhite),
-                            controller: TextEditingController(
-                                text: _bills[billIndex].items![index].itemId),
-                            autovalidateMode: AutovalidateMode.always,
-                            searchInputDecoration: const InputDecoration(
-                              contentPadding: EdgeInsets.symmetric(
-                                  vertical: 0, horizontal: 8),
-                              border: OutlineInputBorder(),
-                              focusedBorder: OutlineInputBorder(
-                                  borderSide: BorderSide(color: appWhite)),
-                              enabledBorder: OutlineInputBorder(
-                                  borderSide: BorderSide(color: appGrey)),
-                            ),
-                            onSuggestionTap: (searchItem) {
-                              if (searchItem.item != null) {
-                                _billsBloc.add(UpdateAddedBillItem(
-                                    newItem: searchItem.item!,
-                                    oldItem: _bills[billIndex].items![index]));
-                              }
-                            },
-                            maxSuggestionsInViewPort: 7,
-                            onSearchTextChanged: (searchEntry) {
-                              return _itemsList
-                                  .where((element) =>
-                                      element.itemName
-                                          .toLowerCase()
-                                          .contains(searchEntry) ||
-                                      element.itemId
-                                          .toLowerCase()
-                                          .contains(searchEntry))
-                                  .map((e) => SearchFieldListItem<Item>(
-                                        e.itemName,
-                                        item: e,
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(8.0),
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                e.itemId,
-                                                style: const TextStyle(
-                                                    fontWeight:
-                                                        FontWeight.bold),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ))
-                                  .toList();
-                            },
-                            itemHeight: 72,
-                            suggestions: _itemsList
-                                .map(
-                                  (e) => SearchFieldListItem<Item>(
-                                    e.itemName,
-                                    item: e,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(8.0),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            e.itemId,
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ),
-                      ),
-                _bills[billIndex].items?[index].itemId == AppStrings.others
-                    ? tableTextField(
-                        controller: _otherNameController,
-                        onChanged: (name) {
-                          _bills[billIndex].items![index].itemName = name;
-                          _saveBill();
-                        },
-                        onEditingComplete: () {
-                          _saveBill();
-                        },
-                      )
-                    : TableCell(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0, vertical: 8),
-                          child: SearchField<Item>(
-                            searchStyle: const TextStyle(
-                                fontWeight: FontWeight.w500, color: appWhite),
-                            controller: TextEditingController(
-                                text: _bills[billIndex].items![index].itemName),
-                            autovalidateMode: AutovalidateMode.always,
-                            searchInputDecoration: const InputDecoration(
-                                contentPadding: EdgeInsets.symmetric(
-                                    vertical: 0, horizontal: 8),
-                                border: OutlineInputBorder(),
-                                focusedBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(color: appWhite)),
-                                enabledBorder: OutlineInputBorder(
-                                    borderSide: BorderSide(color: appGrey))),
-                            onSuggestionTap: (searchItem) {
-                              if (searchItem.item != null) {
-                                _billsBloc.add(
-                                  UpdateAddedBillItem(
-                                      newItem: searchItem.item!,
-                                      oldItem: _bills[billIndex].items![index]),
-                                );
-                              }
-                            },
-                            maxSuggestionsInViewPort: 7,
-                            onSearchTextChanged: (searchEntry) {
-                              return _itemsList
-                                  .where((element) =>
-                                      element.itemName
-                                          .toLowerCase()
-                                          .contains(searchEntry) ||
-                                      element.itemId
-                                          .toLowerCase()
-                                          .contains(searchEntry))
-                                  .map((e) => SearchFieldListItem<Item>(
-                                        e.itemName,
-                                        item: e,
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(8.0),
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                e.itemName,
-                                                style: const TextStyle(
-                                                    fontWeight:
-                                                        FontWeight.bold),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ))
-                                  .toList();
-                            },
-                            itemHeight: 72,
-                            suggestions: _itemsList
-                                .map(
-                                  (e) => SearchFieldListItem<Item>(
-                                    e.itemName,
-                                    item: e,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(8.0),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            e.itemName,
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ),
-                      ),
+                tableTextField(
+                  isReadOnly: true,
+                  controller: TextEditingController(
+                      text: _bills[billIndex].items?[index].itemId),
+                  onChanged: null,
+                  onEditingComplete: null,
+                ),
+                tableTextField(
+                  isReadOnly: true,
+                  controller: TextEditingController(
+                      text: _bills[billIndex].items?[index].itemName),
+                  onChanged: null,
+                  onEditingComplete: null,
+                ),
+                // _bills[billIndex].items?[index].itemId == AppStrings.others
+                //     ? tableTextField(
+                //         isReadOnly: true,
+                //         controller: TextEditingController(
+                //             text: _bills[billIndex].items?[index].itemId),
+                //         onChanged: null,
+                //         onEditingComplete: null,
+                //       )
+                //     : TableCell(
+                //         child: Padding(
+                //           padding: const EdgeInsets.symmetric(
+                //               horizontal: 16.0, vertical: 8),
+                //           child: SearchField<Item>(
+                //             searchStyle: const TextStyle(
+                //                 fontWeight: FontWeight.w500, color: appWhite),
+                //             controller: TextEditingController(
+                //                 text: _bills[billIndex].items![index].itemId),
+                //             autovalidateMode: AutovalidateMode.always,
+                //             searchInputDecoration: const InputDecoration(
+                //               contentPadding: EdgeInsets.symmetric(
+                //                   vertical: 0, horizontal: 8),
+                //               border: OutlineInputBorder(),
+                //               focusedBorder: OutlineInputBorder(
+                //                   borderSide: BorderSide(color: appWhite)),
+                //               enabledBorder: OutlineInputBorder(
+                //                   borderSide: BorderSide(color: appGrey)),
+                //             ),
+                //             onSuggestionTap: (searchItem) {
+                //               if (searchItem.item != null) {
+                //                 _billsBloc.add(UpdateAddedBillItem(
+                //                     newItem: searchItem.item!,
+                //                     oldItem: _bills[billIndex].items![index]));
+                //               }
+                //             },
+                //             maxSuggestionsInViewPort: 7,
+                //             onSearchTextChanged: (searchEntry) {
+                //               return _itemsList
+                //                   .where((element) =>
+                //                       element.itemName
+                //                           .toLowerCase()
+                //                           .contains(searchEntry) ||
+                //                       element.itemId
+                //                           .toLowerCase()
+                //                           .contains(searchEntry))
+                //                   .map((e) => SearchFieldListItem<Item>(
+                //                         e.itemName,
+                //                         item: e,
+                //                         child: Padding(
+                //                           padding: const EdgeInsets.all(8.0),
+                //                           child: Column(
+                //                             mainAxisAlignment:
+                //                                 MainAxisAlignment.center,
+                //                             crossAxisAlignment:
+                //                                 CrossAxisAlignment.start,
+                //                             children: [
+                //                               Text(
+                //                                 e.itemId,
+                //                                 style: const TextStyle(
+                //                                     fontWeight:
+                //                                         FontWeight.bold),
+                //                               ),
+                //                             ],
+                //                           ),
+                //                         ),
+                //                       ))
+                //                   .toList();
+                //             },
+                //             itemHeight: 72,
+                //             suggestions: _itemsList
+                //                 .map(
+                //                   (e) => SearchFieldListItem<Item>(
+                //                     e.itemName,
+                //                     item: e,
+                //                     child: Padding(
+                //                       padding: const EdgeInsets.all(8.0),
+                //                       child: Column(
+                //                         mainAxisAlignment:
+                //                             MainAxisAlignment.center,
+                //                         crossAxisAlignment:
+                //                             CrossAxisAlignment.start,
+                //                         children: [
+                //                           Text(
+                //                             e.itemId,
+                //                             style: const TextStyle(
+                //                                 fontWeight: FontWeight.bold),
+                //                           ),
+                //                         ],
+                //                       ),
+                //                     ),
+                //                   ),
+                //                 )
+                //                 .toList(),
+                //           ),
+                //         ),
+                //       ),
+                // _bills[billIndex].items?[index].itemId == AppStrings.others
+                //     ? tableTextField(
+                //         controller: _otherNameController,
+                //         onChanged: (name) {
+                //           _bills[billIndex].items![index].itemName = name;
+                //           _saveBill();
+                //         },
+                //         onEditingComplete: () {
+                //           _saveBill();
+                //         },
+                //       )
+                //     : TableCell(
+                //         child: Padding(
+                //           padding: const EdgeInsets.symmetric(
+                //               horizontal: 16.0, vertical: 8),
+                //           child: SearchField<Item>(
+                //             searchStyle: const TextStyle(
+                //                 fontWeight: FontWeight.w500, color: appWhite),
+                //             controller: TextEditingController(
+                //                 text: _bills[billIndex].items![index].itemName),
+                //             autovalidateMode: AutovalidateMode.always,
+                //             searchInputDecoration: const InputDecoration(
+                //                 contentPadding: EdgeInsets.symmetric(
+                //                     vertical: 0, horizontal: 8),
+                //                 border: OutlineInputBorder(),
+                //                 focusedBorder: OutlineInputBorder(
+                //                     borderSide: BorderSide(color: appWhite)),
+                //                 enabledBorder: OutlineInputBorder(
+                //                     borderSide: BorderSide(color: appGrey))),
+                //             onSuggestionTap: (searchItem) {
+                //               if (searchItem.item != null) {
+                //                 _billsBloc.add(
+                //                   UpdateAddedBillItem(
+                //                       newItem: searchItem.item!,
+                //                       oldItem: _bills[billIndex].items![index]),
+                //                 );
+                //               }
+                //             },
+                //             maxSuggestionsInViewPort: 7,
+                //             onSearchTextChanged: (searchEntry) {
+                //               return _itemsList
+                //                   .where((element) =>
+                //                       element.itemName
+                //                           .toLowerCase()
+                //                           .contains(searchEntry) ||
+                //                       element.itemId
+                //                           .toLowerCase()
+                //                           .contains(searchEntry))
+                //                   .map((e) => SearchFieldListItem<Item>(
+                //                         e.itemName,
+                //                         item: e,
+                //                         child: Padding(
+                //                           padding: const EdgeInsets.all(8.0),
+                //                           child: Column(
+                //                             mainAxisAlignment:
+                //                                 MainAxisAlignment.center,
+                //                             crossAxisAlignment:
+                //                                 CrossAxisAlignment.start,
+                //                             children: [
+                //                               Text(
+                //                                 e.itemName,
+                //                                 style: const TextStyle(
+                //                                     fontWeight:
+                //                                         FontWeight.bold),
+                //                               ),
+                //                             ],
+                //                           ),
+                //                         ),
+                //                       ))
+                //                   .toList();
+                //             },
+                //             itemHeight: 72,
+                //             suggestions: _itemsList
+                //                 .map(
+                //                   (e) => SearchFieldListItem<Item>(
+                //                     e.itemName,
+                //                     item: e,
+                //                     child: Padding(
+                //                       padding: const EdgeInsets.all(8.0),
+                //                       child: Column(
+                //                         mainAxisAlignment:
+                //                             MainAxisAlignment.center,
+                //                         crossAxisAlignment:
+                //                             CrossAxisAlignment.start,
+                //                         children: [
+                //                           Text(
+                //                             e.itemName,
+                //                             style: const TextStyle(
+                //                                 fontWeight: FontWeight.bold),
+                //                           ),
+                //                         ],
+                //                       ),
+                //                     ),
+                //                   ),
+                //                 )
+                //                 .toList(),
+                //           ),
+                //         ),
+                //       ),
                 tableTextField(
                   textAlign: TextAlign.end,
                   inputFormatters: [
@@ -931,6 +948,7 @@ class _BillsPageState extends State<BillsPage> {
     }
     if (state is BillClearedState) {
       _selectedBillIndex = state.newBillIndex;
+      _tabController!.animateTo(_selectedBillIndex);
       _bills = state.bills;
       _billsBloc.add(ChangeSelectedBillIndex(index: _selectedBillIndex));
       _clearValues();
@@ -1255,6 +1273,7 @@ class _BillsPageState extends State<BillsPage> {
                             backgroundColor: appBgColor,
                             appBar: TabBar(
                               isScrollable: true,
+                              controller: _tabController,
                               labelPadding:
                                   const EdgeInsets.symmetric(horizontal: 32), //
                               tabs: _tabs,

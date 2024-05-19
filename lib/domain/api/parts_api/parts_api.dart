@@ -8,7 +8,7 @@ abstract class PartsApi{
    Future<bool> deleteItem(Item item);
    Future<bool> decrementItemQuantityFromStock(String path, String itemId, int quantity);
      Future<bool> checkItemExists(String path,  String itemId,);
-        Future<bool> updateItem(String path, Item newItem);
+        Future<bool> updateItem(String path, Item newItem,String itemId);
         Future<bool> returnItems(String path, List<Item> items);
            Future<List<Item>> getLowStockItems(String path);
 }

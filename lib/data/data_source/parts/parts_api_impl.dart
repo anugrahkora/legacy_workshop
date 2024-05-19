@@ -39,7 +39,6 @@ class PartsApiImpl extends PartsApi {
       }
       return res;
     } catch (e) {
-      
       throw Exception(e.toString());
     }
   }
@@ -132,7 +131,7 @@ class PartsApiImpl extends PartsApi {
   }
 
   @override
-  Future<bool> updateItem(String path, Item newItem) async {
+  Future<bool> updateItem(String path, Item newItem, String itemId) async {
     bool res = false;
     try {
       final path = await _fetchPrimaryDirectory();
@@ -147,7 +146,7 @@ class PartsApiImpl extends PartsApi {
           databaseFolderName,
         );
         final dbItem = DbItem.fromJson(newItem.toJson());
-        await DatabaseHelper.updateItem(dbPath, bkPath, dbItem, newItem.itemId)
+        await DatabaseHelper.updateItem(dbPath, bkPath, dbItem, itemId)
             .then((value) {
           res = true;
         });
@@ -232,9 +231,9 @@ class PartsApiImpl extends PartsApi {
       throw Exception(AppStrings.operationFailed);
     }
   }
-  
+
   @override
-  Future<List<String>> getBrands(String path) async{
+  Future<List<String>> getBrands(String path) async {
     List<String> data = [];
     try {
       final configPath = await _fetchPrimaryDirectory();
@@ -258,9 +257,9 @@ class PartsApiImpl extends PartsApi {
       throw Exception(AppStrings.operationFailed);
     }
   }
-  
+
   @override
-  Future<List<String>> getCatrgories(String path) async{
+  Future<List<String>> getCatrgories(String path) async {
     List<String> data = [];
     try {
       final configPath = await _fetchPrimaryDirectory();
@@ -284,9 +283,9 @@ class PartsApiImpl extends PartsApi {
       throw Exception(AppStrings.operationFailed);
     }
   }
-  
+
   @override
-  Future<bool> deleteItem(Item item) async{
+  Future<bool> deleteItem(Item item) async {
     bool res = false;
     try {
       final path = await _fetchPrimaryDirectory();

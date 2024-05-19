@@ -87,22 +87,51 @@ class _TransactionsPageState extends State<TransactionsPage> {
     }
     _billsFilteredList = _billsList
         .where((bill) =>
-            DateHelper.convertDateToString(bill.invoiceDate).startsWith(val) ||
-            bill.invoiceId.startsWith(val) ||
-            bill.billGeneratedBy.toLowerCase().startsWith(val.toLowerCase()) ||
+            DateHelper.convertDateToString(bill.invoiceDate).contains(val) ||
+            bill.invoiceId.toLowerCase().contains(val.toLowerCase()) ||
+            bill.billGeneratedBy.toLowerCase().contains(val.toLowerCase()) ||
             (bill.vehicleNumber != null &&
                 bill.vehicleNumber!
                     .toLowerCase()
-                    .startsWith(val.toLowerCase())) ||
+                    .contains(val.toLowerCase())) ||
             (bill.customerName != null &&
-                bill.customerName!
-                    .toLowerCase()
-                    .startsWith(val.toLowerCase())) ||
+                bill.customerName!.toLowerCase().contains(val.toLowerCase())) ||
             (bill.customerMobile != null &&
-                bill.customerMobile!.startsWith(val)) ||
-            (bill.grandTotal != null && bill.grandTotal!.startsWith(val)))
+                bill.customerMobile!.contains(val)) ||
+            (bill.grandTotal != null && bill.grandTotal!.contains(val)))
         .toList();
+
+    // if (val.isEmpty) {
+    //     _billsFilteredList = _billsList;
+    // }
+    // _billsFilteredList = _billsList.where((bill) {
+    //   final contains = checkTransactionName(val, item.itemName);
+
+    //   return contains ||
+    //       (item.itemId.toLowerCase().startsWith(val.toLowerCase()) ||
+    //           item.itemName.toLowerCase().startsWith(val.toLowerCase()) ||
+    //           (item.brand != null &&
+    //               item.brand!.toLowerCase().startsWith(val.toLowerCase())) ||
+    //           (item.category != null &&
+    //               item.category!.toLowerCase().startsWith(val.toLowerCase())) ||
+    //           item.itemId.toLowerCase().contains(val.toLowerCase()) ||
+    //           item.itemName.toLowerCase().contains(val.toLowerCase()));
+    // }).toList();
     setState(() {});
+  }
+
+  bool checkTransactionName(String queryName, String name) {
+    bool exists = false;
+    final queryList = queryName.toLowerCase().split(' ');
+    for (int index = 0; index < queryList.length; ++index) {
+      if (name.toLowerCase().contains(queryList[index])) {
+        exists = true;
+      } else {
+        exists = false;
+        break;
+      }
+    }
+    return exists;
   }
 
   String _getTotalAmount(List<Bill> transactions) {

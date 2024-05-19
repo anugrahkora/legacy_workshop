@@ -6,7 +6,6 @@ import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/employee_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
-import 'package:collection/collection.dart';
 
 class LocalPrefsRepoImpl implements PrefsRepo {
   final AppSharedPrefs appPrefs;
@@ -34,12 +33,17 @@ class LocalPrefsRepoImpl implements PrefsRepo {
   }
 
   @override
-  Future<bool> clearBill(Bill bill) async {
+  Future<bool> clearBill(Bill bill, int index) async {
     final json = appPrefs.getJson(billsKey);
     List<Bill>? bills = Bills.fromJson(json).bills;
     if (bills != null && bills.isNotEmpty) {
-      final index = bills
-          .indexWhere((savedBill) => savedBill.invoiceId == bill.invoiceId);
+      // print('invoice id ${bill.invoiceId}');
+      // print('length ${bills.length}');
+      // final index = bills.indexWhere((savedBill) {
+      //   print('saved invoice id ${savedBill.invoiceId}');
+
+      //   return savedBill.invoiceId == bill.invoiceId;
+      // });
       if (!index.isNegative) {
         bills.removeAt(index);
 
@@ -131,17 +135,17 @@ class LocalPrefsRepoImpl implements PrefsRepo {
         }
       }
     }
-   
+
     return await appPrefs.setJson(billsKey, savedBill.toJson());
   }
-  
+
   @override
   String? getBillSeries() {
     return appPrefs.getString(seriesKey);
   }
-  
+
   @override
   Future<bool> setBillSeries(String series) {
-   return appPrefs.setString(seriesKey, series);
+    return appPrefs.setString(seriesKey, series);
   }
 }

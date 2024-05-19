@@ -6,7 +6,7 @@ abstract class PrefsRepo {
   Future<bool> clearPrefs();
   Future<bool> saveBill(Bills bill);
   List<Bill>? getSavedBills();
-  Future<bool> clearBill(Bill bill);
+  Future<bool> clearBill(Bill bill,int index);
   Future<bool> setPrimaryDirectory(String path);
   String? getPrimaryDirectory();
   Future<bool> setBackupDirectory(String path);

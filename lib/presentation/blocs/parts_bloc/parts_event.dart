@@ -21,8 +21,8 @@ class CheckIfItemExists extends PartsEvent{
 
 class UpdateItemEvent extends PartsEvent{
   final Item item;
-
-  UpdateItemEvent({required this.item});
+final String itemId;
+  UpdateItemEvent({required this.item,required this.itemId});
 }
 
 class FetchLowStockItemsListEvent extends PartsEvent{

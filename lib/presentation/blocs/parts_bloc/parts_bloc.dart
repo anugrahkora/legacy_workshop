@@ -120,7 +120,7 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
     try {
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
-        await partsRepository.updateItem(path, event.item).then((updated) {
+        await partsRepository.updateItem(path, event.item,event.itemId).then((updated) {
           if (updated) {
             add(FetchPartsListEvent());
             emit(ItemUpdatedState());
@@ -168,7 +168,7 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
         Item itemToAddStock = event.item.copyWith(
           stock: event.totalStock,
         );
-        await partsRepository.updateItem(path, itemToAddStock).then((updated) {
+        await partsRepository.updateItem(path, itemToAddStock,event.item.itemId).then((updated) {
           if (updated) {
             add(FetchPartsListEvent());
             emit(StockAddedState());

@@ -366,7 +366,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       ClearBillEvent event, Emitter<BillsState> emit) async {
     emit(BillsLoadingState(true));
     try {
-      final cleared = await prefsRepo.clearBill(_bills[_selectedBillIndex]);
+      final cleared = await prefsRepo.clearBill(_bills[_selectedBillIndex],_selectedBillIndex);
       final employee = prefsRepo.getBillGenerator();
 
       if (cleared) {

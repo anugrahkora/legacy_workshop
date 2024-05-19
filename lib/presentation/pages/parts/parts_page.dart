@@ -181,9 +181,7 @@ class _PartsPageState extends State<PartsPage> {
       _itemFilteredList = _itemList;
     }
     _itemFilteredList = _itemList.where((item) {
-      // final nameKeys = item.itemName.toLowerCase().split(' ').toSet();
-      // final queryKeys = val.toLowerCase().split(' ').toSet();
-      // final contains = nameKeys.intersection(queryKeys).isNotEmpty;
+   
       final contains = checkItemName(val, item.itemName);
 
       return contains ||
@@ -298,7 +296,7 @@ class _PartsPageState extends State<PartsPage> {
   void _onUpdate() {
     if (_selectedItem != null) {
       final newItem = Item(
-        itemId: _selectedItem!.itemId,
+        itemId: _itemIdEditTextController.text.trim(),
         itemName: _itemNameEditTextController.text.trim(),
         gst: _taxableEditTextController.text.trim(),
         mrp: _mrpEditTextController.text.trim(),
@@ -314,7 +312,9 @@ class _PartsPageState extends State<PartsPage> {
         minStock:
             Utils.parseIntFromString(_minStockEditTextController.text.trim()),
       );
-      _partsBloc.add(UpdateItemEvent(item: newItem));
+
+      _partsBloc
+          .add(UpdateItemEvent(item: newItem, itemId: _selectedItem!.itemId));
     }
   }
 
@@ -2049,7 +2049,7 @@ class _PartsPageState extends State<PartsPage> {
                                 validator: (val) {
                                   if (val != null &&
                                       val.isNotEmpty &&
-                                      (double.tryParse(val)?? 0) > 100) {
+                                      (double.tryParse(val) ?? 0) > 100) {
                                     return "Maximum is 100%";
                                   }
                                   return null;
@@ -2143,7 +2143,7 @@ class _PartsPageState extends State<PartsPage> {
                                   if (val != null &&
                                       val.isNotEmpty &&
                                       _selectedDiscountPercentage == '%' &&
-                                      (double.tryParse(val)?? 0) > 100) {
+                                      (double.tryParse(val) ?? 0) > 100) {
                                     return "Maximum is 100%";
                                   }
                                   return null;
@@ -2457,7 +2457,10 @@ class _PartsPageState extends State<PartsPage> {
                     // mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       _partDetailTextField(
-                          readOnly: true,
+                          readOnly: !_canEdit,
+                          onChanged: (val) {
+                            _setAsEdited();
+                          },
                           controller: _itemIdEditTextController,
                           label: 'Part Number',
                           value: _selectedItem?.itemId),
