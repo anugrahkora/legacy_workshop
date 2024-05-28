@@ -556,6 +556,18 @@ class _DashboadPageState extends State<DashboadPage> {
         (_paidExpense + _cashReduced + _returnCash);
   }
 
+  String _getTotalAmount(Bill bill) {
+    double total = 0;
+    if (bill.hasAdvance != null && bill.hasAdvance!) {
+      final advanceAmount = double.tryParse(bill.advanceTotal ?? '0') ?? 0;
+      final paidAmount = double.tryParse(bill.paidAmount ?? '0') ?? 0;
+      total = advanceAmount + paidAmount;
+    } else {
+      total = double.tryParse(bill.paidAmount ?? '0') ?? 0;
+    }
+    return total.toStringAsFixed(2);
+  }
+
   Widget _buildRecentSalesTransaction(BuildContext context) {
     return CardWidget(
         color: appWhite.withOpacity(0.1),
@@ -620,7 +632,7 @@ class _DashboadPageState extends State<DashboadPage> {
                             height: 8,
                           ),
                           Text(
-                            'Total ${Utils.parseCash(_recentTransactions[index].paidAmount)}',
+                            'Total ${_getTotalAmount(_recentTransactions[index])}',
                             style: const TextStyle(
                                 color: appGreyLight,
                                 fontWeight: FontWeight.bold),

@@ -322,7 +322,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             _bills[_selectedBillIndex].items!.isEmpty) {
           emit(BillsErrorState("No Items Added", ErrorType.info));
         } else {
-           int billNumber = await billsRepository.getTransactionCount(path);
+          int billNumber = await billsRepository.getTransactionCount(path);
           billNumber = billNumber + 1;
           _bills[_selectedBillIndex] = _bills[_selectedBillIndex]
               .copyWith(invoiceId: billNumber.toString());
@@ -366,7 +366,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       ClearBillEvent event, Emitter<BillsState> emit) async {
     emit(BillsLoadingState(true));
     try {
-      final cleared = await prefsRepo.clearBill(_bills[_selectedBillIndex],_selectedBillIndex);
+      final cleared = await prefsRepo.clearBill(
+          _bills[_selectedBillIndex], _selectedBillIndex);
       final employee = prefsRepo.getBillGenerator();
 
       if (cleared) {
@@ -578,14 +579,14 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
             final path = await _fetchPrimaryDirectory();
             if (path != null) {
               final doc = pw.Document();
-              int billNumber=await billsRepository.getTransactionCount(path);
-              billNumber=billNumber+1;
-               _bills[_selectedBillIndex]= _bills[_selectedBillIndex].copyWith(invoiceId: billNumber.toString());
+              int billNumber = await billsRepository.getTransactionCount(path);
+              billNumber = billNumber + 1;
+               _bills[_selectedBillIndex]= _bills[_selectedBillIndex].copyWith(time: billNumber.toString());
               final generatedPage = await generatePage(
                 _bills[_selectedBillIndex],
               );
               doc.addPage(generatedPage);
-             
+
               await _saveBillPdf(_bills[_selectedBillIndex]);
               final res = await Printing.directPrintPdf(
                 printer: defaultPrinter,
@@ -881,6 +882,12 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       SaveBillPdfAndTransactionEvent event, Emitter<BillsState> emit) async {
     emit(SavingLoadingState(true));
     try {
+       final path = await _fetchPrimaryDirectory();
+            if (path != null) {
+       int billNumber = await billsRepository.getTransactionCount(path);
+      billNumber = billNumber + 1;
+      _bills[_selectedBillIndex] =
+          _bills[_selectedBillIndex].copyWith(time: billNumber.toString());
       await _saveBillPdf(_bills[_selectedBillIndex]);
       _bills[_selectedBillIndex] = _bills[_selectedBillIndex].copyWith(
         transactionCompleted: true,
@@ -889,6 +896,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         bill: _bills[_selectedBillIndex],
         bills: _bills,
       ));
+            }
     } catch (e) {
       log(e.toString());
       emit(BillsErrorState(e.toString(), ErrorType.error));
@@ -1090,15 +1098,18 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     emit(ReturnQuantityFetchLoadingState(false));
   }
 
-  FutureOr<void> _getTransactionCount(GetTransactionCountEvent event, Emitter<BillsState> emit) async{
-     try {
+  FutureOr<void> _getTransactionCount(
+      GetTransactionCountEvent event, Emitter<BillsState> emit) async {
+    try {
       emit(BillsLoadingState(true));
       final path = await _fetchPrimaryDirectory();
       if (path != null) {
         await billsRepository
-            .getTransactionCount(path,)
+            .getTransactionCount(
+          path,
+        )
             .then((count) async {
-          emit(TransactionCountFetchedState(count:count ));
+          emit(TransactionCountFetchedState(count: count));
         });
       } else {
         emit(BillsErrorState(
@@ -1106,16 +1117,18 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       }
     } catch (e) {
       log(e.toString());
-      emit(BillsErrorState("Failed To Fetch Last Bill Number", ErrorType.error));
+      emit(
+          BillsErrorState("Failed To Fetch Last Bill Number", ErrorType.error));
     }
     emit(BillsLoadingState(false));
   }
 
-  FutureOr<void> _saveBillSeries(SaveBillSeriesEvent event, Emitter<BillsState> emit)async {
+  FutureOr<void> _saveBillSeries(
+      SaveBillSeriesEvent event, Emitter<BillsState> emit) async {
     try {
       emit(BillsLoadingState(true));
-  final success= await prefsRepo.setBillSeries(event.series);
-      if(success){
+      final success = await prefsRepo.setBillSeries(event.series);
+      if (success) {
         emit(BillSeriesSetState());
       }
     } catch (e) {
@@ -1125,17 +1138,17 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     emit(BillsLoadingState(false));
   }
 
-  FutureOr<void> _getBillSeries(GetBillSeriesEvent event, Emitter<BillsState> emit)async {
-     try {
+  FutureOr<void> _getBillSeries(
+      GetBillSeriesEvent event, Emitter<BillsState> emit) async {
+    try {
       emit(BillsLoadingState(true));
-      final series =  prefsRepo.getBillSeries();
-      if (series!=null) {
+      final series = prefsRepo.getBillSeries();
+      if (series != null) {
         emit(BillSeriesFetchedState(series: series));
       }
     } catch (e) {
       log(e.toString());
-      emit(
-          BillsErrorState("Failed To Fetch Bill Series", ErrorType.error));
+      emit(BillsErrorState("Failed To Fetch Bill Series", ErrorType.error));
     }
     emit(BillsLoadingState(false));
   }

@@ -89,7 +89,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
         .where((bill) =>
             DateHelper.convertDateToString(bill.invoiceDate).contains(val) ||
             bill.invoiceId.toLowerCase().contains(val.toLowerCase()) ||
-            bill.billGeneratedBy.toLowerCase().contains(val.toLowerCase()) ||
             (bill.vehicleNumber != null &&
                 bill.vehicleNumber!
                     .toLowerCase()
@@ -2269,6 +2268,34 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         ),
                         Row(
                           children: [
+                            if (_selectedBill != null) ...[
+                              Row(
+                                children: [
+                                  Text(
+                                    Utils.parseCash(
+                                        Utils.calculateProfit(_selectedBill!)),
+                                    style: const TextStyle(
+                                      color: Colors.green,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 17,
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    width: 4,
+                                  ),
+                                  const Icon(
+                                    Icons.trending_up,
+                                    color: Colors.green,
+                                  )
+                                ],
+                              ),
+                              const SizedBox(
+                                width: 8,
+                              ),
+                              const SizedBox(
+                                width: 8,
+                              ),
+                            ],
                             if (_selectedBill != null &&
                                 _selectedBill!.hasAdvance != null &&
                                 _selectedBill!.hasAdvance! &&

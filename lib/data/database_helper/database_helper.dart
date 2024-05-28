@@ -468,4 +468,17 @@ class DatabaseHelper {
             : '-1') ??
         -1);
   }
+
+  static Future<int> getLastSalesTransactionCount(
+    String path,
+  ) async {
+    final db = await DatabaseHelper.db(path);
+    final res = await db.query(DatabaseConfigs.transactionsTable,
+        where: 'transactionType = ?', whereArgs: [AppStrings.sales]);
+ 
+    return (int.tryParse(res.last['invoiceId'] != null
+            ? res.first['invoiceId'].toString()
+            : '-1') ??
+        -1);
+  }
 }
