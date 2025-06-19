@@ -27,7 +27,7 @@ class DependencyInjector {
 
   static setupDependencies() async {
     getIt.registerSingletonAsync<AppSharedPrefs>(() async {
-      return AppSharedPrefs.getInstance();
+      return await AppSharedPrefs.getInstance();
     });
     //we will declare the dependency injections here
     getIt.registerLazySingleton<PrefsRepo>(

@@ -1,6 +1,5 @@
 // ignore_for_file: prefer_final_fields
 
-import 'dart:developer';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -2723,12 +2722,12 @@ class _PartsPageState extends State<PartsPage> {
                       },
                       icon: _canEdit
                           ? const Icon(Icons.done)
-                          : const Icon(Icons.delete),
+                          : const Icon(Icons.delete,color: Colors.white,),
                       label: _deleteLoading
                           ? const CircularProgressIndicator(
                               color: Colors.white,
                             )
-                          : const Text('Delete'),
+                          : const Text('Delete',style: TextStyle(color: Colors.white),),
                     ),
                     const SizedBox(
                       width: 16,
@@ -2754,14 +2753,14 @@ class _PartsPageState extends State<PartsPage> {
                       },
                       icon: _canEdit
                           ? const Icon(Icons.done)
-                          : const Icon(Icons.edit),
+                          : const Icon(Icons.edit,color: Colors.white,),
                       label: _updateLoading
                           ? const CircularProgressIndicator(
                               color: Colors.white,
                             )
                           : _canEdit
                               ? const Text('Save')
-                              : const Text('Edit'),
+                              : const Text('Edit',style: TextStyle(color: Colors.white)),
                     ),
                   ],
                 )

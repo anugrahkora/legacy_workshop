@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:developer';
 import 'dart:io';
 import 'package:disks_desktop/disks_desktop.dart';
 import 'package:legacy_workshop/constants.dart';
@@ -324,6 +323,58 @@ class BillsApiImpl extends BillsApi {
           dbPath,
         ).then((count) {
           res=count;
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return res;
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+  
+  @override
+  Future<List<Bill>> fetchBillsByDate(String path, DateTime date)async {
+    List<Bill> res = [];
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getBillsBasedOnDate(dbPath, date,null).then((bills) {
+          res = bills;
+        });
+      } else {
+        throw Exception(AppStrings.noData);
+      }
+
+      return res;
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+  
+  @override
+  Future<List<Bill>> fetchBillsByDateRange(String path, DateTime fromDate, DateTime toDate)async {
+   List<Bill> res = [];
+    try {
+      final configPath = await _fetchPrimaryDirectory();
+
+      if (configPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$configPath/$appFolderName');
+
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+
+        await DatabaseHelper.getBillsBasedOnDateRange(dbPath, fromDate,toDate,null).then((bills) {
+          res = bills;
         });
       } else {
         throw Exception(AppStrings.noData);

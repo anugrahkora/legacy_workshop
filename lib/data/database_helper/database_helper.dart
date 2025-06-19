@@ -10,6 +10,7 @@ import 'package:legacy_workshop/domain/entities/db_entity/db_items_entity.dart';
 import 'package:legacy_workshop/domain/entities/db_entity/db_partial_payments_entity.dart';
 import 'package:legacy_workshop/domain/entities/employee_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
+import 'package:legacy_workshop/utils/date_helper.dart';
 import 'package:legacy_workshop/utils/utils.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -29,6 +30,9 @@ class DatabaseHelper {
   static Future<void> createPartialPaymentsTable(Database database) async {
     await database.execute(DatabaseConfigs.createPartialPaymentTableQuery);
   }
+  static Future<void> createNumberingTable(Database database) async {
+    await database.execute(DatabaseConfigs.createNumberingTableQuery);
+  }
 
   static Future<Database> db(String path) async {
     databaseFactoryOrNull = null;
@@ -42,6 +46,7 @@ class DatabaseHelper {
           await createInvoiceItemsTable(db);
           await createItemsTable(db);
           await createPartialPaymentsTable(db);
+          await createNumberingTable(db);
         },
       ),
     );
@@ -215,9 +220,18 @@ class DatabaseHelper {
     List<PartialPayment> partialPayments = [];
     final res =
         await db.query(DatabaseConfigs.transactionsTable, limit: length);
+List<DbBill> dbBill =[];
+for (var index = 0; index < res.length; index++) {
+  dbBill.add(DbBill.fromJson(res[index]));
+}
 
-    List<DbBill> dbBill = res.map((e) => DbBill.fromJson(e)).toList();
-    bills = dbBill.map((e) => Bill.fromJson(e.toBillJson())).toList();
+for (var index = 0; index < res.length; index++) {
+  final dbBillModel=DbBill.fromJson(res[index]);
+  dbBill.add(dbBillModel);
+  bills.add(Bill.fromJson(dbBillModel.toBillJson()));
+}
+    
+    // bills = dbBill.map((e) => Bill.fromJson(e.toBillJson())).toList();
     for (var index = 0; index < bills.length; ++index) {
       List<Item> items = [];
       if (bills[index].transactionType == AppStrings.cashAdjustment ||
@@ -239,6 +253,7 @@ class DatabaseHelper {
     }
     return bills;
   }
+
 
   static Future<Bill?> getSavedBill(String path, String invoiceId) async {
     final db = await DatabaseHelper.db(path);
@@ -480,5 +495,83 @@ class DatabaseHelper {
             ? res.first['invoiceId'].toString()
             : '-1') ??
         -1);
+  }
+
+    static Future<List<Bill>> getBillsBasedOnDate(String path,DateTime date, int? length) async {
+    final db = await DatabaseHelper.db(path);
+    List<Bill> bills = [];  
+    List<DbBill> dbBill=[];
+    final convertedDate=DateHelper.convertDateToSQLDateTime(date);
+    List<PartialPayment> partialPayments = [];
+   final res = await  db.rawQuery(
+        'SELECT * FROM ${DatabaseConfigs.transactionsTable} WHERE Date(invoiceDate) = \'$convertedDate\'');
+  
+        // await db.query(DatabaseConfigs.transactionsTable, limit: length);
+for (var index = 0; index < res.length; index++) {
+  final dbBillModel=DbBill.fromJson(res[index]);
+  dbBill.add(dbBillModel);
+  bills.add(Bill.fromJson(dbBillModel.toBillJson()));
+}
+ 
+
+    for (var index = 0; index < bills.length; ++index) {
+      List<Item> items = [];
+      if (bills[index].transactionType == AppStrings.cashAdjustment ||
+          bills[index].transactionType == AppStrings.expenses) {
+        final invoiceItems =
+            await getInvoiceItems(path, bills[index].invoiceId);
+        items = invoiceItems
+            .map((e) =>
+                Item(itemId: e.itemId, itemName: Utils.parseString(e.itemName)))
+            .toList();
+      } else if (bills[index].transactionType == AppStrings.sales ||
+          bills[index].transactionType == AppStrings.returns) {
+        items = await getBillItems(path, bills[index].invoiceId);
+      }
+      partialPayments =
+          await getBillPartialPayments(path, bills[index].invoiceId);
+      bills[index] =
+          bills[index].copyWith(items: items, partialPayments: partialPayments);
+    }
+    return bills;
+  }
+
+  static Future<List<Bill>> getBillsBasedOnDateRange(String path,DateTime fromDate,DateTime toDate, int? length) async {
+    final db = await DatabaseHelper.db(path);
+    List<Bill> bills = [];  List<DbBill> dbBill=[];
+    final convertedFromDate=DateHelper.convertDateToSQLDateTime(fromDate);
+    final convertedToDate=DateHelper.convertDateToSQLDateTime(toDate);
+    List<PartialPayment> partialPayments = [];
+   final res = await  db.rawQuery(
+        'SELECT * FROM ${DatabaseConfigs.transactionsTable} WHERE Date(invoiceDate) BETWEEN \'$convertedFromDate\' AND \'$convertedToDate\'');
+  
+        // await db.query(DatabaseConfigs.transactionsTable, limit: length);
+for (var index = 0; index < res.length; index++) {
+  final dbBillModel=DbBill.fromJson(res[index]);
+  dbBill.add(dbBillModel);
+  bills.add(Bill.fromJson(dbBillModel.toBillJson()));
+}
+ 
+
+    for (var index = 0; index < bills.length; ++index) {
+      List<Item> items = [];
+      if (bills[index].transactionType == AppStrings.cashAdjustment ||
+          bills[index].transactionType == AppStrings.expenses) {
+        final invoiceItems =
+            await getInvoiceItems(path, bills[index].invoiceId);
+        items = invoiceItems
+            .map((e) =>
+                Item(itemId: e.itemId, itemName: Utils.parseString(e.itemName)))
+            .toList();
+      } else if (bills[index].transactionType == AppStrings.sales ||
+          bills[index].transactionType == AppStrings.returns) {
+        items = await getBillItems(path, bills[index].invoiceId);
+      }
+      partialPayments =
+          await getBillPartialPayments(path, bills[index].invoiceId);
+      bills[index] =
+          bills[index].copyWith(items: items, partialPayments: partialPayments);
+    }
+    return bills;
   }
 }

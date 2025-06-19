@@ -13,4 +13,6 @@ abstract class BillsRepository {
   Future<bool> returnItem(Bill bill, List<Item> item, String path);
   Future<List<String>> getExpensesName(String path);
   Future<int> getTransactionCount(String path);
+  Future<List<Bill>> fetchBillsByDate(String path,DateTime date);
+  Future<List<Bill>> fetchBillsByDateRange(String path,DateTime fromDate,DateTime toDate);
 }

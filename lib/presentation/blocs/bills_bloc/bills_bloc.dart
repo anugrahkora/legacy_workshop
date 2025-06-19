@@ -887,7 +887,9 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
        int billNumber = await billsRepository.getTransactionCount(path);
       billNumber = billNumber + 1;
       _bills[_selectedBillIndex] =
-          _bills[_selectedBillIndex].copyWith(time: billNumber.toString());
+          _bills[_selectedBillIndex].copyWith(time: billNumber.toString(),
+          invoiceId: billNumber.toString(),
+          );
       await _saveBillPdf(_bills[_selectedBillIndex]);
       _bills[_selectedBillIndex] = _bills[_selectedBillIndex].copyWith(
         transactionCompleted: true,

@@ -59,11 +59,11 @@ class _DashboadPageState extends State<DashboadPage> {
   DateTime _toDate = DateTime.now();
   double _maxCash = 0;
   DateTime _currentDateTime = DateTime.now();
-  bool _isCurrentYearSelected = false;
-  bool _isCurrentMonthSelected = true;
+  // bool _isCurrentYearSelected = false;
+  // bool _isCurrentMonthSelected = true;
   bool _isDateRangeSelected = false;
-  bool _isLifeTimeSelected = false;
-  bool _isTodaySelected = false;
+  // bool _isLifeTimeSelected = false;
+  // bool _isTodaySelected = false;
   bool _salesReportGenerationLoading = false;
   List<Bill> _transactionsList = [];
   List<Bill> _transactionsFilteredList = [];
@@ -82,6 +82,7 @@ class _DashboadPageState extends State<DashboadPage> {
   final FocusNode _expenseNameFocusNode = FocusNode();
   final FocusNode _expenseAmount = FocusNode();
   String _sortByTimeZone = 'Current Month';
+  SortTransBy _sortTransBy = SortTransBy.currentMonth;
   @override
   void initState() {
     _dashBoardBloc = BlocProvider.of<DashBoardBloc>(context);
@@ -513,7 +514,9 @@ class _DashboadPageState extends State<DashboadPage> {
     if (state is TransactionsFetchedState) {
       _transactionsList = state.bills;
       _transactionsFilteredList = _transactionsList;
-      _filterTransactions();
+
+      _getAllTransactionsValue();
+      // _filterTransactions();
     }
     if (state is EmployeesListFetchedState) {
       _employeeList = state.employees;
@@ -540,6 +543,7 @@ class _DashboadPageState extends State<DashboadPage> {
   }
 
   void _getAllTransactionsValue() {
+    _transactionsCaluculationFilteredList = _transactionsList;
     _getAllSalesCash(_transactionsFilteredList);
 
     _expenses = _getAllExpenses(_transactionsCaluculationFilteredList);
@@ -3012,40 +3016,45 @@ class _DashboadPageState extends State<DashboadPage> {
 
   void _filterTransactions() {
     _transactionsCaluculationFilteredList = _transactionsList;
-    if (_isTodaySelected) {
-      _transactionsCaluculationFilteredList =
-          _transactionsCaluculationFilteredList.where((bill) {
-        final today = DateTime.now();
-        return bill.invoiceDate.day == today.day &&
-            bill.invoiceDate.month == today.month &&
-            bill.invoiceDate.year == today.year;
-      }).toList();
-    } else if (_isCurrentYearSelected) {
-      final currentDate = DateTime.now();
-      _transactionsCaluculationFilteredList =
-          _transactionsCaluculationFilteredList.where((bill) {
-        return (bill.invoiceDate.year == currentDate.year);
-      }).toList();
-    } else if (_isCurrentMonthSelected) {
-      final currentDate = DateTime.now();
-      _transactionsCaluculationFilteredList =
-          _transactionsCaluculationFilteredList.where((bill) {
-        return (bill.invoiceDate.month == currentDate.month &&
-            bill.invoiceDate.year == currentDate.year);
-      }).toList();
-    } else if (_isDateRangeSelected) {
-      final fromDate = DateTime(_fromDate.year, _fromDate.month, _fromDate.day);
-      final toDate = DateTime(_toDate.year, _toDate.month, _toDate.day);
-      _transactionsCaluculationFilteredList =
-          _transactionsCaluculationFilteredList.where((bill) {
-        return ((bill.invoiceDate.isAfter(fromDate) ||
-                bill.invoiceDate.isAtSameMomentAs(fromDate)) &&
-            (bill.invoiceDate.isBefore(toDate) ||
-                bill.invoiceDate.isAtSameMomentAs(toDate)));
-      }).toList();
-    } else if (_isLifeTimeSelected) {
-      _transactionsCaluculationFilteredList = _transactionsFilteredList;
+    switch (_sortTransBy) {
+      case SortTransBy.today:
+        _transactionsCaluculationFilteredList =
+            _transactionsCaluculationFilteredList.where((bill) {
+          final today = DateTime.now();
+          return bill.invoiceDate.day == today.day &&
+              bill.invoiceDate.month == today.month &&
+              bill.invoiceDate.year == today.year;
+        }).toList();
+      case SortTransBy.currentYear:
+        final currentDate = DateTime.now();
+        _transactionsCaluculationFilteredList =
+            _transactionsCaluculationFilteredList.where((bill) {
+          return (bill.invoiceDate.year == currentDate.year);
+        }).toList();
+      case SortTransBy.currentMonth:
+        final currentDate = DateTime.now();
+        _transactionsCaluculationFilteredList =
+            _transactionsCaluculationFilteredList.where((bill) {
+          return (bill.invoiceDate.month == currentDate.month &&
+              bill.invoiceDate.year == currentDate.year);
+        }).toList();
+      case SortTransBy.custom:
+        final fromDate =
+            DateTime(_fromDate.year, _fromDate.month, _fromDate.day);
+        final toDate = DateTime(_toDate.year, _toDate.month, _toDate.day);
+        _transactionsCaluculationFilteredList =
+            _transactionsCaluculationFilteredList.where((bill) {
+          return ((bill.invoiceDate.isAfter(fromDate) ||
+                  bill.invoiceDate.isAtSameMomentAs(fromDate)) &&
+              (bill.invoiceDate.isBefore(toDate) ||
+                  bill.invoiceDate.isAtSameMomentAs(toDate)));
+        }).toList();
+      case SortTransBy.lifeTime:
+        _transactionsCaluculationFilteredList = _transactionsFilteredList;
+      default:
+        _transactionsCaluculationFilteredList = _transactionsFilteredList;
     }
+
     _getAllTransactionsValue();
     setState(() {});
   }
@@ -3125,44 +3134,74 @@ class _DashboadPageState extends State<DashboadPage> {
                                           value: _sortByTimeZone,
                                           onChanged: (val) {
                                             _sortByTimeZone = val!;
-
+                                            _isDateRangeSelected = false;
                                             switch (_sortByTimeZone) {
                                               case 'Today':
-                                                _isTodaySelected = true;
-                                                _isCurrentYearSelected = false;
-                                                _isCurrentMonthSelected = false;
-                                                _isLifeTimeSelected = false;
+                                                _dashBoardBloc.add(
+                                                    FetchTransactionsListByTodayEvent());
+                                                // _sortTransBy=SortTransBy.today;
+                                                // _isTodaySelected = true;
+                                                // _isCurrentYearSelected = false;
+                                                // _isCurrentMonthSelected = false;
+                                                // _isLifeTimeSelected = false;
 
-                                                setState(() {});
+                                                // setState(() {});
                                                 break;
                                               case 'Current Month':
-                                                _isCurrentMonthSelected = true;
-                                                _isCurrentYearSelected = false;
-                                                _isTodaySelected = false;
-                                                _isLifeTimeSelected = false;
-                                                setState(() {});
+                                                final currentDate =
+                                                    DateTime.now();
+                                                final monthStartDate = DateHelper
+                                                    .getMonthStartDateFromDateTime(
+                                                        currentDate);
+                                                final monthEndDate = DateHelper
+                                                    .getMonthEndDateFromDateTime(
+                                                        currentDate);
+
+                                                _dashBoardBloc.add(
+                                                    FetchTransactionListByDateRangeEvent(
+                                                  fromDate: monthStartDate,
+                                                  toDate: monthEndDate,
+                                                ));
+                                                // _isCurrentMonthSelected = true;
+                                                // _isCurrentYearSelected = false;
+                                                // _isTodaySelected = false;
+                                                // _isLifeTimeSelected = false;
+                                                // setState(() {});
                                                 break;
                                               case 'Current Year':
-                                                _isCurrentYearSelected = true;
-                                                _isCurrentMonthSelected = false;
-                                                _isTodaySelected = false;
-                                                _isLifeTimeSelected = false;
-                                                setState(() {});
+                                                final currentDate =
+                                                    DateTime.now();
+                                                final year = currentDate.year;
+                                                final yearStartDate =
+                                                    DateTime(year, 1, 1);
+                                                final yearEndDate =
+                                                    DateTime(year, 12, 31);
+
+                                                _dashBoardBloc.add(
+                                                    FetchTransactionListByDateRangeEvent(
+                                                  fromDate: yearStartDate,
+                                                  toDate: yearEndDate,
+                                                ));
+                                                // _isCurrentYearSelected = true;
+                                                // _isCurrentMonthSelected = false;
+                                                // _isTodaySelected = false;
+                                                // _isLifeTimeSelected = false;
+                                                // setState(() {});
                                                 break;
                                               case 'Life Time':
-                                                _isLifeTimeSelected = true;
-                                                _isCurrentYearSelected = false;
-                                                _isCurrentMonthSelected = false;
-                                                _isTodaySelected = false;
-                                                setState(() {});
+                                                _dashBoardBloc.add(
+                                                    FetchTransactionsListEvent());
+                                                // _isLifeTimeSelected = true;
+                                                // _isCurrentYearSelected = false;
+                                                // _isCurrentMonthSelected = false;
+                                                // _isTodaySelected = false;
+                                                // setState(() {});
                                                 break;
                                               default:
-                                                _isLifeTimeSelected = true;
-                                                _isCurrentYearSelected = false;
-                                                _isCurrentMonthSelected = false;
-                                                _isTodaySelected = false;
+                                                _dashBoardBloc.add(
+                                                    FetchTransactionsListEvent());
                                             }
-                                            _filterTransactions();
+                                            // _filterTransactions();
                                             setState(() {});
                                           },
                                         ),
@@ -3225,7 +3264,10 @@ class _DashboadPageState extends State<DashboadPage> {
                                                       'From Date cannot be after To date');
                                                 }
                                                 if (_isDateRangeSelected) {
-                                                  _filterTransactions();
+                                                  _dashBoardBloc.add(
+                                                      FetchTransactionListByDateRangeEvent(
+                                                          fromDate: _fromDate,
+                                                          toDate: _toDate));
                                                 }
                                               },
                                               child: Text(
@@ -3272,7 +3314,10 @@ class _DashboadPageState extends State<DashboadPage> {
                                                       'To Date cannot be Before From Date date');
                                                 }
                                                 if (_isDateRangeSelected) {
-                                                  _filterTransactions();
+                                                  _dashBoardBloc.add(
+                                                      FetchTransactionListByDateRangeEvent(
+                                                          fromDate: _fromDate,
+                                                          toDate: _toDate));
                                                 }
                                               },
                                               child: Text(
@@ -3292,13 +3337,10 @@ class _DashboadPageState extends State<DashboadPage> {
                                                     !_isDateRangeSelected;
 
                                                 if (_isDateRangeSelected) {
-                                                  _isCurrentYearSelected =
-                                                      false;
-                                                  _isCurrentMonthSelected =
-                                                      false;
-                                                  _isLifeTimeSelected = false;
-                                                  _isTodaySelected = false;
-                                                  _filterTransactions();
+                                                  _dashBoardBloc.add(
+                                                      FetchTransactionListByDateRangeEvent(
+                                                          fromDate: _fromDate,
+                                                          toDate: _toDate));
                                                 }
                                                 setState(() {});
                                               },

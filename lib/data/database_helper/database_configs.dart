@@ -4,6 +4,7 @@ class DatabaseConfigs {
   static const invoiceItemsTable = 'invoiceItems';
   static const partialPaymentsTable = 'partialPayments';
   static const employeesTable = 'employees';
+  static const numberingTable='numbering';
 
   static const createItemsTableQuery = '''
   CREATE TABLE $itemsTable (
@@ -29,7 +30,7 @@ class DatabaseConfigs {
   CREATE TABLE $transactionsTable (
   invoiceId TEXT PRIMARY KEY,
   odometerReading TEXT NULL,
-  invoiceDate TEXT,
+  invoiceDate DATETIME,
   advanceInvoiceId TEXT NULL,
   comment TEXT NULL,
   transactionType TEXT NULL,
@@ -88,6 +89,17 @@ CREATE TABLE $employeesTable (
   email TEXT NULL
   address TEXT NULL
   salary TEXT NULL
+)
+''';
+
+  static const createNumberingTableQuery = '''
+CREATE TABLE $numberingTable (
+ numberingId  TEXT PRIMARY KEY,
+  prefix TEXT NULL,
+  suffix TEXT NULL,
+  fromDate DATE 
+  toDate DATE 
+
 )
 ''';
 }

@@ -874,7 +874,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
             backgroundColor: appBgColor,
             elevation: 0,
             title: const Text(
-              'Invoice Returns',
+              'Sales Returns',
               style: TextStyle(
                 color: appWhite,
               ),

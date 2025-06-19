@@ -1,13 +1,37 @@
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/employee_entity.dart';
+import 'package:legacy_workshop/presentation/pages/dashboard/dashboard_page.dart';
 
+enum SortTransBy{
+today,
+currentYear,
+currentMonth,
+custom,
+lifeTime
+
+}
 abstract class DashBoardEvent {}
 
 class DashBoardInitialEvent extends DashBoardEvent {}
 
 class FetchPartsListEvent extends DashBoardEvent {}
 
-class FetchTransactionsListEvent extends DashBoardEvent{}
+class FetchTransactionsListEvent extends DashBoardEvent{
+
+}
+
+class FetchTransactionsListByTodayEvent extends DashBoardEvent{
+
+
+  
+}
+
+class FetchTransactionListByDateRangeEvent extends DashBoardEvent{
+   final DateTime fromDate;
+   final DateTime toDate;
+
+  FetchTransactionListByDateRangeEvent({required this.fromDate, required this.toDate});
+}
 
 class CreateExpenseEvent extends DashBoardEvent{
   final Bill bill;

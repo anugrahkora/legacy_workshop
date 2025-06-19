@@ -47,6 +47,8 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
     on<GetAdminPasswordEvent>(_getAdminPassword);
     on<GenerateTransactionsReportEvent>(_generateTransactionReport);
     on<GetExpenseNamesEvent>(_getExpenseNames);
+    on<FetchTransactionsListByTodayEvent>(_fetchTodaysTransactions);
+    on<FetchTransactionListByDateRangeEvent>(_fetchTransactionListByDateRange);
     billBuffer = [];
     partsBuffer = [];
   }
@@ -342,5 +344,47 @@ class DashBoardBloc extends Bloc<DashBoardEvent, DashBoardState> {
       emit(DashBoardErrorState('Failed To fetch expenses Name'));
     }
     emit(DashBoardLoadingState(false));
+  }
+
+  FutureOr<void> _fetchTodaysTransactions(FetchTransactionsListByTodayEvent event, Emitter<DashBoardState> emit) async{
+    try {
+      emit(FetchTransactionLoadingState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository.fetchBillsByDate(path,DateTime.now()).then((bills) async {
+          billBuffer = bills;
+
+          emit(TransactionsFetchedState(bills: bills));
+        });
+      } else {
+        emit(DashBoardErrorState(AppStrings.failedToFetchDefaultDirectory));
+      }
+    } catch (e) {
+      emit(DashBoardErrorState(
+        "Failed To Fetch Transactions",
+      ));
+    }
+    emit(FetchTransactionLoadingState(false));
+  }
+
+  FutureOr<void> _fetchTransactionListByDateRange(FetchTransactionListByDateRangeEvent event, Emitter<DashBoardState> emit)async {
+    try {
+      emit(FetchTransactionLoadingState(true));
+      final path = await _fetchPrimaryDirectory();
+      if (path != null) {
+        await billsRepository.fetchBillsByDateRange(path,event.fromDate,event.toDate).then((bills) async {
+          billBuffer = bills;
+
+          emit(TransactionsFetchedState(bills: bills));
+        });
+      } else {
+        emit(DashBoardErrorState(AppStrings.failedToFetchDefaultDirectory));
+      }
+    } catch (e) {
+      emit(DashBoardErrorState(
+        "Failed To Fetch Transactions",
+      ));
+    }
+    emit(FetchTransactionLoadingState(false));
   }
 }

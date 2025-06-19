@@ -111,4 +111,29 @@ class BillsRepositoryImpl extends BillsRepository {
       rethrow;
     }
   }
+  
+  @override
+  Future<List<Bill>> fetchBillsByDate(String path, DateTime date) {
+   try {
+      return billsApi.fetchBillsByDate(
+        path,
+        date
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
+  
+  @override
+  Future<List<Bill>> fetchBillsByDateRange(String path, DateTime fromDate, DateTime toDate) {
+    try {
+      return billsApi.fetchBillsByDateRange(
+        path,
+        fromDate,
+        toDate,
+      );
+    } catch (e) {
+      rethrow;
+    }
+  }
 }
