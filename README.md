@@ -1,3 +1,3 @@
 # legacy_workshop
 
-A new Flutter project.
+Download .exe from the installer folder.
