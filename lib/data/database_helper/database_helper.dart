@@ -236,12 +236,9 @@ for (var index = 0; index < res.length; index++) {
       List<Item> items = [];
       if (bills[index].transactionType == AppStrings.cashAdjustment ||
           bills[index].transactionType == AppStrings.expenses) {
-        final invoiceItems =
+        items =
             await getInvoiceItems(path, bills[index].invoiceId);
-        items = invoiceItems
-            .map((e) =>
-                Item(itemId: e.itemId, itemName: Utils.parseString(e.itemName)))
-            .toList();
+       
       } else if (bills[index].transactionType == AppStrings.sales ||
           bills[index].transactionType == AppStrings.returns) {
         items = await getBillItems(path, bills[index].invoiceId);
@@ -267,11 +264,8 @@ for (var index = 0; index < res.length; index++) {
       List<Item> items = [];
       if (bill.transactionType == AppStrings.cashAdjustment ||
           bill.transactionType == AppStrings.expenses) {
-        final invoiceItems = await getInvoiceItems(path, bill.invoiceId);
-        items = invoiceItems
-            .map((e) =>
-                Item(itemId: e.itemId, itemName: Utils.parseString(e.itemName)))
-            .toList();
+        items = await getInvoiceItems(path, bill.invoiceId);
+       
       } else if (bill.transactionType == AppStrings.sales ||
           bill.transactionType == AppStrings.returns) {
         items = await getBillItems(path, bill.invoiceId);
@@ -351,13 +345,20 @@ for (var index = 0; index < res.length; index++) {
     return bills;
   }
 
-  static Future<List<DbInvoiceItem>> getInvoiceItems(
+  static Future<List<Item>> getInvoiceItems(
       String path, String invoiceId) async {
     final db = await DatabaseHelper.db(path);
     final res = await db.query(DatabaseConfigs.invoiceItemsTable,
         where: 'invoiceId = ?', whereArgs: [invoiceId]);
-    return res.map((e) => DbInvoiceItem.fromJson(e)).toList();
+    return res.map((e) => Item.fromJson(e)).toList();
   }
+  // static Future<List<DbInvoiceItem>> getInvoiceItems(
+  //     String path, String invoiceId) async {
+  //   final db = await DatabaseHelper.db(path);
+  //   final res = await db.query(DatabaseConfigs.invoiceItemsTable,
+  //       where: 'invoiceId = ?', whereArgs: [invoiceId]);
+  //   return res.map((e) => DbInvoiceItem.fromJson(e)).toList();
+  // }
 
   static Future<DbInvoiceItem?> getInvoiceItem(
       String path, String invoiceId, String itemId) async {
@@ -518,12 +519,9 @@ for (var index = 0; index < res.length; index++) {
       List<Item> items = [];
       if (bills[index].transactionType == AppStrings.cashAdjustment ||
           bills[index].transactionType == AppStrings.expenses) {
-        final invoiceItems =
+        items =
             await getInvoiceItems(path, bills[index].invoiceId);
-        items = invoiceItems
-            .map((e) =>
-                Item(itemId: e.itemId, itemName: Utils.parseString(e.itemName)))
-            .toList();
+       
       } else if (bills[index].transactionType == AppStrings.sales ||
           bills[index].transactionType == AppStrings.returns) {
         items = await getBillItems(path, bills[index].invoiceId);
@@ -557,12 +555,9 @@ for (var index = 0; index < res.length; index++) {
       List<Item> items = [];
       if (bills[index].transactionType == AppStrings.cashAdjustment ||
           bills[index].transactionType == AppStrings.expenses) {
-        final invoiceItems =
+        items =
             await getInvoiceItems(path, bills[index].invoiceId);
-        items = invoiceItems
-            .map((e) =>
-                Item(itemId: e.itemId, itemName: Utils.parseString(e.itemName)))
-            .toList();
+       
       } else if (bills[index].transactionType == AppStrings.sales ||
           bills[index].transactionType == AppStrings.returns) {
         items = await getBillItems(path, bills[index].invoiceId);
