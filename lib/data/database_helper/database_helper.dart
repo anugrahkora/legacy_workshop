@@ -34,10 +34,15 @@ class DatabaseHelper {
     await database.execute(DatabaseConfigs.createEmployeesTableQuery);
   }
 
+  static final Map<String, Database> _dbCache = {};
+
   static Future<Database> db(String path) async {
-    databaseFactoryOrNull = null;
+    final cached = _dbCache[path];
+    if (cached != null && cached.isOpen) {
+      return cached;
+    }
     databaseFactory = databaseFactoryFfi;
-    return databaseFactory.openDatabase(
+    final database = await databaseFactory.openDatabase(
       path,
       options: OpenDatabaseOptions(
         version: 1,
@@ -50,6 +55,24 @@ class DatabaseHelper {
         },
       ),
     );
+    _dbCache[path] = database;
+    return database;
+  }
+
+  static Future<void> closeDb([String? path]) async {
+    if (path != null) {
+      final db = _dbCache.remove(path);
+      if (db != null && db.isOpen) {
+        await db.close();
+      }
+      return;
+    }
+    for (final db in _dbCache.values) {
+      if (db.isOpen) {
+        await db.close();
+      }
+    }
+    _dbCache.clear();
   }
 
   static Future<void> backupDatabase(String path, String backupPath) async {
