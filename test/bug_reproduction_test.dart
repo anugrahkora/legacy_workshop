@@ -20,6 +20,7 @@ import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repos
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_bloc.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_event.dart';
 import 'package:legacy_workshop/presentation/blocs/bills_bloc/bills_state.dart';
+import 'package:legacy_workshop/utils/disk_helper.dart';
 import 'package:legacy_workshop/utils/encrypt_decrypt.dart';
 import 'package:legacy_workshop/utils/utils.dart';
 import 'package:path/path.dart' as p;
@@ -62,10 +63,7 @@ void main() {
   });
 
   tearDown(() async {
-    if (await File(dbPath).exists()) {
-      final db = await DatabaseHelper.db(dbPath);
-      await db.close();
-    }
+    await DatabaseHelper.closeDb(dbPath);
     if (await tempDir.exists()) {
       await tempDir.delete(recursive: true);
     }
@@ -315,6 +313,63 @@ void main() {
         grandTotal: '100.00',
       );
       expect(Utils.calculateProfit(expenseBill), equals('0.00'));
+    });
+  });
+
+  group('DiskHelper & updateBill & DB caching fixes', () {
+    test('Bug 12: DiskHelper safely handles empty mountpoints and USB drives',
+        () {
+      expect(DiskHelper.resolveConfigBasePathFromMountpoints([]), isNull);
+
+      final selected = DiskHelper.resolveConfigBasePathFromMountpoints(
+        ['C:\\', 'E:\\'],
+        configExists: (path) => path.startsWith('C:\\'),
+      );
+      expect(selected, equals('C:\\'));
+
+      final fallback = DiskHelper.resolveConfigBasePathFromMountpoints(
+        ['C:\\', 'D:\\'],
+        configExists: (_) => false,
+      );
+      expect(fallback, equals('D:\\'));
+    });
+
+    test('Bug 13: updateBill syncs invoiceItems and inserts new partialPayments',
+        () async {
+      final item1 = DbItem(itemId: 'P1', itemName: 'Pad', stock: 10, minStock: 1, mrp: '100', mop: '70');
+      final item2 = DbItem(itemId: 'P2', itemName: 'Disc', stock: 10, minStock: 1, mrp: '500', mop: '350');
+      await DatabaseHelper.createItem(dbPath, backupDir, item1);
+      await DatabaseHelper.createItem(dbPath, backupDir, item2);
+
+      final original = Bill(
+        billGeneratedBy: 'Admin',
+        invoiceId: 'INV-UPD-1',
+        invoiceDate: DateTime(2026, 2, 1),
+        transactionType: AppStrings.sales,
+        transactionCompleted: true,
+        isPartiallyPaid: true,
+        items: [Item(itemId: 'P1', itemName: 'Pad', qty: 1, mrp: '100')],
+        partialPayments: [PartialPayment(id: 'PP-1', amount: '50', paymentMode: 'Cash')],
+      );
+      await DatabaseHelper.createTransaction(
+          dbPath, backupDir, original, original.items!);
+
+      final updated = original.copyWith(
+        items: [
+          Item(itemId: 'P1', itemName: 'Pad', qty: 2, mrp: '100'),
+          Item(itemId: 'P2', itemName: 'Disc', qty: 1, mrp: '500'),
+        ],
+        partialPayments: [
+          PartialPayment(id: 'PP-1', amount: '50', paymentMode: 'Cash'),
+          PartialPayment(id: 'PP-2', amount: '150', paymentMode: 'Bank'),
+        ],
+      );
+      await DatabaseHelper.updateBill(dbPath, backupDir, updated, 'INV-UPD-1');
+
+      final fetched = await DatabaseHelper.getSavedBill(dbPath, 'INV-UPD-1');
+      expect(fetched, isNotNull);
+      expect(fetched!.items!.length, equals(2));
+      expect(fetched.partialPayments!.length, equals(2));
     });
   });
 }
