@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:legacy_workshop/constants.dart';
+import 'package:legacy_workshop/utils/disk_helper.dart';
 import 'package:legacy_workshop/domain/repositories/employee_repository/employee_repository.dart';
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/employee_bloc/employee_events.dart';
@@ -17,9 +17,6 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
     on<CreateNewEmployeeEvent>(_createNewEmployee);
     on<DeleteEmployeeEvent>(_deleteEmployee);
   }
-  final repository = DisksRepository();
-  List<Disk> disks = [];
-
   FutureOr<void> _fetchEmployees(
     FetchEmployeesEvent event,
     Emitter<EmployeeState> emit,
@@ -27,8 +24,12 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
     emit(EmployeesPageLoadingState(true));
 
     try {
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(EmployeesPageErrorState(AppStrings.failedToFetchDefaultDirectory));
+        emit(EmployeesPageLoadingState(false));
+        return;
+      }
 
       await employeeRepository.fetchEmployee(path).then((employeeList) =>
           emit(EmployeesListFetchedState(employee: employeeList)));
@@ -44,8 +45,12 @@ class EmployeeBloc extends Bloc<EmployeeEvent, EmployeeState> {
   ) async {
     emit(EmployeesPageLoadingState(true));
     try {
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(EmployeesPageErrorState(AppStrings.failedToFetchDefaultDirectory));
+        emit(EmployeesPageLoadingState(false));
+        return;
+      }
 
       await employeeRepository
           .addEmployee(event.newEmployee, path)

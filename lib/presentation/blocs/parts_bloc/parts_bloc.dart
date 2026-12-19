@@ -11,6 +11,7 @@ import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repos
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_event.dart';
 import 'package:legacy_workshop/presentation/blocs/parts_bloc/parts_state.dart';
+import 'package:legacy_workshop/utils/disk_helper.dart';
 import 'package:legacy_workshop/utils/encrypt_decrypt.dart';
 
 class PartsBloc extends Bloc<PartsEvent, PartsState> {
@@ -35,11 +36,8 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
   }
 
   Future<String?> _fetchPrimaryDirectory() async {
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath();
+    if (path == null) return null;
     return await adminRepository.getDefaultPrimaryDir(path);
   }
 
@@ -188,11 +186,12 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
   FutureOr<void> _getAdminPassword(GetAdminPasswordEvent event, Emitter<PartsState> emit) async{
      try {
       emit(AdminPasswordLoadingState(true));
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminPasswordState(isValid: false));
+        emit(AdminPasswordLoadingState(false));
+        return;
+      }
       await adminRepository.getAdminPassword(path).then((password) async {
         if (password != null) {
           Encrypted encrypted = encrypt(securityKey, event.adminPassword);
@@ -201,7 +200,8 @@ class PartsBloc extends Bloc<PartsEvent, PartsState> {
           } else {
             emit(AdminPasswordState(isValid: false));
           }
-          // emit(AdminPasswordFetchState(adminPassword: password));
+        } else {
+          emit(AdminPasswordState(isValid: false));
         }
       });
     } catch (e) {

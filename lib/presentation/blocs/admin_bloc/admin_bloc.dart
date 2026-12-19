@@ -12,6 +12,7 @@ import 'package:legacy_workshop/domain/repositories/parts_repository/parts_repos
 import 'package:legacy_workshop/domain/repositories/prefs_repo/prefs_repo.dart';
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_events.dart';
 import 'package:legacy_workshop/presentation/blocs/admin_bloc/admin_states.dart';
+import 'package:legacy_workshop/utils/disk_helper.dart';
 import 'package:legacy_workshop/utils/encrypt_decrypt.dart';
 import 'package:printing/printing.dart';
 
@@ -49,13 +50,14 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
 
   FutureOr<void> _createAdminPassword(
       CreateAdminPasswordEvent event, Emitter<AdminState> emit) async {
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
     try {
       emit(AdminLoadingState(true));
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminErrorState("Failed To Create Password"));
+        emit(AdminLoadingState(false));
+        return;
+      }
       await adminRepository
           .createAdminPassword(
         event.password,
@@ -73,17 +75,19 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     } catch (e) {
       emit(AdminErrorState(e.toString()));
     }
+    emit(AdminLoadingState(false));
   }
 
   FutureOr<void> _updateAdminPassword(
       UpdateAdminPasswordEvent event, Emitter<AdminState> emit) async {
     try {
       emit(AdminPasswordUpdateLoadingState(true));
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminErrorState("Failed To Update Password"));
+        emit(AdminPasswordUpdateLoadingState(false));
+        return;
+      }
       await adminRepository
           .updateAdminPassword(event.password, path)
           .then((success) async {
@@ -101,11 +105,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
       GetAdminPasswordEvent event, Emitter<AdminState> emit) async {
     try {
       emit(AdminLoadingState(true));
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminPasswordState(isValid: false));
+        emit(AdminLoadingState(false));
+        return;
+      }
       await adminRepository.getAdminPassword(path).then((password) {
         if (password != null) {
           Encrypted encrypted = encrypt(securityKey, event.adminPassword);
@@ -115,6 +120,8 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
           } else {
             emit(AdminPasswordState(isValid: false));
           }
+        } else {
+          emit(AdminPasswordState(isValid: false));
         }
       });
     } catch (e) {
@@ -129,11 +136,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
   ) async {
     try {
       emit(AdminLoadingState(true));
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(ConfigFileNotExitsState());
+        emit(AdminLoadingState(false));
+        return;
+      }
       await adminRepository.checkIfConfigExists(path).then((exists) {
         if (exists) {
           emit(ConfigFileExitsState());
@@ -171,10 +179,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
       SetDefaultPrimaryDirectory event, Emitter<AdminState> emit) async {
     emit(SetPrimaryDirLoadingState(true));
     try {
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminErrorState('Failed'));
+        emit(SetPrimaryDirLoadingState(false));
+        return;
+      }
 
       await adminRepository
           .setDefaultPrimaryDir(
@@ -199,10 +209,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
       SetDefaultBackupDirectory event, Emitter<AdminState> emit) async {
     emit(SetBackupDirLoadingState(true));
     try {
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminErrorState('Failed'));
+        emit(SetBackupDirLoadingState(false));
+        return;
+      }
 
       await adminRepository
           .setDefaultBackupDir(
@@ -240,10 +252,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
       SetDefaultPrinter event, Emitter<AdminState> emit) async {
     emit(SetPrinterLoadingState(true));
     try {
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminErrorState('Failed'));
+        emit(SetPrinterLoadingState(false));
+        return;
+      }
 
       await adminRepository
           .setDefaultPrinterDir(
@@ -269,11 +283,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     Emitter<AdminState> emit,
   ) async {
     emit(ConfigureLoadingState(true));
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath();
+    if (path == null) {
+      emit(AdminErrorState('Failed'));
+      emit(ConfigureLoadingState(false));
+      return;
+    }
     try {
       await adminRepository.setConfig(event.config, path).then((success) async {
         if (success) {
@@ -299,11 +314,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
   ) async {
     emit(FetchDrivesLoadingState(true));
     try {
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminErrorState('Failed to Fetch Primary Directory'));
+        emit(FetchDrivesLoadingState(false));
+        return;
+      }
       await adminRepository.getDefaultPrimaryDir(path).then((dir) async {
         if (dir != null) {
           emit(DefaultPrimaryDirFetchedState(dir: dir));
@@ -328,11 +344,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
   ) async {
     emit(FetchDrivesLoadingState(true));
     try {
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminErrorState('Failed to Fetch Backup Directory'));
+        emit(FetchDrivesLoadingState(false));
+        return;
+      }
       await adminRepository.getDefaultBackupDir(path).then((dir) async {
         if (dir != null) {
           emit(DefaultBackupDirFetchedState(dir: dir));
@@ -357,11 +374,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
   ) async {
     try {
       emit(FetchDrivesLoadingState(true));
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(AdminErrorState('Failed to Fetch Printer'));
+        emit(FetchDrivesLoadingState(false));
+        return;
+      }
       await adminRepository.getDefaultPrinterDir(path).then((dir) async {
         if (dir != null) {
           emit(DefaultPrinterFetchedState(dir: dir));
@@ -384,11 +402,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     Emitter<AdminState> emit,
   ) async {
     emit(AdminLoadingState(true));
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath();
+    if (path == null) {
+      emit(AdminErrorState('Failed to Update Primary Dir'));
+      emit(AdminLoadingState(false));
+      return;
+    }
     try {
       await adminRepository
           .updatePrimaryDir(event.dir, path)
@@ -417,11 +436,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
     Emitter<AdminState> emit,
   ) async {
     emit(AdminLoadingState(true));
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath();
+    if (path == null) {
+      emit(AdminErrorState('Failed to Update Backup Dir'));
+      emit(AdminLoadingState(false));
+      return;
+    }
     try {
       await adminRepository
           .updateBackupDir(event.dir, path)
@@ -448,11 +468,12 @@ class AdminBloc extends Bloc<AdminEvents, AdminState> {
   FutureOr<void> _updateDefaultPrinter(
       UpdateDefaultPrinterEvent event, Emitter<AdminState> emit) async {
     emit(AdminLoadingState(true));
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath();
+    if (path == null) {
+      emit(AdminErrorState('Failed to Update Default Printer'));
+      emit(AdminLoadingState(false));
+      return;
+    }
     try {
       await adminRepository
           .updateDefaultPrinterDir(event.dir, path)

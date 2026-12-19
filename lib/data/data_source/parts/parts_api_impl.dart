@@ -8,6 +8,7 @@ import 'package:legacy_workshop/domain/api/parts_api/parts_api.dart';
 import 'package:legacy_workshop/domain/entities/db_entity/db_items_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
+import 'package:legacy_workshop/utils/disk_helper.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 
@@ -189,20 +190,14 @@ class PartsApiImpl extends PartsApi {
   }
 
   Future<String?> _fetchPrimaryDirectory() async {
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath(repository: repository);
+    if (path == null) return null;
     return await adminRepository.getDefaultPrimaryDir(path);
   }
 
   Future<String?> _fetchBackupDirectory() async {
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath(repository: repository);
+    if (path == null) return null;
     return await adminRepository.getDefaultBackupDir(path);
   }
 

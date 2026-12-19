@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:disks_desktop/disks_desktop.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:legacy_workshop/constants.dart';
 import 'package:legacy_workshop/domain/entities/transaction_entity.dart';
+import 'package:legacy_workshop/utils/disk_helper.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
 import 'package:legacy_workshop/domain/repositories/bills_repository/bills_repository.dart';
 import 'package:legacy_workshop/domain/repositories/employee_repository/employee_repository.dart';
@@ -34,10 +35,12 @@ class CashCounterBloc extends Bloc<CashCounterEvent, CashCounterState> {
   ) async {
     try {
       emit(CashCounterLoadingState(true));
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath();
+      if (path == null) {
+        emit(CashCounterErrorState(AppStrings.failedToFetchDefaultDirectory));
+        emit(CashCounterLoadingState(false));
+        return;
+      }
       await billsRepository.fetchBills(path).then((bills) async {
         List<Transaction> transactions = [];
         for (var bill in bills) {
