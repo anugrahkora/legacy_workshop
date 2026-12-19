@@ -25,7 +25,7 @@ final getIt = GetIt.instance;
 
 class DependencyInjector {
 
-  static setupDependencies() async {
+  static Future<void> setupDependencies() async {
     getIt.registerSingletonAsync<AppSharedPrefs>(() async {
       return AppSharedPrefs.getInstance();
     });

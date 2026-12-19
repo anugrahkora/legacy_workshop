@@ -108,29 +108,24 @@ class LocalPrefsRepoImpl implements PrefsRepo {
   Future<bool> deleteItemFromBill(Bill bill, Item item) async {
     final json = appPrefs.getJson(billsKey);
     Bills savedBill = Bills.fromJson(json);
-    List<Bill> savedBills = Bills.fromJson(json).bills ?? [];
+    List<Bill> savedBills = savedBill.bills ?? [];
     if (savedBills.isNotEmpty) {
-      log('here 1');
       final billIndex = savedBills
           .indexWhere((element) => element.invoiceId == bill.invoiceId);
 
       if (!billIndex.isNegative) {
-        log('here 2');
         if (savedBills[billIndex].items != null &&
             savedBills[billIndex].items!.isNotEmpty) {
           final index = savedBills[billIndex]
               .items!
               .indexWhere((element) => element.itemId == item.itemId);
           if (!index.isNegative) {
-            log('here 3');
             List<Item> prevItems = savedBills[billIndex].items!;
-            log('prev length ${prevItems.length}');
             prevItems.removeAt(index);
-            log('prev length ${prevItems.length}');
             savedBills[billIndex] = savedBills[billIndex].copyWith(
               items: prevItems,
             );
-            savedBill.copyWith(bills: savedBills);
+            savedBill = savedBill.copyWith(bills: savedBills);
           }
         }
       }

@@ -33,7 +33,8 @@ void main() async {
   sqfliteFfiInit();
   WidgetsFlutterBinding.ensureInitialized();
 
-  DependencyInjector.setupDependencies();
+  await DependencyInjector.setupDependencies();
+  await getIt.allReady();
 
   if (Platform.isWindows) {
     await windowManager.ensureInitialized();

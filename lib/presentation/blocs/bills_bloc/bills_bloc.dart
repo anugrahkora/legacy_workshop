@@ -520,7 +520,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
           Item existingItem = items[existingIndex];
           int qty = items[existingIndex].qty ?? 0;
           qty = qty + 1;
-          existingItem.copyWith(qty: qty);
+          existingItem = existingItem.copyWith(qty: qty);
           items[existingIndex] = existingItem;
           _bills[_selectedBillIndex] =
               _bills[_selectedBillIndex].copyWith(items: items);
@@ -638,7 +638,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       if (!index.isNegative) {
         List<Item> prevItems = _bills[_selectedBillIndex].items!;
         prevItems.removeAt(index);
-        _bills[_selectedBillIndex].copyWith(items: prevItems);
+        _bills[_selectedBillIndex] =
+            _bills[_selectedBillIndex].copyWith(items: prevItems);
         final res = await prefsRepo.deleteItemFromBill(
             _bills[_selectedBillIndex], event.item);
         if (res) {
@@ -726,8 +727,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
                     await appDocDirFolder.create(recursive: true);
                 fullPath = appDocDirNewFolder.path;
               }
-              File file =
-                  File("$fullPath/${_bills[_selectedBillIndex].invoiceId}.pdf");
+              File file = File("$fullPath/${event.bill.invoiceId}.pdf");
 
               await file.writeAsBytes(await doc.save());
               final res = await Printing.directPrintPdf(
@@ -869,7 +869,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
           } else {
             emit(AdminPasswordState(isValid: false));
           }
-          // emit(AdminPasswordFetchState(adminPassword: password));
+        } else {
+          emit(AdminPasswordState(isValid: false));
         }
       });
     } catch (e) {
@@ -917,7 +918,7 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     final Directory? appDownloadsDir = await getDownloadsDirectory();
     final doc = pw.Document();
     final generatedPage = await generatePage(
-      _bills[_selectedBillIndex],
+      bill,
     );
     doc.addPage(generatedPage);
     if (appDownloadsDir != null && await appDownloadsDir.exists()) {
@@ -943,11 +944,15 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
         backupFullPath = backupDirectoryNew.path;
       }
     }
-    File file = File("$fullPath/${bill.invoiceId}.pdf");
-    File backupFile = File("$backupFullPath/${bill.invoiceId}.pdf");
-
-    await file.writeAsBytes(await doc.save());
-    await backupFile.writeAsBytes(await doc.save());
+    final pdfBytes = await doc.save();
+    if (fullPath.isNotEmpty) {
+      File file = File("$fullPath/${bill.invoiceId}.pdf");
+      await file.writeAsBytes(pdfBytes);
+    }
+    if (backupFullPath.isNotEmpty) {
+      File backupFile = File("$backupFullPath/${bill.invoiceId}.pdf");
+      await backupFile.writeAsBytes(pdfBytes);
+    }
   }
 
   FutureOr<void> _deleteSelectedBills(

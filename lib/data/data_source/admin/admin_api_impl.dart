@@ -57,8 +57,8 @@ class AdminApiImpl extends AdminApi {
       final jsonData = json.decode(await file.readAsString());
       Config config = Config.fromJson(jsonData);
 
-      config.copyWith(
-        admin: encrypt(productKey, password).base64,
+      config = config.copyWith(
+        admin: encrypt(securityKey, password).base64,
       );
       await file.writeAsString(
         json.encode(
@@ -68,7 +68,7 @@ class AdminApiImpl extends AdminApi {
       res = true;
     } else {
       final config = Config(
-        admin: password,
+        admin: encrypt(securityKey, password).base64,
       );
       await file.writeAsString(
         json.encode(
@@ -244,7 +244,7 @@ class AdminApiImpl extends AdminApi {
       final jsonData = json.decode(await file.readAsString());
       Config config = Config.fromJson(jsonData);
 
-      config.copyWith(
+      config = config.copyWith(
         defaultBackupDir: dir,
       );
       await file.writeAsString(
@@ -290,7 +290,7 @@ class AdminApiImpl extends AdminApi {
       final jsonData = json.decode(await file.readAsString());
       Config config = Config.fromJson(jsonData);
 
-      config.copyWith(
+      config = config.copyWith(
         defaultPrimaryDir: dir,
       );
       await file.writeAsString(
@@ -336,7 +336,7 @@ class AdminApiImpl extends AdminApi {
       final jsonData = json.decode(await file.readAsString());
       Config config = Config.fromJson(jsonData);
 
-      config.copyWith(
+      config = config.copyWith(
         defaultPrinter: printer,
       );
       await file.writeAsString(

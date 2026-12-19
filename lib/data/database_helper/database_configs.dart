@@ -81,12 +81,12 @@ CREATE TABLE $partialPaymentsTable (
 ''';
   static const createEmployeesTableQuery = '''
 CREATE TABLE $employeesTable (
- employeeId  TEXT PRIMARY KEY,
+  employeeId TEXT PRIMARY KEY,
   employeeName TEXT,
   dob TEXT NULL,
-  mobileNumber TEXT NULL
-  email TEXT NULL
-  address TEXT NULL
+  mobileNumber TEXT NULL,
+  email TEXT NULL,
+  address TEXT NULL,
   salary TEXT NULL
 )
 ''';

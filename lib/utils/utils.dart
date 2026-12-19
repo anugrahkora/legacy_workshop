@@ -124,36 +124,37 @@ class Utils {
   }
 
   static String calculateProfit(Bill bill) {
+    if (!bill.transactionCompleted ||
+        (bill.transactionType != AppStrings.sales &&
+            bill.transactionType != AppStrings.returns) ||
+        bill.items == null ||
+        bill.grandTotal == null ||
+        bill.items!.isEmpty) {
+      return '0.00';
+    }
+
     double res = 0;
+    for (var item in bill.items!) {
+      if (item.mop != null &&
+          item.mrp != null &&
+          item.discountPercentage != null &&
+          item.qty != null) {
+        double gst = 0;
+        if (item.gst != null) {
+          gst = double.tryParse(item.gst!) ?? 0;
+        }
 
-    if (bill.transactionCompleted &&
-        (bill.transactionType == AppStrings.sales ||
-            bill.transactionType == AppStrings.returns) &&
-        bill.items != null &&
-        bill.grandTotal != null &&
-        bill.items!.isNotEmpty) {
-      for (var item in bill.items!) {
-        if (item.mop != null &&
-            item.mrp != null &&
-            item.discountPercentage != null &&
-            item.qty != null) {
-          double gst = 0;
-          if (item.gst != null) {
-            gst = double.tryParse(item.gst!) ?? 0;
-          }
-
-          final purchasePrice = double.tryParse(item.mop!) ?? 0;
-          final salePrice = double.tryParse(item.mrp!) ?? 0;
-          final discount = double.tryParse(item.discountPercentage!) ?? 0;
-          final discountedPrice = (salePrice - (salePrice * (discount / 100)));
-          final profit = (discountedPrice -
-                  (purchasePrice + (purchasePrice * (gst / 100)))) *
-              item.qty!;
-          if (bill.transactionType == AppStrings.sales) {
-            res = res + profit;
-          } else if (bill.transactionType == AppStrings.returns) {
-            res = res - profit;
-          }
+        final purchasePrice = double.tryParse(item.mop!) ?? 0;
+        final salePrice = double.tryParse(item.mrp!) ?? 0;
+        final discount = double.tryParse(item.discountPercentage!) ?? 0;
+        final discountedPrice = (salePrice - (salePrice * (discount / 100)));
+        final profit =
+            (discountedPrice - (purchasePrice + (purchasePrice * (gst / 100)))) *
+                item.qty!;
+        if (bill.transactionType == AppStrings.sales) {
+          res = res + profit;
+        } else if (bill.transactionType == AppStrings.returns) {
+          res = res - profit;
         }
       }
     }

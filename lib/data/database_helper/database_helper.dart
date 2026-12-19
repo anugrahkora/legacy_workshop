@@ -30,6 +30,10 @@ class DatabaseHelper {
     await database.execute(DatabaseConfigs.createPartialPaymentTableQuery);
   }
 
+  static Future<void> createEmployeesTable(Database database) async {
+    await database.execute(DatabaseConfigs.createEmployeesTableQuery);
+  }
+
   static Future<Database> db(String path) async {
     databaseFactoryOrNull = null;
     databaseFactory = databaseFactoryFfi;
@@ -42,6 +46,7 @@ class DatabaseHelper {
           await createInvoiceItemsTable(db);
           await createItemsTable(db);
           await createPartialPaymentsTable(db);
+          await createEmployeesTable(db);
         },
       ),
     );
@@ -60,7 +65,8 @@ class DatabaseHelper {
     }
     File dbFile = File(db.path);
     if (File("$fullPath/$backupDb").existsSync()) {
-      File("$fullPath/$backupDb").writeAsBytes(await dbFile.readAsBytes());
+      await File("$fullPath/$backupDb")
+          .writeAsBytes(await dbFile.readAsBytes());
     } else {
       await dbFile.copy("$fullPath/$backupDb");
     }
@@ -139,10 +145,11 @@ class DatabaseHelper {
 
   static Future<int> decrementStock(
       String path, String backupPath, int quantity, String itemId) async {
+    if (quantity <= 0) return 0;
     final db = await DatabaseHelper.db(path);
     final res = await db.rawUpdate(
-        'UPDATE ${DatabaseConfigs.itemsTable} SET stock = stock - $quantity WHERE itemId = ? AND stock >0',
-        [itemId]);
+        'UPDATE ${DatabaseConfigs.itemsTable} SET stock = stock - ? WHERE itemId = ? AND stock >= ?',
+        [quantity, itemId, quantity]);
     await backupDatabase(path, backupPath);
     return res;
   }
@@ -349,7 +356,7 @@ class DatabaseHelper {
     DbInvoiceItem? invoiceItem;
     final db = await DatabaseHelper.db(path);
     final res = await db.query(DatabaseConfigs.invoiceItemsTable,
-        where: 'invoiceId = ?', whereArgs: [invoiceId]);
+        where: 'invoiceId = ? AND itemId = ?', whereArgs: [invoiceId, itemId]);
     if (res.isNotEmpty) {
       invoiceItem = DbInvoiceItem.fromJson(res.first);
     }
@@ -395,6 +402,24 @@ class DatabaseHelper {
 
     await db.update(DatabaseConfigs.transactionsTable, dbBill.toJson(),
         where: "invoiceId = ?", whereArgs: [invoiceId]);
+    if (bill.items != null) {
+      await db.delete(DatabaseConfigs.invoiceItemsTable,
+          where: "invoiceId = ?", whereArgs: [invoiceId]);
+      for (var item in bill.items!) {
+        final dbItem = DbInvoiceItem(
+          id: Utils.generateRandomId(),
+          discountPercentage: item.discountPercentage,
+          invoiceId: invoiceId,
+          mop: item.mop,
+          mrp: item.mrp,
+          qty: item.qty,
+          gst: item.gst,
+          itemId: item.itemId,
+          itemName: item.itemName,
+        );
+        await db.insert(DatabaseConfigs.invoiceItemsTable, dbItem.toJson());
+      }
+    }
     if (bill.partialPayments != null && bill.partialPayments!.isNotEmpty) {
       List<DbPartialPayment> partialPayments = bill.partialPayments!
           .map((e) => DbPartialPayment(
@@ -405,10 +430,9 @@ class DatabaseHelper {
               ))
           .toList();
       for (var partialPayment in partialPayments) {
-        await db.update(
+        await db.insert(
             DatabaseConfigs.partialPaymentsTable, partialPayment.toJson(),
-            where: "invoiceId = ? AND id = ?",
-            whereArgs: [invoiceId, partialPayment.id]);
+            conflictAlgorithm: ConflictAlgorithm.replace);
       }
     }
     await backupDatabase(path, backupPath);
@@ -446,27 +470,35 @@ class DatabaseHelper {
     for (var id in expensesIds) {
       final names = await db.query(DatabaseConfigs.invoiceItemsTable,
           where: 'invoiceId = ?', whereArgs: [id], columns: ['itemId']);
-
-      expenseNames.add(names.first['itemId'] != null
-          ? names.first['itemId'].toString()
-          : '');
+      if (names.isNotEmpty && names.first['itemId'] != null) {
+        expenseNames.add(names.first['itemId'].toString());
+      }
     }
     return expenseNames;
   }
 
+  /// Returns the highest numeric invoiceId so `count + 1` never collides
+  /// with existing transactions after deletions.
   static Future<int> getTransactionCount(
     String path,
   ) async {
     final db = await DatabaseHelper.db(path);
-    final res = await db.rawQuery(
-      '''SELECT COUNT(*) FROM ${DatabaseConfigs.transactionsTable}
-    ''',
+    final res = await db.query(
+      DatabaseConfigs.transactionsTable,
+      columns: ['invoiceId'],
     );
+    int maxId = 0;
+    for (final row in res) {
+      final parsed = int.tryParse(row['invoiceId']?.toString() ?? '');
+      if (parsed != null && parsed > maxId) {
+        maxId = parsed;
+      }
+    }
+    return maxId;
+  }
 
-    return (int.tryParse(res.first['COUNT(*)'] != null
-            ? res.first['COUNT(*)'].toString()
-            : '-1') ??
-        -1);
+  static Future<int> getNextInvoiceId(String path) async {
+    return (await getTransactionCount(path)) + 1;
   }
 
   static Future<int> getLastSalesTransactionCount(
@@ -474,11 +506,17 @@ class DatabaseHelper {
   ) async {
     final db = await DatabaseHelper.db(path);
     final res = await db.query(DatabaseConfigs.transactionsTable,
-        where: 'transactionType = ?', whereArgs: [AppStrings.sales]);
- 
-    return (int.tryParse(res.last['invoiceId'] != null
-            ? res.first['invoiceId'].toString()
-            : '-1') ??
-        -1);
+        where: 'transactionType = ?',
+        whereArgs: [AppStrings.sales],
+        columns: ['invoiceId']);
+
+    int maxId = 0;
+    for (final row in res) {
+      final parsed = int.tryParse(row['invoiceId']?.toString() ?? '');
+      if (parsed != null && parsed > maxId) {
+        maxId = parsed;
+      }
+    }
+    return maxId;
   }
 }
