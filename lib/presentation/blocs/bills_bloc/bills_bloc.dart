@@ -9,6 +9,7 @@ import 'package:encrypt/encrypt.dart';
 import 'package:legacy_workshop/data/config/config.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
 import 'package:legacy_workshop/utils/date_helper.dart';
+import 'package:legacy_workshop/utils/disk_helper.dart';
 import 'package:legacy_workshop/utils/encrypt_decrypt.dart';
 import 'package:legacy_workshop/utils/print_helper.dart';
 import 'package:path_provider/path_provider.dart';
@@ -89,11 +90,8 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   List<Bill> get bills => _bills;
 
   Future<String?> _fetchPrimaryDirectory() async {
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath(repository: repository);
+    if (path == null) return null;
     return await adminRepository.getDefaultPrimaryDir(path);
   }
 
@@ -565,10 +563,14 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       PrintBillEvent event, Emitter<BillsState> emit) async {
     emit(PrintingLoadingState(true));
     try {
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-      disks = await repository.query;
-      final configPath = disks.last.mountpoints.first.path;
+      final configPath =
+          await DiskHelper.getConfigBasePath(repository: repository);
+      if (configPath == null) {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+        emit(PrintingLoadingState(false));
+        return;
+      }
 
       await adminRepository.getDefaultPrinterDir(configPath).then((dir) async {
         if (dir != null) {
@@ -657,10 +659,12 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       CheckDefaultPrinterAvailable event, Emitter<BillsState> emit) async {
     try {
       emit(DefaultPrinterAvailableCheckingState(true));
-      List<Disk> disks = [];
-
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath(repository: repository);
+      if (path == null) {
+        emit(DefaultPrinterStatusState(false, null));
+        emit(DefaultPrinterAvailableCheckingState(false));
+        return;
+      }
       await adminRepository.getDefaultPrinterDir(path).then((dir) async {
         if (dir != null) {
           List<Printer> printers = await Printing.listPrinters();
@@ -698,11 +702,15 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
       PrintOtherBillEvent event, Emitter<BillsState> emit) async {
     emit(PrintingLoadingState(true));
     try {
-      final repository = DisksRepository();
-      List<Disk> disks = [];
       String fullPath = '';
-      disks = await repository.query;
-      final configPath = disks.last.mountpoints.first.path;
+      final configPath =
+          await DiskHelper.getConfigBasePath(repository: repository);
+      if (configPath == null) {
+        emit(BillsErrorState(
+            AppStrings.failedToFetchDefaultDirectory, ErrorType.warning));
+        emit(PrintingLoadingState(false));
+        return;
+      }
 
       await adminRepository.getDefaultPrinterDir(configPath).then((dir) async {
         if (dir != null) {
@@ -856,11 +864,12 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
   ) async {
     try {
       emit(AdminLoadingState(true));
-      final repository = DisksRepository();
-      List<Disk> disks = [];
-
-      disks = await repository.query;
-      final path = disks.last.mountpoints.first.path;
+      final path = await DiskHelper.getConfigBasePath(repository: repository);
+      if (path == null) {
+        emit(AdminPasswordState(isValid: false));
+        emit(AdminLoadingState(false));
+        return;
+      }
       await adminRepository.getAdminPassword(path).then((password) async {
         if (password != null) {
           Encrypted encrypted = encrypt(securityKey, event.adminPassword);
@@ -909,12 +918,11 @@ class BillsBloc extends Bloc<BillsEvent, BillsState> {
     String fullPath = '';
     String backupFullPath = '';
 
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final configPath = disks.last.mountpoints.first.path;
-    final backupPath = await adminRepository.getDefaultBackupDir(configPath);
+    final configPath =
+        await DiskHelper.getConfigBasePath(repository: repository);
+    final backupPath = configPath != null
+        ? await adminRepository.getDefaultBackupDir(configPath)
+        : null;
     final Directory? appDownloadsDir = await getDownloadsDirectory();
     final doc = pw.Document();
     final generatedPage = await generatePage(

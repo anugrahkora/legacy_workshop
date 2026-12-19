@@ -9,6 +9,7 @@ import 'package:legacy_workshop/domain/api/bills_api/bills_api.dart';
 import 'package:legacy_workshop/domain/entities/bills_entity.dart';
 import 'package:legacy_workshop/domain/entities/items_entity.dart';
 import 'package:legacy_workshop/domain/repositories/admin_repository/admin_repository.dart';
+import 'package:legacy_workshop/utils/disk_helper.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 
@@ -121,31 +122,23 @@ class BillsApiImpl extends BillsApi {
   @override
   Future<bool> returnItem(Bill bill, List<Item> item, String path) async {
     bool res = false;
-
-    String fullPath = '';
     try {
-      final Directory appDocDirFolder = Directory('$path/$appFolderName');
-      if (await appDocDirFolder.exists()) {
-        fullPath = appDocDirFolder.path;
+      final primaryPath = await _fetchPrimaryDirectory();
+      final backupPath = await _fetchBackupDirectory();
+      if (primaryPath != null && backupPath != null) {
+        final Directory appDocumentsDir =
+            Directory('$primaryPath/$appFolderName');
+        final Directory backupDir = Directory('$backupPath/$backupFolder');
+        String dbPath =
+            p.join(appDocumentsDir.path, databaseFolderName, primaryDb);
+        String bkPath = p.join(
+          backupDir.path,
+          databaseFolderName,
+        );
 
-        File file = File("$fullPath/$transactionsFile");
-        if (file.existsSync()) {
-          final jsonData = json.decode(await file.readAsString());
-
-          List<Bill> savedBills = Bills.fromJson(jsonData).bills ?? [];
-          final billIndex = savedBills
-              .indexWhere((savedBill) => savedBill.invoiceId == bill.invoiceId);
-          if (!billIndex.isNegative) {
-            savedBills[billIndex] = savedBills[billIndex].copyWith(items: item);
-            final transactions = Bills(bills: savedBills);
-            await file.writeAsString(
-              json.encode(
-                transactions.toJson(),
-              ),
-            );
-            res = true;
-          }
-        }
+        await DatabaseHelper.updateBill(
+            dbPath, bkPath, bill.copyWith(items: item), bill.invoiceId);
+        res = true;
       }
       return res;
     } catch (e) {
@@ -154,20 +147,14 @@ class BillsApiImpl extends BillsApi {
   }
 
   Future<String?> _fetchPrimaryDirectory() async {
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath();
+    if (path == null) return null;
     return await adminRepository.getDefaultPrimaryDir(path);
   }
 
   Future<String?> _fetchBackupDirectory() async {
-    final repository = DisksRepository();
-    List<Disk> disks = [];
-
-    disks = await repository.query;
-    final path = disks.last.mountpoints.first.path;
+    final path = await DiskHelper.getConfigBasePath();
+    if (path == null) return null;
     return await adminRepository.getDefaultBackupDir(path);
   }
 
